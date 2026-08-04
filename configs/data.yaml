@@ -1,0 +1,5 @@
+seed: 42
+image_size: 128
+raw_dir: data/raw
+processed_dir: data/processed
+augmented_dir: data/augmented

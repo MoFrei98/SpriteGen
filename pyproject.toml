@@ -1,0 +1,25 @@
+[project]
+name = "spritegen"
+version = "0.1.0"
+description = "Vergleich zweier generativer ML-Modelle (GAN vs. Diffusion) zur Erstellung von Hex-Tile-Sprites fuer Kachelwelt"
+requires-python = ">=3.12"
+dependencies = [
+    "torch",
+    "torchvision",
+    "numpy",
+    "pillow",
+    "pyyaml",
+    "tqdm",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Environments
+.venv/
+venv/
+
+# PyCharm (project files stay tracked, user-specific caches don't)
+.idea/**/workspace.xml
+.idea/**/usage.statistics.xml
+.idea/shelf/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data & outputs (large/generated, kept out of git; folder structure kept via .gitkeep)
+data/raw/*
+data/processed/*
+data/augmented/*
+!data/**/.gitkeep
+outputs/*
+!outputs/**/.gitkeep
+!outputs/**/*/
+*.ckpt
+*.pt
+*.pth
+*.onnx
+
+# OS
+.DS_Store
+Thumbs.db
