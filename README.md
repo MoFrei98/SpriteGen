@@ -19,7 +19,7 @@ outputs/
   checkpoints/       Modell-Checkpoints
   samples/           Während/nach dem Training generierte Beispiel-Sprites
 src/spritegen/
-  data/              Dataset-Klassen, Augmentierung
+  data/              Dataset-Klassen, Augmentierung, hexmask.py (Hex-Maskierung roher Sprites)
   models/gan/        GAN-Architektur(en)
   models/diffusion/  Diffusion-Modell-Architektur(en)
   training/          Trainings-Skripte je Modelltyp
@@ -33,6 +33,17 @@ tests/               Unit-Tests
 
 ```bash
 pip install -e ".[dev]"
+```
+
+## Werkzeuge
+
+Rohe Tile-Bilder auf Sechseckform maskieren (quadratische Leinwand, transparente Ecken
+außerhalb des Hexagons) – als registrierter Konsolenbefehl oder als Modul:
+
+```bash
+hexmask --input data/raw --output data/processed --size 512
+# äquivalent:
+python -m spritegen.data.hexmask --input data/raw --output data/processed --size 512
 ```
 
 ## Hardware
