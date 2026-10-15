@@ -1,0 +1,106 @@
+# Richtwerte aus dem Forschungsdesign (keine Literaturwerte)
+thresholds:
+  alle_klassen: 150
+  zusammenlegen: 50
+
+# Pfade in `file` und `credits` sind relativ zu raw_dir aus data.yaml, Tile-Indizes zählen zeilenweise ab 0.
+# Klassen je Sheet: entweder eine Indexliste ("0-2,12") oder eine Filterregel mit
+#   opaque: nur ganz deckende Tiles, min_green: Mindestanteil grüner Pixel (Gras, Laub), indices: Bereich.
+# Die Reihenfolge der Packs zählt: ein Tile, das in mehreren Packs vorkommt, gehört dem ersten (Herkunft im Manifest).
+# Lizenzen laut OpenGameArt-Seite und Credits-Datei des Packs, geprüft am 15.10.2026.
+packs:
+  - name: lpc_base_assets
+    source: https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+    license: CC-BY-SA 3.0 / GPL 3.0 (Sharm und Redshrike zusätzlich OGA-BY 3.0)
+    credits: lpc_base_assets/LPC Base Assets/CREDITS.TXT
+    sheets:
+      - file: lpc_base_assets/LPC Base Assets/tiles/grass.png
+        tile_size: 32
+        classes:
+          wiese: {opaque: true, min_green: 0.85}
+      - file: lpc_base_assets/LPC Base Assets/tiles/grassalt.png
+        tile_size: 32
+        classes:
+          wiese: {opaque: true, min_green: 0.85}
+      - file: lpc_base_assets/LPC Base Assets/tiles/treetop.png
+        tile_size: 32
+        classes:
+          wald: {opaque: true, min_green: 0.8}
+
+  - name: lpc_terrain_repack
+    source: https://opengameart.org/content/lpc-terrain-repack
+    license: CC-BY-SA 3.0 / GPL 3.0 (einzelne Beiträge GPL 3.0+ oder LGPL 3, siehe Attribution.txt)
+    credits: lpc_terrain_repack/Attribution.txt
+    sheets:
+      - file: lpc_terrain_repack/terrain.png
+        tile_size: 32
+        classes:
+          wiese: {opaque: true, min_green: 0.85}
+
+  - name: lpc_tiled_terrains
+    source: https://opengameart.org/content/tiled-terrains
+    license: CC-BY-SA 3.0 / GPL 3.0 (einzelne Beiträge GPL 3.0+ oder LGPL 3, siehe Attribution.txt)
+    credits: lpc_tiled_terrains/Attribution.txt
+    sheets:
+      - file: lpc_tiled_terrains/terrain.png
+        tile_size: 32
+        classes:
+          wiese: {opaque: true, min_green: 0.85}
+
+  - name: lpc_tile_atlas
+    source: https://opengameart.org/content/lpc-tile-atlas
+    license: CC-BY-SA 3.0 / GPL 3.0 (einzelne Beiträge GPL 3.0+ oder LGPL 3, siehe Attribution.txt)
+    credits: lpc_tile_atlas/Attribution.txt
+    sheets:
+      - file: lpc_tile_atlas/terrain_atlas.png
+        tile_size: 32
+        classes:
+          wiese: {opaque: true, min_green: 0.85}
+      - file: lpc_tile_atlas/base_out_atlas.png
+        tile_size: 32
+        classes:
+          wiese: {opaque: true, min_green: 0.85}
+
+  - name: lpc_forest_tiles
+    source: https://opengameart.org/content/lpc-forest-tiles
+    license: CC-BY-SA 3.0 / GPL 3.0 / GPL 2.0 (alle Teile CC-BY-SA laut credits.txt)
+    credits: lpc_forest_tiles/LPC_forest/credits.txt
+    sheets:
+      - file: lpc_forest_tiles/LPC_forest/forest_tiles.png
+        tile_size: 32
+        classes:
+          # Blumenwiese oben links (5x3 Tiles) und Laubdach unten links (4 Spalten, Zeilen 6-11), 16 Spalten je Zeile
+          wiese: {indices: "0-4,16-20,32-36", opaque: true, min_green: 0.75}
+          wald: {indices: "96-99,112-115,128-131,144-147,160-163,176-179", opaque: true, min_green: 0.8}
+
+  # Nur trees-green: die Farbvarianten (pale, brown, orange, dead) würden die Palette mischen.
+  # trees-pale (olivgelb) würde Wald von 100 auf 184 verschiedene Tiles erhöhen, falls mehr Daten nötig sind.
+  - name: lpc_trees
+    source: https://opengameart.org/content/lpc-trees
+    license: CC-BY-SA 3.0 (Quellen teils CC-BY 2.0/3.0 und CC0, siehe CREDITS-trees.txt)
+    credits: lpc_trees/lpc-trees/CREDITS-trees.txt
+    sheets:
+      - file: lpc_trees/lpc-trees/trees-green.png
+        tile_size: 32
+        classes:
+          wald: {opaque: true, min_green: 0.8}
+
+  - name: lpc_conifers
+    source: https://opengameart.org/content/lpc-conifers
+    license: CC-BY-SA 3.0 / GPL 3.0 / GPL 2.0 (Quellen teils CC-BY 3.0 und CC0, siehe CREDITS-conifers.txt)
+    credits: lpc_conifers/lpc-conifers/CREDITS-conifers.txt
+    sheets:
+      - file: lpc_conifers/lpc-conifers/conifers.png
+        tile_size: 32
+        classes:
+          wald: {opaque: true, min_green: 0.8}
+
+  - name: lpc_plant_repack
+    source: https://opengameart.org/content/lpc-plant-repack
+    license: CC-BY-SA 3.0 / GPL 3.0 (Credits laut Autor unvollständig)
+    credits: lpc_plant_repack/credits.txt
+    sheets:
+      - file: lpc_plant_repack/plant_repack.png
+        tile_size: 32
+        classes:
+          wald: {opaque: true, min_green: 0.8}

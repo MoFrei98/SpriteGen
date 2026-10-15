@@ -1,0 +1,23 @@
+# Entwicklungsdaten (16 px, im Forschungsdesign ausgeschlossen): Aufruf mit
+#   inventory --config configs/inventory_tiny-town.yaml --report outputs/inventory/tiny-town.md
+thresholds:
+  alle_klassen: 150
+  zusammenlegen: 50
+
+packs:
+  - name: kenney_tiny-town
+    source: https://kenney.nl/assets/tiny-town
+    license: CC0 1.0
+    credits: kenney_tiny-town/License.txt
+    sheets:
+      - file: kenney_tiny-town/Tilemap/tilemap.png
+        tile_size: 16
+        spacing: 1
+        # Zuordnung nach Sichtung des Tilesheets. Nicht zugeordnet bleiben Steinböden und Burgteile
+        # (96-114, 120-126) sowie Gegenstände. Es sind fast nur Teilstücke, "weg" ist keine Klasse des Designs.
+        classes:
+          wiese: "0-2,43"
+          weg: "12-14,24-26,36-42"
+          wald: "3-11,15-23,27-35"
+          dorf: "44-47,56-59,68-71,80-83,94,104"
+          haus: "48-55,60-67,72-79,84-91"

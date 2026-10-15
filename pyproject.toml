@@ -1,7 +1,7 @@
 [project]
 name = "spritegen"
 version = "0.1.0"
-description = "Vergleich zweier generativer ML-Modelle (GAN vs. Diffusion) zur Erstellung von Hex-Tile-Sprites fuer Kachelwelt"
+description = "Stilkonsistente Generierung von Pixel-Art-Tile-Sprites: LoRA-Finetuning im Vergleich zu einer GAN-Baseline (Bachelorarbeit)"
 requires-python = ">=3.12"
 dependencies = [
     "torch",
@@ -19,6 +19,8 @@ dev = [
 
 [project.scripts]
 hexmask = "spritegen.data.hexmask:main"
+inventory = "spritegen.data.inventory:main"
+augment = "spritegen.data.augment:main"
 
 [build-system]
 requires = ["setuptools>=68"]
