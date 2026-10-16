@@ -10,6 +10,18 @@ dependencies = [
     "pillow",
     "pyyaml",
     "tqdm",
+    # LoRA-Training mit SD 1.5
+    "diffusers",
+    "transformers",
+    "peft",
+    "accelerate",
+    "safetensors",
+    "huggingface_hub",
+    # Auswertung (KID mit Inception-Features) und Diagramme
+    "torch-fidelity",
+    "scipy",
+    "pandas",
+    "matplotlib",
 ]
 
 [project.optional-dependencies]
@@ -21,6 +33,10 @@ dev = [
 hexmask = "spritegen.data.hexmask:main"
 inventory = "spritegen.data.inventory:main"
 augment = "spritegen.data.augment:main"
+download-data = "spritegen.tools.download_data:main"
+download-models = "spritegen.tools.download_models:main"
+check-env = "spritegen.tools.check_env:main"
+plot-results = "spritegen.evaluation.plots:main"
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -28,3 +44,8 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Eigener Temp-Ordner im Projekt: der Windows-Temp-Ordner pytest-of-<Benutzer> kann durch frühere Läufe gesperrt sein.
+addopts = "--basetemp=.pytest_tmp"

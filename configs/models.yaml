@@ -1,0 +1,28 @@
+# Modelle für `download-models`. Sie landen im Hugging-Face-Cache (HF_HOME, siehe configs/paths.yaml).
+# default: true -> wird ohne Angabe von --models geladen
+models:
+  sd15:
+    repo: stable-diffusion-v1-5/stable-diffusion-v1-5
+    license: creativeml-openrail-m
+    default: true
+    # Spiegel des früheren runwayml-Repos. Nur die fp16-Dateien (UNet, VAE, Text-Encoder), kein Safety-Checker.
+    allow_patterns:
+      - model_index.json
+      - scheduler/*
+      - tokenizer/*
+      - text_encoder/config.json
+      - text_encoder/model.fp16.safetensors
+      - unet/config.json
+      - unet/diffusion_pytorch_model.fp16.safetensors
+      - vae/config.json
+      - vae/diffusion_pytorch_model.fp16.safetensors
+
+  # Merkmalsextraktor für FD/KID auf DINOv2-Features, Größe (small, base, large) ist im Design noch offen.
+  dinov2_base:
+    repo: facebook/dinov2-base
+    license: apache-2.0
+    default: false
+    allow_patterns:
+      - config.json
+      - preprocessor_config.json
+      - model.safetensors

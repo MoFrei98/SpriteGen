@@ -9,6 +9,9 @@ dist/
 .venv/
 venv/
 
+# Ausweichordner für Caches und Läufe, wenn ml_root nicht erreichbar ist
+.ml/
+
 # PyCharm (project files stay tracked, user-specific caches don't)
 .idea/**/workspace.xml
 .idea/**/usage.statistics.xml
@@ -16,6 +19,10 @@ venv/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# pytest
+.pytest_tmp/
+.pytest_cache/
 
 # Data & outputs (large/generated, kept out of git; folder structure kept via .gitkeep)
 data/raw/*

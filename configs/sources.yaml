@@ -1,0 +1,120 @@
+# Quellen der Trainingsdaten für `download-data`. Lizenzen und Credits: siehe configs/inventory.yaml und README.
+# Die Prüfsummen (sha256) sind die der Dateien vom 15.10.2026. Ändert ein Autor sein Pack, bricht der Download ab,
+# bis die Lizenz erneut geprüft und die Prüfsumme hier angepasst wurde.
+#
+# default: true  -> wird ohne Angabe von --packs geladen
+# extract: true  -> ZIP wird nach <dest>/<slug>/ entpackt, sonst wird die Datei dorthin kopiert
+packs:
+  - slug: lpc_base_assets
+    title: LPC Base Assets
+    page: https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles
+    license: CC-BY-SA 3.0 / GPL 3.0
+    default: true
+    files:
+      - name: lpc_base_assets.zip
+        url: https://opengameart.org/sites/default/files/lpc_base_assets.zip
+        bytes: 712926
+        sha256: 69efec8a26ef20b26cfd7a8de370e87d0e667136eba2d00392dde13d2ac52465
+        extract: true
+
+  - slug: lpc_terrain_repack
+    title: "[LPC] Terrain Repack"
+    page: https://opengameart.org/content/lpc-terrain-repack
+    license: CC-BY-SA 3.0 / GPL 3.0
+    default: true
+    files:
+      - name: terrain.zip
+        url: https://opengameart.org/sites/default/files/terrain.zip
+        bytes: 170635
+        sha256: 756b365618594ac5e2ad0309b7baf2c8010c0eb4ee76b8b79bdbdca16c2b44aa
+        extract: true
+
+  - slug: lpc_tiled_terrains
+    title: Tiled Terrains
+    page: https://opengameart.org/content/tiled-terrains
+    license: CC-BY-SA 3.0 / GPL 3.0
+    default: true
+    files:
+      - name: LPC_Terrain.zip
+        url: https://opengameart.org/sites/default/files/LPC_Terrain_0.zip
+        bytes: 250210
+        sha256: 7c5b51a857a62a67e22411005fc3ee426e2a34325a52d55d4f9289d9526cae91
+        extract: true
+
+  - slug: lpc_tile_atlas
+    title: LPC Tile Atlas
+    page: https://opengameart.org/content/lpc-tile-atlas
+    license: CC-BY-SA 3.0 / GPL 3.0
+    default: true
+    files:
+      - name: Atlas.zip
+        url: https://opengameart.org/sites/default/files/Atlas_0.zip
+        bytes: 544208
+        sha256: 4b8d0030c4e5c18029a0298caf11c74d38eb10273ac44e364ef620b81bcaa5fd
+        extract: true
+
+  - slug: lpc_forest_tiles
+    title: "[LPC] Forest tiles"
+    page: https://opengameart.org/content/lpc-forest-tiles
+    license: CC-BY-SA 3.0 / GPL 3.0 / GPL 2.0
+    default: true
+    files:
+      - name: LPC_forest.zip
+        url: https://opengameart.org/sites/default/files/LPC_forest_0.zip
+        bytes: 471749
+        sha256: 794da05d3ed91256243e52b7a321370df13b1b0d0a7d4aab71515a2e5977aad8
+        extract: true
+
+  - slug: lpc_trees
+    title: "[LPC] Trees"
+    page: https://opengameart.org/content/lpc-trees
+    license: CC-BY-SA 3.0
+    default: true
+    files:
+      - name: lpc-trees.zip
+        url: https://opengameart.org/sites/default/files/lpc-trees.zip
+        bytes: 883467
+        sha256: 47803bf90669759f3c6ca8a74ac1d1a05895dfba1b990851a56bcf164aec42a5
+        extract: true
+
+  - slug: lpc_conifers
+    title: "[LPC] Conifers"
+    page: https://opengameart.org/content/lpc-conifers
+    license: CC-BY-SA 3.0 / GPL 3.0 / GPL 2.0
+    default: true
+    files:
+      - name: lpc-conifers.zip
+        url: https://opengameart.org/sites/default/files/lpc-conifers.zip
+        bytes: 71061
+        sha256: 567c3bf158a01c0c6b6e9f4ca402bf8cade7d6142bd6bf26ccf1ba5a4f1f00bb
+        extract: true
+
+  - slug: lpc_plant_repack
+    title: "[LPC] Plant Repack"
+    page: https://opengameart.org/content/lpc-plant-repack
+    license: CC-BY-SA 3.0 / GPL 3.0
+    default: true
+    files:
+      - name: plant_repack.png
+        url: https://opengameart.org/sites/default/files/plant%20repack_2.png
+        bytes: 78563
+        sha256: 39ffd3ac729da45cfb95bc200bda73ee7d16740be0453e72bae39f3df4955d83
+        extract: false
+      - name: credits.zip
+        url: https://opengameart.org/sites/default/files/credits.zip
+        bytes: 605
+        sha256: 07fd060f5e06c0cbc6509035bf81c918744a339b7fb7972c5467ef8dc61968ab
+        extract: true
+
+  # Entwicklungsdaten (16 px, nicht Teil der Experimente), nur mit --packs kenney_tiny-town oder --all
+  - slug: kenney_tiny-town
+    title: Kenney Tiny Town
+    page: https://kenney.nl/assets/tiny-town
+    license: CC0 1.0
+    default: false
+    files:
+      - name: kenney_tiny-town.zip
+        url: https://kenney.nl/media/pages/assets/tiny-town/a415fbeb49-1735736916/kenney_tiny-town.zip
+        bytes: 182243
+        sha256: 9768692dccff1d706408a5aedd6ca4f6cd1409506cbc84cb2f862919764be977
+        extract: true

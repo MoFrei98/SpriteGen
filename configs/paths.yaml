@@ -1,0 +1,4 @@
+# Große Dateien (Modell-Caches, Checkpoints, Läufe) liegen nicht auf dem Systemlaufwerk C:.
+# Überschreibbar mit der Umgebungsvariable SPRITEGEN_ML_ROOT. Gibt es das Laufwerk nicht
+# (z. B. auf dem Uni-Laptop), nutzt spritegen stattdessen <Projekt>/.ml
+ml_root: F:/ML
