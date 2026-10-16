@@ -1,5 +1,5 @@
 seed: 42
-image_size: 32
+image_size: 64
 background: [255, 0, 255]
 raw_dir: data/raw
 processed_dir: data/processed

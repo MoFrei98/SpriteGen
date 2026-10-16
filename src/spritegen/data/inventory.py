@@ -219,12 +219,24 @@ def collect(config: dict, raw_dir: Path) -> tuple[list[TileRecord], list[PackSta
     return records, packs
 
 
+def cross_class_duplicates(records: list[TileRecord]) -> int:
+    """Anzahl der Bilder, die in mehr als einer Klasse vorkommen (widersprüchliche Labels)."""
+    classes = defaultdict(set)
+    for r in records:
+        classes[r.digest].add(r.cls)
+    return sum(1 for c in classes.values() if len(c) > 1)
+
+
 def summarize(records: list[TileRecord]) -> tuple[dict[str, ClassStats], list[TileRecord]]:
-    """Entfernt exakte Duplikate je Klasse (erstes Vorkommen bleibt) und zählt."""
+    """Entfernt exakte Duplikate (erstes Vorkommen bleibt, auch über Klassen hinweg) und zählt.
+
+    Ein Bild, das in zwei Klassen gefunden wird, gehört der Klasse des ersten Packs. Sonst würde ein
+    klassenkonditioniertes Modell dasselbe Bild mit zwei Labels sehen.
+    """
     cut = Counter(r.cls for r in records)
     unique = {}
     for r in records:
-        unique.setdefault((r.cls, r.digest), r)
+        unique.setdefault(r.digest, r)
     by_class = defaultdict(list)
     for r in unique.values():
         by_class[r.cls].append(r)
@@ -272,6 +284,7 @@ def render_report(
     thresholds: dict,
     design_classes: list[str],
     image_size: int,
+    conflicts: int = 0,
 ) -> str:
     lines = ["# Inventur", "", "## Packs", ""]
     lines += ["| Pack | Lizenz | Kachelgröße | Tiles (nicht leer) | leer | nicht zugeordnet |", "|---|---|---|---|---|---|"]
@@ -305,12 +318,12 @@ def render_report(
                 f"| {s.fully_opaque / s.distinct:.0%} | {s.colors} | {band(s.distinct, thresholds)} |"
             )
     total_colors = len(frozenset().union(*(r.colors for r in unique))) if unique else 0
-    shared = sum(1 for n in Counter(r.digest for r in unique).values() if n > 1)
     lines += [
         "",
         "volle Kacheln: Anteil der verschiedenen Tiles ohne transparente Pixel, der Rest sind Freisteller oder Randstücke.",
         "",
-        f"Farben über alle zugeordneten Tiles: {total_colors}. Tiles, die in mehreren Klassen vorkommen: {shared}.",
+        f"Farben über alle zugeordneten Tiles: {total_colors}. Gleiche Bilder in mehreren Klassen: {conflicts}, "
+        "sie wurden jeweils der Klasse des ersten Packs zugeordnet.",
         "",
         "## Herkunft der verschiedenen Tiles",
         "",
@@ -336,8 +349,20 @@ def render_report(
 
 
 def export(unique: list[TileRecord], packs: list[PackStats], processed_dir: Path) -> None:
-    """Schreibt die verschiedenen Tiles nach `processed_dir/<klasse>/` und die Herkunft in `manifest.csv`."""
+    """Schreibt die verschiedenen Tiles nach `processed_dir/<klasse>/` und die Herkunft in `manifest.csv`.
+
+    Tiles aus einem früheren Export (laut altem Manifest) werden vorher entfernt, damit keine veralteten Dateien
+    im Trainingsordner bleiben. Andere Dateien in den Klassenordnern bleiben unberührt.
+    """
     meta = {p.name: p for p in packs}
+    old_manifest = processed_dir / "manifest.csv"
+    if old_manifest.is_file():
+        root = processed_dir.resolve()
+        with open(old_manifest, encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                stale = (processed_dir / row["path"]).resolve()
+                if stale.is_relative_to(root):
+                    stale.unlink(missing_ok=True)
     rows = []
     for r in unique:
         name = f"{r.pack}_{Path(r.sheet).stem}_{r.index:04d}.png"
@@ -377,7 +402,8 @@ def main():
     records, packs = collect(config, Path(data_config["raw_dir"]))
     stats, unique = summarize(records)
     report = render_report(
-        packs, stats, unique, config["thresholds"], list(data_config["classes"]), data_config["image_size"]
+        packs, stats, unique, config["thresholds"], list(data_config["classes"]), data_config["image_size"],
+        conflicts=cross_class_duplicates(records),
     )
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(report, encoding="utf-8")

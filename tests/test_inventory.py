@@ -8,6 +8,7 @@ from spritegen.data.inventory import (
     ClassStats,
     assign_classes,
     collect,
+    cross_class_duplicates,
     cut_sheet,
     export,
     green_fraction,
@@ -133,6 +134,38 @@ def test_export_writes_tiles_and_manifest(tmp_path):
     assert {r["license"] for r in rows} == {"CC0"}
     assert {r["credits"] for r in rows} == {"test/credits.txt"}
     assert (processed / rows[0]["path"]).is_file()
+
+
+def test_same_image_in_two_classes_goes_to_the_first_class_only(tmp_path):
+    build_sheet().save(tmp_path / "sheet.png")
+    config = {
+        "packs": [
+            {"name": "first", "sheets": [{"file": "sheet.png", "tile_size": 4, "spacing": 1, "classes": {"a": "2"}}]},
+            {"name": "second", "sheets": [{"file": "sheet.png", "tile_size": 4, "spacing": 1, "classes": {"b": "2"}}]},
+        ]
+    }
+    records, _ = collect(config, tmp_path)
+    stats, unique = summarize(records)
+
+    assert cross_class_duplicates(records) == 1
+    assert set(stats) == {"a"} and stats["a"].distinct == 1
+    assert [(r.cls, r.pack) for r in unique] == [("a", "first")]
+
+
+def test_export_removes_tiles_of_the_previous_export_but_keeps_other_files(tmp_path):
+    build_sheet().save(tmp_path / "sheet.png")
+    records, packs = collect(CONFIG, tmp_path)
+    _, unique = summarize(records)
+    processed = tmp_path / "processed"
+    export(unique, packs, processed)
+    handmade = processed / "a" / "handgemacht.png"
+    Image.new("RGBA", (4, 4)).save(handmade)
+
+    export([r for r in unique if r.index != 3], packs, processed)
+
+    assert not (processed / "a" / "test_sheet_0003.png").exists()
+    assert (processed / "a" / "test_sheet_0002.png").exists()
+    assert handmade.exists()
 
 
 def flat_tile(color, alpha=255):

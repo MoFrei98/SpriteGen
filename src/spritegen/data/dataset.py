@@ -19,7 +19,7 @@ class TileSpriteDataset(Dataset):
         self,
         root: str | Path,
         classes: list[str] | None = None,
-        image_size: int = 32,
+        image_size: int = 64,
         background: tuple[int, int, int] = (255, 0, 255),
     ):
         root = Path(root)
