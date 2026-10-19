@@ -33,6 +33,32 @@ def test_make_report_skips_figures_without_matching_data(tmp_path):
     assert {p.name for p in written} == {"kid_lernkurven.png", "kid_seed_streuung.png"}
 
 
+def run_log(rows=60):
+    step = np.arange(1, rows + 1) * 50
+    return pd.DataFrame({"step": step, "train_seconds": step * 0.04, "loss_d": 1.5 + 0.1 * np.sin(step / 40),
+                         "loss_g": 0.5 + 0.2 * np.cos(step / 30), "d_real": 0.4, "d_fake": -0.3})
+
+
+def test_plot_run_draws_loss_and_discriminator_panels_with_resume_marks(tmp_path):
+    fig = plots.plot_run(run_log(), "gan-001: Schritt 3 000", resumes=[500, 1500, 99999], smooth=5)
+
+    assert len(fig.axes) == 2
+    assert fig.axes[0].get_title(loc="left") == "Verlust"
+    dashed = [line for line in fig.axes[0].lines if line.get_linestyle() == "--"]
+    assert len(dashed) == 2  # 99999 liegt außerhalb des Verlaufs
+    fig.savefig(tmp_path / "run.png")
+    assert (tmp_path / "run.png").stat().st_size > 5_000
+
+
+def test_plot_run_handles_unknown_columns_and_rejects_too_short_logs():
+    generic = run_log()[["step", "train_seconds"]].assign(loss=1.0)
+    assert len(plots.plot_run(generic, "lora-001").axes) == 1
+    with pytest.raises(ValueError, match="mindestens zwei"):
+        plots.plot_run(run_log(1), "zu kurz")
+    with pytest.raises(ValueError):
+        plots.plot_run(run_log()[["step", "train_seconds"]], "ohne Messwerte")
+
+
 def test_load_results_roundtrip_and_validation(tmp_path):
     df = plots.demo_results()
     csv = tmp_path / "results.csv"

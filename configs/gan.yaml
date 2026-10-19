@@ -1,0 +1,31 @@
+# Standardkonfiguration des cDCGAN laut Forschungsdesign (DiffAugment, Spectral Norm, Projection-Discriminator).
+# Beim Start eines Laufs wird sie zusammen mit data.yaml in den Lauf-Ordner kopiert (config.yaml). Ein Lauf, der
+# fortgesetzt wird, nutzt immer diese gespeicherte Kopie, Änderungen an dieser Datei wirken nur auf neue Läufe.
+data:
+  root: data/composed/train   # Ausgabe des Composers: ein Unterordner je Klasse
+  classes: null               # null: classes aus data.yaml
+  file_list: null             # null: alle Trainingssprites (100 %). Datenstufe: data/composed/levels/train_l050_s1.txt
+model:
+  image_size: null         # null: image_size aus data.yaml
+  z_dim: 128
+  base_channels: 128
+train:
+  seed: 0
+  batch_size: 64
+  total_steps: 100000
+  lr_g: 0.0002
+  lr_d: 0.0002
+  betas: [0.0, 0.99]
+  ema_decay: 0.999
+  class_balanced: true     # jede Klasse gleich oft im Batch, wie bei der zufälligen Ziehung im Spiel
+  diffaug:
+    policy: [translation, cutout]   # weitere: brightness, saturation, contrast (können die Palette verändern)
+    prob: 1.0                        # Anteil der Bilder, die augmentiert werden (Stärke begrenzen)
+runner:
+  log_every: 50
+  sample_every: 1000
+  ckpt_every: 2500
+  ckpt_minutes: 10
+  keep_ckpts: 2
+  snapshot_every: 10000
+  poll_every: 10

@@ -189,6 +189,47 @@ def plot_training_progress(df, metrics=("kid", "dup_rate"), level=100, cls="pool
     return fig
 
 
+# Felder für die Kurven eines laufenden Trainings (log.csv eines Laufs), Spalten die es nicht gibt, entfallen.
+RUN_PANELS = (
+    ("Verlust", ("loss_d", "loss_g", "loss")),
+    ("Ausgabe des Discriminators", ("d_real", "d_fake")),
+    ("Norm des Gradienten", ("grad_norm",)),
+)
+RUN_LABELS = {"loss_d": "Discriminator", "loss_g": "Generator", "d_real": "echte Bilder", "d_fake": "erzeugte Bilder",
+              "loss": "Rauschvorhersage (MSE)", "grad_norm": "Norm des Gradienten"}
+RUN_COLORS = {"loss_g": MODELS["gan"][1], "d_real": MODELS["gan"][1], "loss_d": INK_2, "d_fake": INK_2,
+              "loss": MODELS["lora"][1], "grad_norm": MODELS["lora"][1]}
+
+
+def plot_run(log: pd.DataFrame, title: str, resumes=(), smooth: int = 10) -> Figure:
+    """Verlauf eines Trainingslaufs aus log.csv: Rohwerte blass, gleitender Mittelwert kräftig, Fortsetzungen gestrichelt."""
+    metrics = [c for c in log.columns if c not in ("step", "train_seconds")]
+    if len(log) < 2 or not metrics:
+        raise ValueError("Zu wenige Messpunkte für ein Diagramm (log.csv braucht mindestens zwei Zeilen).")
+    panels = [(t, [c for c in cols if c in log]) for t, cols in RUN_PANELS]
+    panels = [(t, cols) for t, cols in panels if cols] or [("Messwerte", metrics)]
+    lo, hi = log["step"].min(), log["step"].max()
+    marks = [s for s in resumes if lo < s < hi]
+    note = f"Linie: gleitender Mittelwert über {smooth} Messpunkte, blass: Rohwerte"
+    fig, axes = _figure(width=4.6 * len(panels), height=3.8, ncols=len(panels),
+                        footnote=note + (", gestrichelt: Fortsetzung nach Pause" if marks else ""))
+    fallback = [MODELS["lora"][1], INK_2, MUTED]
+    for ax, (panel_title, cols) in zip(axes.flat, panels):
+        for i, col in enumerate(cols):
+            color = RUN_COLORS.get(col, fallback[i % len(fallback)])
+            ax.plot(log["step"], log[col], color=color, lw=0.8, alpha=0.25)
+            ax.plot(log["step"], log[col].rolling(smooth, min_periods=1).mean(), color=color, lw=1.8,
+                    label=RUN_LABELS.get(col, col))
+        for step in marks:
+            ax.axvline(step, color=AXIS, lw=0.8, ls="--", zorder=1)
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}".replace(",", " ")))
+        ax.set_xlabel("Trainingsschritt", fontsize=8.5)
+        _title(ax, panel_title)
+        _legend(ax)
+    fig.suptitle(title, x=0.01, ha="left", fontsize=10.5, fontweight="bold", color=INK)
+    return fig
+
+
 def plot_cost(df, level=100, demo=False) -> Figure:
     """Aufwand je Modell: jede Größe in einem eigenen Feld mit eigener Achse (keine Doppelachse)."""
     metrics = [m for m in ("gpu_hours", "vram_peak_gb", "trainable_params", "latency_ms")
