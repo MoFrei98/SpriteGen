@@ -99,20 +99,24 @@ configs/
   sources.yaml        Download-Quellen der Trainingsdaten mit Prüfsummen
   models.yaml         Download-Quellen der Modelle
   inventory.yaml      Packs, Schnittparameter, Lizenzen und Klassenzuordnung der Inventur
+  composer.yaml       Teile (Sheet, Zeile, Spalte) und Regeln des Composers, Größe des Datensatzes
+  gan.yaml            Standardkonfiguration des cDCGAN-Trainings
+  lora.yaml           Standardkonfiguration des LoRA-Trainings (Basismodell, Rang, Prompts, Beispiele)
   inventory_tiny-town.yaml   dieselbe Inventur für das 16-px-Pack Tiny Town (nur Entwicklungsdaten)
 data/                 nicht im Repo (Lizenzen, Größe)
   raw/                heruntergeladene Packs, je Pack ein Ordner (Originaldateien in _downloads/)
   processed/          verschiedene Tiles je Klasse plus manifest.csv (Herkunft pro Tile)
   augmented/          Flips und 90°-Drehungen, nur für richtungsneutrale Klassen
+  composed/           Trainingsdatensatz des Composers (train, val, levels, manifest.csv)
 docs/
   figures/            Skripte der Abbildungen, z. B. ablauf_lora_gan.py (Ablaufdiagramm im Forschungsdesign)
 outputs/              Berichte, Diagramme (nicht im Repo)
 src/spritegen/
-  data/               Dataset, Inventur, Augmentation, hexmask
-  models/gan/         cDCGAN (noch leer)
-  models/diffusion/   LoRA auf SD 1.5 (noch leer)
-  training/           Trainingsläufe (noch leer)
-  generation/         Export generierter Tiles als PNG
+  data/               Dataset, Inventur, Composer, Augmentation, hexmask
+  models/gan/         cDCGAN, DiffAugment
+  models/diffusion/   sd.py: SD 1.5 laden, LoRA einsetzen, Prompts, Latents, Erzeugen
+  training/           runner.py (pausierbare Schleife), gan.py und lora.py (Trainer), runs.py (Läufe verwalten)
+  generation/         Export generierter Tiles als PNG, snap.py (Raster-Snap)
   evaluation/         plots.py (Diagramme), KID und Paletten-Treue (noch leer)
   tools/              download_data, download_models, check_env
   utils/              Config, Seeding, Speicherorte
@@ -143,6 +147,82 @@ hexmask --input data/raw --output data/processed --size 512
 ```
 
 `inventory`, `augment` und `hexmask` laufen auch als `python -m spritegen.data.<name>`.
+
+## Composer: Trainingssprites zusammensetzen
+
+Der [Composer](src/spritegen/data/composer.py) baut 64×64-Sprites aus 2×2 echten 32×32-LPC-Teilen. Die Teile bleiben
+unverändert, nur Auswahl und Anordnung sind zufällig (fester Seed, deshalb reproduzierbar). Die Teile stehen in
+[`configs/composer.yaml`](configs/composer.yaml): Wiese und Wald aus dem Export der Inventur, Feld (Ackerboden,
+Nutzpflanzen, Heu, Getreide) und Haus (Dach, Wand, Fenster, Tür) als Zellen der Rohsheets.
+
+```bash
+compose --preview          # Kontaktbogen outputs/composer/kontaktbogen.png, schreibt keinen Datensatz
+compose                    # Datensatz nach data/composed (600 Train + 200 Val je Klasse)
+compose --train 300 --val 100 --seed 1
+```
+
+Regeln: jedes Sprite ist voll deckend und im ganzen Datensatz einmalig; die vier Zellen eines Sprites haben ähnliche
+Mittelfarben (`cohesion`), sonst entsteht ein Flickenteppich; alle Klassen bekommen gleich viele Sprites.
+Reicht die Vielfalt nicht, bricht der Composer mit der Klasse und der erreichten Zahl ab.
+
+Ergebnis in `data/composed/`: `train/<klasse>/`, `val/<klasse>/`, `manifest.csv` (pro Sprite die verwendeten Teile
+mit Sheet, Zeile und Spalte), `levels/train_l<Stufe>_s<Seed>.txt` (Dateilisten für die Datenstufen 25, 50, 100 %,
+je Seed neu gezogen, innerhalb eines Seeds ineinander enthalten), `LICENSES.md` und `report.md`. Im Bericht zählt
+„Bauweisen“ die verschiedenen Teilekombinationen ohne sichtbaren Untergrund: wenige Bauweisen bei vielen Sprites heißt,
+dass sich die Sprites kaum unterscheiden. Eine Datenstufe trainiert man mit `file_list` in `configs/gan.yaml`.
+
+## Training pausieren und fortsetzen
+
+Jeder Lauf bekommt einen Ordner unter `<ml_root>/runs/<name>` (Konfiguration, Checkpoints, Log, Sample-Bögen,
+Snapshots des EMA-Generators). Der Trainer lässt sich jederzeit anhalten, der Rechner darf dazwischen aus sein.
+
+```bash
+train-gan --run gan-001                  # startet, oder setzt fort, wenn der Ordner schon existiert
+train-gan --run gan-001 --stop-after 5000    # pausiert nach 5000 Schritten dieser Sitzung
+train-gan --run gan-001 --steps 200000       # Gesamtzahl der Schritte ändern (verlängert auch fertige Läufe)
+train-lora --run lora-001                # dasselbe für das LoRA auf SD 1.5 (configs/lora.yaml)
+
+runs list                                # alle Läufe mit Status, Fortschritt, GPU-Stunden
+runs status gan-001                      # Einzelheiten, letzte Messwerte, letzte Ereignisse
+runs plot gan-001                        # Kurven als Bild <Lauf>/training.png (Verlust, Discriminator, Pausen), auch während des Trainings
+runs pause gan-001 --wait                # aus einem zweiten Terminal pausieren und warten, bis gespeichert ist
+runs resume gan-001                      # setzt fort, wie derselbe train-gan-Befehl
+```
+
+- **Pausieren** geht mit Strg+C (das zweite Strg+C bricht sofort ab), mit `runs pause` oder mit `--stop-after`.
+  Der Lauf beendet den aktuellen Schritt, schreibt einen Checkpoint (ca. 380 MB, 1 bis 2 s) und hält an.
+  Direkt nach dem Fortsetzen dauert der erste Schritt einige Sekunden (cuDNN-Autotuning), eine Pause in dieser
+  Phase wirkt erst danach.
+- **Fortsetzen** ist exakt: Gewichte, Optimierer, EMA und Zufallszustand kommen aus dem Checkpoint, die Batches hängen
+  nur von Seed und Schritt ab. Ein pausierter Lauf endet bitgleich mit einem ununterbrochenen (per Test geprüft).
+- **Abstürze** (Stromausfall, Absturz) kosten höchstens die Schritte seit dem letzten Checkpoint (alle 2500 Schritte
+  oder 10 Minuten). Checkpoints werden atomar geschrieben, ein beschädigter wird übersprungen, es bleiben die
+  letzten zwei. Ein zweiter Prozess im selben Lauf-Ordner wird abgewiesen.
+- **Divergenz**: ist ein Verlust nicht mehr endlich, speichert der Lauf nichts Kaputtes, hält an und steht auf „divergiert“.
+- **Konfiguration** eines Laufs wird beim Start nach `config.yaml` im Lauf-Ordner kopiert und beim Fortsetzen von dort
+  gelesen. Änderungen an `configs/gan.yaml` betreffen nur neue Läufe.
+- **Aufwand** für die Arbeit steht in `state.json` (GPU-Sekunden über alle Sitzungen, VRAM-Peak, Parameterzahlen) und
+  in `log.csv`. Läuft gleichzeitig ein Spiel oder anderes auf der GPU, sind die GPU-Zeiten nicht vergleichbar.
+
+## LoRA auf Stable Diffusion 1.5
+
+[`train-lora`](src/spritegen/training/lora.py) trainiert Adapter-Matrizen (Rang 16, 3,19 Mio. Parameter) in den
+Aufmerksamkeitsschichten des UNet, das Basismodell bleibt eingefroren. Voraussetzung ist `download-models`
+(SD 1.5 liegt dann im lokalen Cache). Pausieren, Fortsetzen, `runs list|status|plot|pause|resume` funktionieren
+wie beim GAN.
+
+- **Eingabe:** Die 64×64-Sprites werden mit Nearest auf 512 px vergrößert (8 px je Sprite-Pixel). Jede Klasse hat
+  einen festen Prompt (`captions` in `configs/lora.yaml`, z. B. „pixeltile, meadow“).
+- **Latent-Cache:** Der VAE rechnet die Bilder einmal in Latents um (6000 Bilder etwa 3 Minuten, 393 MB) und legt sie
+  unter `<ml_root>/latent-cache/` ab. Läufe mit denselben Bildern nutzen den Cache.
+- **Exakt fortsetzbar:** Batch, Rauschen und Zeitschritt hängen nur von Seed und Schritt ab.
+- **Beispielbögen:** Alle `sample_every` Schritte erzeugt das LoRA je Klasse feste Beispiele und rechnet sie per
+  Raster-Snap ([`grid_snap`](src/spritegen/generation/snap.py), Median je 8×8-Block) auf 64×64 zurück.
+  Beispielbögen, Snapshots und Checkpoints zählen weder als Trainingszeit noch zum VRAM-Peak.
+- **Speicher:** Training braucht etwa 11 GiB bei Batch 8 auf der 16-GB-Karte. Läuft nebenbei etwas anderes auf der
+  GPU, kann Windows in den Hauptspeicher auslagern und das Training wird um ein Vielfaches langsamer.
+- **Snapshots** (`snapshots/step_*.pt`) enthalten nur die LoRA-Gewichte und die Einstellungen. Mit
+  `load_lora_snapshot` entsteht daraus SD 1.5 mit dem LoRA für Erzeugen und Auswertung.
 
 ## Messungen visualisieren
 

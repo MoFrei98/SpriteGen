@@ -22,6 +22,8 @@ dependencies = [
     "scipy",
     "pandas",
     "matplotlib",
+    # Lauf-Sperre (Prozess läuft noch?)
+    "psutil",
 ]
 
 [project.optional-dependencies]
@@ -33,10 +35,14 @@ dev = [
 hexmask = "spritegen.data.hexmask:main"
 inventory = "spritegen.data.inventory:main"
 augment = "spritegen.data.augment:main"
+compose = "spritegen.data.composer:main"
 download-data = "spritegen.tools.download_data:main"
 download-models = "spritegen.tools.download_models:main"
 check-env = "spritegen.tools.check_env:main"
 plot-results = "spritegen.evaluation.plots:main"
+train-gan = "spritegen.training.gan:main"
+train-lora = "spritegen.training.lora:main"
+runs = "spritegen.training.runs:main"
 
 [build-system]
 requires = ["setuptools>=68"]
