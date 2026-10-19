@@ -1,0 +1,48 @@
+# Composer: setzt 64×64-Sprites aus echten 32×32-Teilen zusammen (2×2 Zellen), die Teile selbst bleiben unverändert.
+# Koordinaten sind [Zeile, Spalte] auf dem 32-px-Raster des jeweiligen Sheets (Pfade relativ zu raw_dir aus data.yaml).
+# Wiese und Wald nehmen ihre Teile aus dem Export der Inventur (data/processed, manifest.csv), Feld und Haus aus
+# den hier genannten Zellen. Teile mit transparenten Pixeln werden nie eingesetzt, jedes Sprite ist voll deckend.
+seed: 0
+output_dir: data/composed
+per_class:
+  train: 600          # 25 % davon sind 150 Sprites je Klasse, die Richtschwelle der Inventur
+  val: 200
+levels: [25, 50, 100]  # Datenstufen in Prozent des Trainingspools
+level_seeds: [0, 1, 2]
+max_attempts: 300      # Versuche je Sprite, bis ein noch nicht vorhandenes Bild entsteht
+
+# Zellen eines Sprites müssen farblich zusammenpassen (Abstand der Mittelfarben in RGB, 0 bis 441), sonst entsteht
+# ein Flickenteppich aus unterschiedlichen Grüntönen.
+cohesion:
+  max_color_distance: 20
+
+classes:
+  wiese:
+    source: manifest
+  wald:
+    source: manifest
+
+  feld:
+    sheet: lpc_tile_atlas/terrain_atlas.png
+    # Bodenarten: pro Sprite wird eine Art gewählt, alle Beet-Zellen nehmen Teile daraus
+    soils:
+      furche: [[18, 6], [20, 6], [20, 7]]
+      erde: [[29, 4]]
+    # Nutzpflanzen: alle ganz enthaltenen Sprites in diesem Bereich (Zeilen und Spalten einschließlich), ohne Ausnahmen
+    crops: {rows: [24, 31], cols: [9, 15], exclude: [[29, 9], [29, 10], [31, 10]]}
+    # Ganze Zellen aus einem Teil
+    fills:
+      heu: [[29, 1]]
+      getreide: [[18, 10], [17, 10]]
+    weights: {beet: 6, heu: 1, getreide: 2}   # Gewicht der Parzellenart, die ein Sprite vorwiegend zeigt
+    mix: 0.25            # Wahrscheinlichkeit, dass eine Zelle eine andere Parzellenart zeigt (Flickenmuster)
+    crop_density: 0.85   # Anteil der Beet-Zellen mit Nutzpflanze
+
+  haus:
+    sheet: lpc_base_assets/LPC Base Assets/tiles/house.png
+    # Dach oben (zwei Hälften), unten entweder eine fertige Wandreihe oder Fenster und Tür (Seite zufällig)
+    styles:
+      giebel: {weight: 1, roof: [[3, 0], [3, 2]], wall: [[2, 0], [2, 2]]}
+      schindel: {weight: 2, roof: [[5, 0], [5, 2]], windows: [[0, 7], [0, 8]], doors: [[0, 5], [0, 3]]}
+      walm: {weight: 1, roof: [[6, 0], [6, 2]], windows: [[0, 7], [0, 8]], doors: [[0, 5], [0, 3]]}
+    background: wiese    # sichtbarer Untergrund (z. B. neben dem Giebel): Wiesenzellen derselben Farbfamilie

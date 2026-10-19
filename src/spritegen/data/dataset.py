@@ -8,6 +8,34 @@ from torch.utils.data import Dataset
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg"}
 
 
+def collect_samples(
+    root: str | Path, classes: list[str], file_list: list[str] | None = None
+) -> list[tuple[Path, int]]:
+    """Bilder aus `root/<klasse>/` mit Klassenindex. `file_list` (relative Pfade) schränkt auf eine Teilmenge ein."""
+    root = Path(root)
+    allowed = None if file_list is None else {p.replace("\\", "/") for p in file_list}
+    samples = []
+    for label, name in enumerate(classes):
+        for path in sorted((root / name).glob("*")):
+            if path.suffix.lower() not in IMAGE_SUFFIXES:
+                continue
+            if allowed is not None and path.relative_to(root).as_posix() not in allowed:
+                continue
+            samples.append((path, label))
+    return samples
+
+
+def image_to_tensor(image: Image.Image, image_size: int, background: tuple[int, int, int]) -> torch.Tensor:
+    """RGBA-Bild auf `background` legen, per Nearest auf `image_size` bringen, Werte in [-1, 1]."""
+    image = image.convert("RGBA")
+    if image.size != (image_size, image_size):
+        image = image.resize((image_size, image_size), Image.NEAREST)
+    canvas = Image.new("RGBA", image.size, (*background, 255))
+    canvas.alpha_composite(image)
+    array = np.asarray(canvas.convert("RGB"), dtype=np.float32)
+    return torch.from_numpy(array).permute(2, 0, 1) / 127.5 - 1.0
+
+
 class TileSpriteDataset(Dataset):
     """Tiles aus `root/<klasse>/*.png` als (Tensor in [-1, 1], Klassenindex).
 
@@ -21,6 +49,7 @@ class TileSpriteDataset(Dataset):
         classes: list[str] | None = None,
         image_size: int = 64,
         background: tuple[int, int, int] = (255, 0, 255),
+        file_list: list[str] | None = None,
     ):
         root = Path(root)
         if classes is None:
@@ -28,22 +57,11 @@ class TileSpriteDataset(Dataset):
         self.classes = list(classes)
         self.image_size = image_size
         self.background = tuple(background)
-        self.samples = [
-            (path, label)
-            for label, name in enumerate(self.classes)
-            for path in sorted((root / name).glob("*"))
-            if path.suffix.lower() in IMAGE_SUFFIXES
-        ]
+        self.samples = collect_samples(root, self.classes, file_list)
 
     def __len__(self) -> int:
         return len(self.samples)
 
     def __getitem__(self, idx: int) -> tuple[torch.Tensor, int]:
         path, label = self.samples[idx]
-        image = Image.open(path).convert("RGBA")
-        if image.size != (self.image_size, self.image_size):
-            image = image.resize((self.image_size, self.image_size), Image.NEAREST)
-        canvas = Image.new("RGBA", image.size, (*self.background, 255))
-        canvas.alpha_composite(image)
-        array = np.asarray(canvas.convert("RGB"), dtype=np.float32)
-        return torch.from_numpy(array).permute(2, 0, 1) / 127.5 - 1.0, label
+        return image_to_tensor(Image.open(path), self.image_size, self.background), label

@@ -28,6 +28,7 @@ venv/
 data/raw/*
 data/processed/*
 data/augmented/*
+data/composed/*
 !data/**/.gitkeep
 outputs/**
 !outputs/**/
