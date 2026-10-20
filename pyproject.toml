@@ -42,6 +42,9 @@ check-env = "spritegen.tools.check_env:main"
 plot-results = "spritegen.evaluation.plots:main"
 train-gan = "spritegen.training.gan:main"
 train-lora = "spritegen.training.lora:main"
+generate = "spritegen.generation.generate:main"
+compare-runs = "spritegen.generation.compare:main"
+evaluate = "spritegen.evaluation.evaluate:main"
 runs = "spritegen.training.runs:main"
 
 [build-system]

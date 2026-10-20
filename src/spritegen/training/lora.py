@@ -178,7 +178,8 @@ class LoraTask:
     def snapshot(self) -> dict:
         model = self.cfg["model"]
         keys = ("base", "rank", "alpha", "target_modules", "upscale", "dtype", "vae_dtype")
-        return {"lora": sd.lora_state(self.c.unet), "model": {k: model[k] for k in keys}, "classes": self.classes,
+        meta = {k: model[k] for k in keys} | {"image_size": int(self.cfg["data"]["image_size"])}
+        return {"lora": sd.lora_state(self.c.unet), "model": meta, "classes": self.classes,
                 "captions": {cls: self.cfg["captions"][cls] for cls in self.classes}, "sample": dict(self.cfg["sample"])}
 
     def param_counts(self) -> dict[str, int]:

@@ -5,6 +5,7 @@ Beispiele:
     download-models --dry-run                Dateien und Größen anzeigen, nichts laden
     download-models                          Standardmodelle laden (SD 1.5, fp16)
     download-models --models sd15 dinov2_base
+    download-models --models inception       Inception-V3-Gewichte für KID (eine Datei, mit Prüfsumme)
 """
 
 import argparse
@@ -47,6 +48,31 @@ def megabytes(n: int) -> str:
     return f"{n / 1_000_000:,.1f} MB".replace(",", " ")
 
 
+def checkpoint_path(url: str) -> Path:
+    """Ablageort einer Einzeldatei im Torch-Cache (TORCH_HOME), dort suchen auch torch-fidelity und torch.hub."""
+    import torch
+
+    return Path(torch.hub.get_dir()) / "checkpoints" / url.rsplit("/", 1)[-1]
+
+
+def remote_size(url: str) -> int:
+    """Dateigröße laut Server (HEAD-Anfrage, lädt nichts)."""
+    import urllib.request
+
+    request = urllib.request.Request(url, method="HEAD")
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return int(response.headers.get("Content-Length", 0))
+
+
+def download_file(url: str, hash_prefix: str) -> Path:
+    import torch
+
+    target = checkpoint_path(url)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    torch.hub.download_url_to_file(url, str(target), hash_prefix=hash_prefix, progress=True)
+    return target
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", type=Path, default=Path("configs/models.yaml"))
@@ -59,13 +85,30 @@ def main(argv=None) -> int:
     config = load_config(args.config)
     if args.list:
         for name, model in config["models"].items():
-            state = "im Cache" if cache_dir(model["repo"]).is_dir() else "fehlt"
+            if "url" in model:
+                present = checkpoint_path(model["url"]).is_file()
+                source = model["url"]
+            else:
+                present = cache_dir(model["repo"]).is_dir()
+                source = model["repo"]
+            state = "im Cache" if present else "fehlt"
             marker = "Standard" if model.get("default") else "optional"
-            print(f"{name:<14} {state:<9} {marker:<9} {model['repo']}  ({model['license']})")
-        print(f"Cache: {os.environ.get('HF_HOME')}")
+            print(f"{name:<14} {state:<9} {marker:<9} {source}  ({model['license']})")
+        print(f"Cache: {os.environ.get('HF_HOME')}, Einzeldateien: {os.environ.get('TORCH_HOME')}")
         return 0
 
     for name, model in select_models(config, args.models).items():
+        if "url" in model:
+            target = checkpoint_path(model["url"])
+            print(f"{name}: {model['url']}  ({model['license']})")
+            print(f"  {target.name}  {megabytes(remote_size(model['url']))}  nach {target.parent}")
+            if args.dry_run:
+                continue
+            if target.is_file():
+                print("  schon vorhanden")
+                continue
+            print(f"  geladen nach {download_file(model['url'], model['hash_prefix'])}")
+            continue
         files = remote_files(model["repo"], model["allow_patterns"])
         total = sum(size for _, size in files)
         print(f"{name}: {model['repo']}  ({model['license']})")

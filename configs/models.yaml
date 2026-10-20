@@ -17,6 +17,14 @@ models:
       - vae/config.json
       - vae/diffusion_pytorch_model.fp16.safetensors
 
+  # Inception-V3 für KID (Gewichte des TensorFlow-Modells vom 2015-12-05, umgewandelt von torch-fidelity).
+  # Eintrag mit `url`: eine einzelne Datei, geprüft mit dem Präfix ihrer SHA-256 (steht im Dateinamen).
+  inception:
+    url: https://github.com/toshas/torch-fidelity/releases/download/v0.2.0/weights-inception-2015-12-05-6726825d.pth
+    hash_prefix: 6726825d
+    license: Apache-2.0 (torch-fidelity, Gewichte aus TensorFlow)
+    default: false
+
   # Merkmalsextraktor für FD/KID auf DINOv2-Features, Größe (small, base, large) ist im Design noch offen.
   dinov2_base:
     repo: facebook/dinov2-base
