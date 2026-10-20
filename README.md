@@ -116,8 +116,8 @@ src/spritegen/
   models/gan/         cDCGAN, DiffAugment
   models/diffusion/   sd.py: SD 1.5 laden, LoRA einsetzen, Prompts, Latents, Erzeugen
   training/           runner.py (pausierbare Schleife), gan.py und lora.py (Trainer), runs.py (Läufe verwalten)
-  generation/         Export generierter Tiles als PNG, snap.py (Raster-Snap)
-  evaluation/         plots.py (Diagramme), KID und Paletten-Treue (noch leer)
+  generation/         generate.py (Sprites aus Snapshots), compare.py (Vergleichsbogen), snap.py (Raster-Snap), export.py
+  evaluation/         evaluate.py (Auswertung eines Laufs), kid.py, metrics.py, palette.py, plots.py (Diagramme)
   tools/              download_data, download_models, check_env
   utils/              Config, Seeding, Speicherorte
 tests/
@@ -176,18 +176,24 @@ dass sich die Sprites kaum unterscheiden. Eine Datenstufe trainiert man mit `fil
 Jeder Lauf bekommt einen Ordner unter `<ml_root>/runs/<name>` (Konfiguration, Checkpoints, Log, Sample-Bögen,
 Snapshots des EMA-Generators). Der Trainer lässt sich jederzeit anhalten, der Rechner darf dazwischen aus sein.
 
-```bash
-train-gan --run gan-001                  # startet, oder setzt fort, wenn der Ordner schon existiert
-train-gan --run gan-001 --stop-after 5000    # pausiert nach 5000 Schritten dieser Sitzung
-train-gan --run gan-001 --steps 200000       # Gesamtzahl der Schritte ändern (verlängert auch fertige Läufe)
-train-lora --run lora-001                # dasselbe für das LoRA auf SD 1.5 (configs/lora.yaml)
+`gan-001` und `lora-001` sind frei wählbare Lauf-Namen. Das Training blockiert sein Terminal bis zum Ende, die
+`runs`-Befehle laufen in einem zweiten Terminal.
 
-runs list                                # alle Läufe mit Status, Fortschritt, GPU-Stunden
-runs status gan-001                      # Einzelheiten, letzte Messwerte, letzte Ereignisse
-runs plot gan-001                        # Kurven als Bild <Lauf>/training.png (Verlust, Discriminator, Pausen), auch während des Trainings
-runs pause gan-001 --wait                # aus einem zweiten Terminal pausieren und warten, bis gespeichert ist
-runs resume gan-001                      # setzt fort, wie derselbe train-gan-Befehl
-```
+| Befehl | Wirkung |
+|---|---|
+| `train-gan --run gan-001` | startet den Lauf, oder setzt ihn fort, wenn der Ordner schon existiert (Standard 100 000 Schritte, ca. 1,1 h) |
+| `train-gan --run gan-001 --stop-after 5000` | pausiert nach 5000 Schritten dieser Sitzung |
+| `train-gan --run gan-001 --steps 200000` | ändert die Gesamtzahl der Schritte, verlängert auch fertige Läufe |
+| `train-lora --run lora-001` | dasselbe für das LoRA auf SD 1.5 (`configs/lora.yaml`, Standard 4000 Schritte, ca. 31 min) |
+| `runs list` | alle Läufe mit Status, Fortschritt und GPU-Stunden |
+| `runs status gan-001` | Einzelheiten, letzte Messwerte, letzte Ereignisse |
+| `runs plot gan-001` | Kurven als Bild `<Lauf>/training.png` (Verlust, Discriminator, Pausen), auch während des Trainings |
+| `runs pause gan-001 --wait` | pausiert den laufenden Lauf und wartet, bis gespeichert ist |
+| `runs resume gan-001` | setzt einen pausierten Lauf fort, wie derselbe `train-gan`-Befehl |
+
+Sind die Befehle nicht gefunden, ist die virtuelle Umgebung nicht aktiv: `.venv\Scripts\activate` im Projektordner.
+Fehlt nur ein einzelner Befehl (z. B. nach `git pull`, wenn ein neuer Kurzbefehl in `pyproject.toml` dazukam), erzeugt
+`pip install -e . --no-deps` die Starter neu. Ohne Kurzbefehl geht jeder Trainer auch als `python -m spritegen.training.lora`.
 
 - **Pausieren** geht mit Strg+C (das zweite Strg+C bricht sofort ab), mit `runs pause` oder mit `--stop-after`.
   Der Lauf beendet den aktuellen Schritt, schreibt einen Checkpoint (ca. 380 MB, 1 bis 2 s) und hält an.
@@ -223,6 +229,35 @@ wie beim GAN.
   GPU, kann Windows in den Hauptspeicher auslagern und das Training wird um ein Vielfaches langsamer.
 - **Snapshots** (`snapshots/step_*.pt`) enthalten nur die LoRA-Gewichte und die Einstellungen. Mit
   `load_lora_snapshot` entsteht daraus SD 1.5 mit dem LoRA für Erzeugen und Auswertung.
+
+## Erzeugen, vergleichen, auswerten
+
+Ablauf nach dem Training: Sprites aus einem Snapshot erzeugen, ansehen, messen, zeichnen.
+
+| Befehl | Wirkung |
+|---|---|
+| `generate --run gan-001` | 500 Sprites je Klasse aus dem neuesten Snapshot nach `<Lauf>/generated/step_<N>/` (`roh/`, `snap/`, `meta.json`). Das GAN braucht dafür Sekunden, das LoRA etwa 22 Minuten |
+| `generate --run lora-001 --cfg 5 --steps 30` | LoRA mit anderer Guidance-Stärke und Schrittzahl (Standard aus dem Snapshot) |
+| `compare-runs --gan gan-001 --lora lora-001` | Bogen `outputs/compare/vergleich.png`: je Klasse eine Zeile echt, GAN, LoRA |
+| `download-models --models inception` | einmalig: Inception-V3-Gewichte für KID (95,6 MB, mit Prüfsumme) nach `F:\ML\torch-cache` |
+| `evaluate --run gan-001` | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score und Aufwand nach `outputs/results/results.csv` |
+| `evaluate --run gan-001 --no-kid` | dasselbe ohne KID (braucht die Inception-Gewichte nicht) |
+| `evaluate --floor` | KID-Rauschboden: echte Validierungssprites gegen die Referenz, nach `outputs/results/kid_rauschboden.csv`. Erst damit sind KID-Werte erzeugter Sprites einzuordnen |
+| `plot-results --results outputs/results/results.csv` | Diagramme aus den Messwerten |
+
+- **Zwei Stufen:** `roh/` ist die Ausgabe des Modells auf 64×64 (LoRA: nach Raster-Snap), `snap/` dasselbe nach
+  Palette-Snap auf die Referenzpalette der Klasse. Gemessen wird auf `snap/`, so landen die Sprites im Spiel.
+  Der Palette-Snap setzt jedes Pixel auf die nächste Farbe der Klassenpalette (Abstand in CIELAB, CIE76).
+- **Reproduzierbar:** Das Startrauschen hängt nur von Seed und Klasse ab.
+- **Metriken:** KID auf Inception-Features (pixelgenau 4× vergrößert, erwartungstreuer Schätzer, Mittel über 100
+  Teilstichproben à 250), Referenz ist das volle Trainingsset (Wiese mit Spiegelungen und Drehungen).
+  `palette_dist_raw` misst die Rohausgabe (LoRA bei 512 px), `palette_dist_post` nach dem Raster-Snap vor dem
+  Palette-Snap (danach ist der Abstand per Konstruktion 0). `dup_rate` und `copy_rate` zählen exakte Duplikate unter
+  den erzeugten Sprites und exakte Kopien von Referenzsprites. `seam_score` ist der Randfarbabstand zufälliger
+  Nachbarn relativ zu echten Sprites (1 = wie echt).
+- **results.csv:** Langformat für `plot-results`. Ein Snapshot vor dem Trainingsende liefert Verlaufswerte (`step`
+  gefüllt), der Endstand liefert zusätzlich GPU-Stunden, VRAM-Peak, trainierte Parameter und Latenz je Sprite.
+  Eine erneute Auswertung desselben Laufs und Schritts ersetzt die alten Zeilen.
 
 ## Messungen visualisieren
 
