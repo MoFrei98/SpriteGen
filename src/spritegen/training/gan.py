@@ -153,7 +153,7 @@ def build_task(cfg: dict, device: torch.device) -> GanTask:
     data = cfg["data"]
     images, labels = load_arrays(
         data["root"], data["classes"], cfg["model"]["image_size"], tuple(data["background"]),
-        data["augment_classes"], read_file_list(data.get("file_list")),
+        data["augment_classes"], read_file_list(data.get("file_list")), data.get("shape", "square"),
     )
     return GanTask(cfg, images, labels, device)
 

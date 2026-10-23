@@ -1,4 +1,4 @@
-"""Klassenabhängige Augmentation: nur Spiegelungen und 90°-Drehungen, nur für richtungsneutrale Klassen."""
+"""Klassenabhängige Augmentation: nur Spiegelungen und Drehungen, die die Form erhalten, nur für richtungsneutrale Klassen."""
 
 import argparse
 from pathlib import Path
@@ -13,6 +13,14 @@ ROTATIONS = (
     Image.Transpose.ROTATE_180,
     Image.Transpose.ROTATE_270,
 )
+# Eine Wabe mit Spitze oben (hexify) bilden nur diese auf sich selbst ab. Eine 90°-Drehung machte aus der Spitze eine
+# flache Oberkante, und der Inhalt dafür fehlt in den abgeschnittenen Ecken.
+HEX_SYMMETRIES = (
+    Image.Transpose.FLIP_LEFT_RIGHT,
+    Image.Transpose.FLIP_TOP_BOTTOM,
+    Image.Transpose.ROTATE_180,
+)
+SHAPES = ("square", "hex")
 
 
 def dihedral_variants(image: Image.Image) -> list[Image.Image]:
@@ -24,10 +32,19 @@ def dihedral_variants(image: Image.Image) -> list[Image.Image]:
     return variants
 
 
-def unique_variants(image: Image.Image) -> list[Image.Image]:
-    """Wie `dihedral_variants`, aber ohne exakte Duplikate (symmetrische Tiles ergeben weniger als 8)."""
+def shape_variants(image: Image.Image, shape: str = "square") -> list[Image.Image]:
+    """Die Varianten, die die Form des Sprites erhalten, das Original zuerst: 8 beim Quadrat, 4 bei der Wabe."""
+    if shape == "square":
+        return dihedral_variants(image)
+    if shape == "hex":
+        return [image, *(image.transpose(t) for t in HEX_SYMMETRIES)]
+    raise ValueError(f"unbekannte Form {shape!r}, erlaubt sind {SHAPES}")
+
+
+def unique_variants(image: Image.Image, shape: str = "square") -> list[Image.Image]:
+    """Wie `shape_variants`, aber ohne exakte Duplikate (symmetrische Tiles ergeben weniger)."""
     seen, unique = set(), []
-    for variant in dihedral_variants(image):
+    for variant in shape_variants(image, shape):
         key = variant.tobytes()
         if key not in seen:
             seen.add(key)

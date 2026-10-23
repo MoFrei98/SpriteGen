@@ -6,9 +6,9 @@ von Grund auf trainiertes conditional GAN (cDCGAN mit DiffAugment). Das Spiel (U
 ist nicht Teil dieses Repos; es ruft die Modelle später über einen lokalen Python-Server auf.
 Maßgeblich ist das Forschungsdesign (Word-Dokument, liegt nicht im Repo).
 
-Die Sprites sind quadratisch (64×64, Entscheidung vom 16.10.2026) und werden aus echten 32×32-LPC-Teilen
-zusammengesetzt (Composer, in Arbeit). Training und Auswertung laufen auf den quadratischen Sprites, die
-finale Hexform entsteht danach per Maske (`hexmask`). Die Inventur zählt den Teile-Pool, aus dem
+Die Sprites werden quadratisch (64×64, Entscheidung vom 16.10.2026) aus echten 32×32-LPC-Teilen
+zusammengesetzt (Composer) und vor dem Training mit `hexify` in die Wabenform des Spiels gebracht (Entscheidung
+vom 23.10.2026). Die Modelle lernen also Waben, nicht Quadrate. Die Inventur zählt den Teile-Pool, aus dem
 zusammengesetzt wird.
 
 ## Schnellstart
@@ -107,12 +107,13 @@ data/                 nicht im Repo (Lizenzen, Größe)
   raw/                heruntergeladene Packs, je Pack ein Ordner (Originaldateien in _downloads/)
   processed/          verschiedene Tiles je Klasse plus manifest.csv (Herkunft pro Tile)
   augmented/          Flips und 90°-Drehungen, nur für richtungsneutrale Klassen
-  composed/           Trainingsdatensatz des Composers (train, val, levels, manifest.csv)
+  composed/           quadratische Sprites des Composers (train, val, levels, manifest.csv)
+  hex/                dieselben Sprites als Wabe (hexify), darauf trainieren GAN und LoRA
 docs/
   figures/            Skripte der Abbildungen, z. B. ablauf_lora_gan.py (Ablaufdiagramm im Forschungsdesign)
 outputs/              Berichte, Diagramme (nicht im Repo)
 src/spritegen/
-  data/               Dataset, Inventur, Composer, Augmentation, hexmask
+  data/               Dataset, Inventur, Composer, hexify, Augmentation, hexmask
   models/gan/         cDCGAN, DiffAugment
   models/diffusion/   sd.py: SD 1.5 laden, LoRA einsetzen, Prompts, Latents, Erzeugen
   training/           runner.py (pausierbare Schleife), gan.py und lora.py (Trainer), runs.py (Läufe verwalten)
@@ -140,13 +141,14 @@ Augmentation (nur Klassen aus `augment_classes`, alle anderen werden unveränder
 augment
 ```
 
-Hexmaske für Rohbilder (Sechseck-Alpha, optional Pixelierung):
+Hexmaske für beliebige Rohbilder (Sechseck-Alpha, optional Pixelierung). Für den Trainingsdatensatz ist `hexify`
+zuständig (siehe unten), es nutzt genau die Wabe des Spiels:
 
 ```bash
 hexmask --input data/raw --output data/processed --size 512
 ```
 
-`inventory`, `augment` und `hexmask` laufen auch als `python -m spritegen.data.<name>`.
+`inventory`, `augment`, `hexmask` und `hexify` laufen auch als `python -m spritegen.data.<name>`.
 
 ## Composer: Trainingssprites zusammensetzen
 
@@ -170,6 +172,31 @@ mit Sheet, Zeile und Spalte), `levels/train_l<Stufe>_s<Seed>.txt` (Dateilisten f
 je Seed neu gezogen, innerhalb eines Seeds ineinander enthalten), `LICENSES.md` und `report.md`. Im Bericht zählt
 „Bauweisen“ die verschiedenen Teilekombinationen ohne sichtbaren Untergrund: wenige Bauweisen bei vielen Sprites heißt,
 dass sich die Sprites kaum unterscheiden. Eine Datenstufe trainiert man mit `file_list` in `configs/gan.yaml`.
+
+## Wabenform: Sprites vor dem Training als Sechseck
+
+[`hexify`](src/spritegen/data/hexify.py) schneidet aus jedem Composer-Sprite die Wabe des Spiels aus. Es ist dieselbe
+Wabe wie in DorfGen (`HexGeometry.cs`, `CardGenerator.cs`): regelmäßiges Sechseck mit Spitze oben, 64 px hoch und
+55,4 px breit, mittig. Erst danach wird trainiert.
+
+```bash
+compose                    # quadratische Sprites nach data/composed
+hexify                     # Waben nach data/hex, Vorschau outputs/hex/vorschau.png (vorher/nachher)
+hexify --input data/composed --output data/hex
+```
+
+- **Maske:** Ein Pixel gehört zur Wabe, sobald es sie mit einer Fläche berührt (2764 von 4096 Pixeln). Das Spiel
+  schneidet die Wabe als Geometrie aus dem Bild, jedes dort auch nur teilweise sichtbare Pixel hat also echten Inhalt.
+- **Außerhalb:** Alpha 0, Farbe `background` aus `configs/data.yaml` (Magenta). Das Training legt die Sprites auf
+  diesen Hintergrund, das Modell lernt also magentafarbene Ecken und damit die Form mit.
+- **Ordner:** `data/hex` spiegelt `data/composed`. Die PNGs werden maskiert, `manifest.csv`, `levels/`, `LICENSES.md`
+  und `report.md` unverändert kopiert. Die Dateinamen bleiben gleich, die Datenstufen gelten also weiter.
+- **Augmentation:** `shape: hex` in `configs/gan.yaml` und `configs/lora.yaml`. Die Wiese bekommt dann nur die
+  Spiegelungen und die 180°-Drehung (4 statt 8 Varianten), denn eine 90°-Drehung machte aus der Spitze oben eine
+  flache Oberkante. Steht `shape: hex` in der Konfiguration, liegen unter `root` aber noch quadratische Sprites,
+  bricht das Training mit einem Hinweis auf `hexify` ab.
+- **Offen:** `generate`, `compare-runs` und `evaluate` lesen noch `data/composed` und rechnen mit Quadraten
+  (Referenz mit 90°-Drehungen, Naht-Score über die Bildränder). Vor der ersten Auswertung anpassen.
 
 ## Training pausieren und fortsetzen
 

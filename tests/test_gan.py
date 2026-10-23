@@ -7,6 +7,7 @@ import torch
 import yaml
 from PIL import Image
 
+from spritegen.data.hexify import hexify_tree
 from spritegen.data.loading import load_arrays
 from spritegen.models.gan.cdcgan import Discriminator, Generator, load_generator, num_stages
 from spritegen.models.gan.diffaugment import diff_augment, rand_cutout, rand_translation
@@ -101,6 +102,20 @@ def test_resumed_run_uses_its_stored_config_and_can_be_extended(project):
     run = run_dir(project, "a")
     assert RunState.load(run.state).step == 16
     assert yaml.safe_load(run.config.read_text(encoding="utf-8"))["train"]["batch_size"] == 8
+
+
+def test_hex_shape_from_the_config_reaches_the_loader(project):
+    hexify_tree(project / "data", project / "hex", (255, 0, 255))
+    cfg = yaml.safe_load((project / "gan.yaml").read_text(encoding="utf-8"))
+    cfg["data"]["shape"] = "hex"
+    (project / "gan.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    with pytest.raises(ValueError, match="hexify"):  # root zeigt noch auf die quadratischen Sprites
+        gan.main(args(project, "quadrat"))
+
+    cfg["data"]["root"] = str(project / "hex")
+    (project / "gan.yaml").write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    assert gan.main(args(project, "wabe")) == 0
+    assert yaml.safe_load(run_dir(project, "wabe").config.read_text(encoding="utf-8"))["data"]["shape"] == "hex"
 
 
 def test_second_process_in_the_same_run_is_refused(project):

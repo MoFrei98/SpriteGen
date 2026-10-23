@@ -29,6 +29,7 @@ data/raw/*
 data/processed/*
 data/augmented/*
 data/composed/*
+data/hex/*
 !data/**/.gitkeep
 outputs/**
 !outputs/**/

@@ -219,7 +219,7 @@ def build_task(cfg: dict, device: torch.device, cache_dir: Path | None = None) -
     data = cfg["data"]
     images, labels = load_arrays(
         data["root"], data["classes"], data["image_size"], tuple(data["background"]),
-        data["augment_classes"], read_file_list(data.get("file_list")),
+        data["augment_classes"], read_file_list(data.get("file_list")), data.get("shape", "square"),
     )
     return LoraTask(cfg, images, labels, device, cache_dir)
 
