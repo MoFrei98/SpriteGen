@@ -33,8 +33,10 @@ def unpack(packed: np.ndarray) -> np.ndarray:
     return np.stack([(packed >> 16) & 255, (packed >> 8) & 255, packed & 255], axis=-1).astype(np.uint8)
 
 
-def unique_colors(images: np.ndarray) -> np.ndarray:
-    """Alle verschiedenen Farben von Bildern [..., 3] (uint8) als [K, 3]."""
+def unique_colors(images: np.ndarray, mask: np.ndarray | None = None) -> np.ndarray:
+    """Alle verschiedenen Farben von Bildern [..., H, W, 3] (uint8) als [K, 3], bei `mask` nur innerhalb der Maske."""
+    if mask is not None:
+        images = images[..., mask, :]
     return unpack(np.unique(pack(images)))
 
 
@@ -53,13 +55,18 @@ class Palette:
         dist, index = self._tree.query(srgb_to_lab(unpack(values)))
         return dist[inverse].reshape(image.shape[:-1]), index[inverse].reshape(image.shape[:-1])
 
-    def snap(self, image: np.ndarray) -> np.ndarray:
-        """Ersetzt jedes Pixel durch die nächste Palettenfarbe."""
-        return self.colors[self.nearest(image)[1]]
+    def snap(self, image: np.ndarray, mask: np.ndarray | None = None, fill: tuple[int, int, int] | None = None) -> np.ndarray:
+        """Ersetzt jedes Pixel durch die nächste Palettenfarbe. Pixel außerhalb der Maske bekommen `fill`, ohne `fill`
+        bleiben sie, wie sie sind."""
+        snapped = self.colors[self.nearest(image)[1]]
+        if mask is not None:
+            snapped[..., ~mask, :] = image[..., ~mask, :] if fill is None else np.asarray(fill, dtype=np.uint8)
+        return snapped
 
-    def distance(self, image: np.ndarray, max_pixels: int | None = None, seed: int = 0) -> float:
-        """Mittlerer Abstand der Pixel zur Palette. Bei `max_pixels` zählt eine feste Zufallsauswahl der Pixel."""
-        pixels = image.reshape(-1, 3)
+    def distance(self, image: np.ndarray, max_pixels: int | None = None, seed: int = 0, mask: np.ndarray | None = None) -> float:
+        """Mittlerer Abstand der Pixel zur Palette, bei `mask` nur der Pixel innerhalb. Bei `max_pixels` zählt eine feste
+        Zufallsauswahl dieser Pixel."""
+        pixels = (image[..., mask, :] if mask is not None else image).reshape(-1, 3)
         if max_pixels is not None and len(pixels) > max_pixels:
             pixels = pixels[np.random.default_rng(seed).choice(len(pixels), max_pixels, replace=False)]
         return float(self.nearest(pixels)[0].mean())
@@ -73,6 +80,7 @@ def load_sprites(folder: str | Path) -> np.ndarray:
     return np.stack([np.asarray(Image.open(p).convert("RGB")) for p in paths])
 
 
-def reference_palettes(reference_dir: str | Path, classes: list[str]) -> dict[str, Palette]:
-    """Eine Palette je Klasse aus den Sprites in `reference_dir/<klasse>/`."""
-    return {cls: Palette(unique_colors(load_sprites(Path(reference_dir) / cls))) for cls in classes}
+def reference_palettes(reference_dir: str | Path, classes: list[str], mask: np.ndarray | None = None) -> dict[str, Palette]:
+    """Eine Palette je Klasse aus den Sprites in `reference_dir/<klasse>/`, bei `mask` nur aus Pixeln innerhalb der Form
+    (die Hintergrundfarbe außerhalb der Wabe gehört nicht zur Palette)."""
+    return {cls: Palette(unique_colors(load_sprites(Path(reference_dir) / cls), mask)) for cls in classes}

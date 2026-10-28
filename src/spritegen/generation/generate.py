@@ -10,6 +10,9 @@ Ergebnis in `<Lauf>/generated/step_<Schritt>/`:
     meta.json            Einstellungen, Paletten-Treue der Rohausgabe, Erzeugungszeit je Sprite
 
 Das Erzeugen ist reproduzierbar: das Startrauschen hängt nur von Seed und Klasse ab.
+
+Form, Hintergrundfarbe und Referenz stehen in der Konfiguration des Laufs (`config.yaml`). Bei Waben (`shape: hex`) wird
+alles außerhalb der Wabe auf die Hintergrundfarbe gesetzt, Palette und Farbabstand zählen nur Pixel innerhalb.
 """
 
 import argparse
@@ -22,9 +25,11 @@ from pathlib import Path
 
 import numpy as np
 import torch
+import yaml
 from PIL import Image
 from tqdm import tqdm
 
+from spritegen.data.shape import cut_to_shape, scale_mask, sprite_mask
 from spritegen.evaluation.palette import Palette, reference_palettes
 from spritegen.generation.snap import grid_snap
 from spritegen.models.diffusion import sd
@@ -61,10 +66,13 @@ def _sync(device: torch.device) -> None:
 
 
 @torch.no_grad()
-def generate_gan(snapshot: Path, per_class: int, seed: int, device: torch.device, palettes: dict[str, Palette]) -> tuple[dict, dict]:
+def generate_gan(snapshot: Path, per_class: int, seed: int, device: torch.device, palettes: dict[str, Palette],
+                 shape: str = "square") -> tuple[dict, dict]:
     """Gibt (Sprites je Klasse [n, H, W, 3] uint8, Messwerte) zurück."""
     generator, snap = load_generator(snapshot, device)
     z_dim = snap["model"]["z_dim"]
+    mask = sprite_mask(shape, snap["model"]["image_size"])
+    generator(torch.zeros(2, z_dim, device=device), torch.zeros(2, dtype=torch.long, device=device))  # Aufwärmen, nicht gemessen
     sprites, raw_dist, seconds = {}, {}, 0.0
     for index, cls in enumerate(snap["classes"]):
         noise = torch.randn(per_class, z_dim, generator=torch.Generator().manual_seed(seed * 1_000_003 + index))
@@ -78,13 +86,14 @@ def generate_gan(snapshot: Path, per_class: int, seed: int, device: torch.device
         _sync(device)
         seconds += time.perf_counter() - start
         sprites[cls] = np.concatenate(parts)
-        raw_dist[cls] = palettes[cls].distance(sprites[cls])
+        raw_dist[cls] = palettes[cls].distance(sprites[cls], mask=mask)
     return sprites, {"palette_dist_raw": raw_dist, "seconds": seconds, "tiles": per_class * len(snap["classes"])}
 
 
 @torch.no_grad()
 def generate_lora(snapshot: Path, per_class: int, seed: int, device: torch.device, palettes: dict[str, Palette],
-                  steps: int | None = None, cfg_scale: float | None = None, negative: str | None = None) -> tuple[dict, dict]:
+                  steps: int | None = None, cfg_scale: float | None = None, negative: str | None = None,
+                  shape: str = "square") -> tuple[dict, dict]:
     """Erzeugt mit SD 1.5 und LoRA (512 px) und bringt die Bilder per Raster-Snap auf Spritegröße."""
     c, snap = load_lora_snapshot(snapshot, device)
     model, defaults = snap["model"], snap["sample"]
@@ -93,13 +102,19 @@ def generate_lora(snapshot: Path, per_class: int, seed: int, device: torch.devic
     negative = defaults["negative"] if negative is None else negative
     cell, dtype = int(model["upscale"]), sd.DTYPES[model["dtype"]]
     vae_factor = 2 ** (len(c.vae.config.block_out_channels) - 1)
-    side = int(model.get("image_size", 64)) * cell // vae_factor
+    size = int(model.get("image_size", 64))
+    side = size * cell // vae_factor
+    mask = scale_mask(sprite_mask(shape, size), cell)  # die Wabe im 512-px-Bild
     classes = snap["classes"]
     cond_all = sd.encode_prompts(c, [snap["captions"][cls] for cls in classes], device)
     uncond = sd.encode_prompts(c, [negative], device)
     if device.type == "cuda":
         torch.cuda.empty_cache()
 
+    # Aufwärmen (Kernel, cuDNN-Autotuning) zählt nicht zur gemessenen Erzeugungszeit
+    warm = sd.sample_latents(c.unet, c.scheduler.config, cond_all[:1], uncond, 2, cfg_scale,
+                             torch.zeros(1, 4, side, side, device=device), dtype)
+    sd.decode_latents(c.vae, c.scaling, warm)
     sprites, raw_dist, seconds = {}, {}, 0.0
     for index, cls in enumerate(classes):
         noise = torch.randn(per_class, 4, side, side, generator=torch.Generator().manual_seed(seed * 1_000_003 + index))
@@ -113,7 +128,7 @@ def generate_lora(snapshot: Path, per_class: int, seed: int, device: torch.devic
             _sync(device)
             seconds += time.perf_counter() - start
             for image in images:
-                distances.append(palettes[cls].distance(image, RAW_PIXELS, seed=len(distances)))
+                distances.append(palettes[cls].distance(image, RAW_PIXELS, seed=len(distances), mask=mask))
                 snapped.append(grid_snap(image, cell))
         sprites[cls] = np.stack(snapped)
         raw_dist[cls] = float(np.mean(distances))
@@ -130,23 +145,30 @@ def write_sprites(folder: Path, sprites: dict[str, np.ndarray]) -> None:
             Image.fromarray(image).save(target / f"{cls}_{i + 1:04d}.png")
 
 
-def generate_run(run: RunDir, step: int | None, per_class: int, seed: int, device: torch.device, reference: Path,
+def generate_run(run: RunDir, step: int | None, per_class: int, seed: int, device: torch.device, reference: Path | None = None,
                  out: Path | None = None, **sampling) -> Path:
     state = RunState.load(run.state)
+    cfg = yaml.safe_load(run.config.read_text(encoding="utf-8"))
+    data = cfg.get("data") or {}
+    shape, background = data.get("shape", "square"), tuple(data.get("background", (255, 0, 255)))
+    reference = Path(reference or data["root"])
     number, snapshot = pick_snapshot(run, step)
-    classes = torch.load(snapshot, map_location="cpu", weights_only=True)["classes"]
-    palettes = reference_palettes(reference, classes)
+    snap = torch.load(snapshot, map_location="cpu", weights_only=True)
+    classes, size = snap["classes"], int(snap["model"].get("image_size", 64))
+    mask = sprite_mask(shape, size)
+    palettes = reference_palettes(reference, classes, mask)
     if state.task == "gan":
-        raw, stats = generate_gan(snapshot, per_class, seed, device, palettes)
+        raw, stats = generate_gan(snapshot, per_class, seed, device, palettes, shape)
     elif state.task == "lora":
-        raw, stats = generate_lora(snapshot, per_class, seed, device, palettes, **sampling)
+        raw, stats = generate_lora(snapshot, per_class, seed, device, palettes, shape=shape, **sampling)
     else:
         raise ValueError(f"Unbekannte Aufgabe {state.task}")
+    raw = {cls: cut_to_shape(images, mask, background) for cls, images in raw.items()}
     folder = out or run.path / "generated" / f"step_{number:08d}"
     write_sprites(folder / "roh", raw)
-    write_sprites(folder / "snap", {cls: palettes[cls].snap(images) for cls, images in raw.items()})
+    write_sprites(folder / "snap", {cls: palettes[cls].snap(images, mask, background) for cls, images in raw.items()})
     meta = {"run": run.path.name, "task": state.task, "step": number, "seed": seed, "per_class": per_class,
-            "classes": classes, "palette_sizes": {cls: len(p) for cls, p in palettes.items()},
+            "classes": classes, "shape": shape, "palette_sizes": {cls: len(p) for cls, p in palettes.items()},
             "palette_dist_raw": stats["palette_dist_raw"], "tiles": stats["tiles"], "seconds": stats["seconds"],
             "latency_ms": 1000 * stats["seconds"] / stats["tiles"], "sampling": stats.get("sampling"),
             "reference": str(reference), "created": datetime.now().isoformat(timespec="seconds")}
@@ -163,7 +185,7 @@ def main(argv=None) -> int:
     ap.add_argument("--steps", type=int, help="LoRA: Entrauschungsschritte, Standard aus dem Snapshot")
     ap.add_argument("--cfg", type=float, help="LoRA: Guidance-Stärke, Standard aus dem Snapshot")
     ap.add_argument("--negative", help="LoRA: Negativprompt, Standard aus dem Snapshot")
-    ap.add_argument("--reference", type=Path, default=Path("data/composed/train"), help="Ordner mit den Referenzsprites je Klasse")
+    ap.add_argument("--reference", type=Path, help="Ordner mit den Referenzsprites je Klasse, Standard der Trainingsordner des Laufs")
     ap.add_argument("--out", type=Path, help="Zielordner, Standard <Lauf>/generated/step_<Schritt>")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--runs-dir", type=Path)

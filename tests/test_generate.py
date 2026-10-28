@@ -1,10 +1,12 @@
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
 import yaml
 from PIL import Image
 
+from spritegen.data.hexify import apply_hex
 from spritegen.evaluation.palette import load_sprites, reference_palettes, unique_colors
 from spritegen.generation import compare, generate
 from spritegen.training import gan, lora
@@ -24,12 +26,17 @@ def gan_config(root):
     }
 
 
-@pytest.fixture
-def world(tmp_path, monkeypatch):
-    """Zwei fertig trainierte winzige Läufe: g (cDCGAN) und l (LoRA)."""
+def build_world(tmp_path, monkeypatch, shape: str = "square"):
+    """Zwei fertig trainierte winzige Läufe: g (cDCGAN) und l (LoRA). Bei shape="hex" liegen Waben unter data/."""
     make_tiles(tmp_path / "data")
-    (tmp_path / "gan.yaml").write_text(yaml.safe_dump(gan_config(tmp_path)), encoding="utf-8")
-    (tmp_path / "lora.yaml").write_text(yaml.safe_dump(base_config(tmp_path)), encoding="utf-8")
+    make_tiles(tmp_path / "val", seed=7)
+    if shape == "hex":
+        for path in [*(tmp_path / "data").rglob("*.png"), *(tmp_path / "val").rglob("*.png")]:
+            apply_hex(Image.open(path), (255, 0, 255)).save(path)
+    gan_cfg, lora_cfg = gan_config(tmp_path), base_config(tmp_path)
+    gan_cfg["data"]["shape"] = lora_cfg["data"]["shape"] = shape
+    (tmp_path / "gan.yaml").write_text(yaml.safe_dump(gan_cfg), encoding="utf-8")
+    (tmp_path / "lora.yaml").write_text(yaml.safe_dump(lora_cfg), encoding="utf-8")
     data = {"image_size": SIZE, "classes": CLASSES, "augment_classes": ["wiese"], "background": [255, 0, 255]}
     (tmp_path / "data.yaml").write_text(yaml.safe_dump(data), encoding="utf-8")
     monkeypatch.setattr(lora, "load_sd15", lambda *a, **k: tiny_components())
@@ -37,6 +44,11 @@ def world(tmp_path, monkeypatch):
     assert gan.main(["--run", "g", "--config", str(tmp_path / "gan.yaml"), *common]) == 0
     assert lora.main(["--run", "l", "--config", str(tmp_path / "lora.yaml"), "--latent-cache", str(tmp_path / "cache"), *common]) == 0
     return tmp_path
+
+
+@pytest.fixture
+def world(tmp_path, monkeypatch):
+    return build_world(tmp_path, monkeypatch)
 
 
 def gen_args(world, run, *extra):
@@ -132,3 +144,18 @@ def test_comparison_without_generated_sprites_names_the_command_to_run(world, ca
             "--out", str(world / "x.png")]
     assert compare.main(argv) == 3
     assert "generate --run g" in capsys.readouterr().err
+
+
+def test_default_real_sprites_are_the_validation_folder_next_to_the_training_folder(world, tmp_path):
+    run = world / "runs" / "g"
+    config = yaml.safe_load((run / "config.yaml").read_text(encoding="utf-8"))
+    assert config["data"]["root"] == str(world / "data")
+    assert compare.default_real(run) == world / "val"
+    assert compare.default_real(world / "gibt-es-nicht") == Path("data/hex/val")
+
+
+def test_comparison_uses_the_default_real_folder_when_none_is_given(world):
+    generate.main(gen_args(world, "g", "--per-class", "4"))
+    out = world / "ohne_real.png"
+    assert compare.main(["--gan", "g", "--per-class", "3", "--classes", "wiese", "--out", str(out), "--runs-dir", str(world / "runs")]) == 0
+    assert out.exists()

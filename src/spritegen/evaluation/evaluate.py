@@ -3,7 +3,12 @@
 Aufruf:
     evaluate --run gan-001                 neueste erzeugte Sprites (nach `generate`), mit KID
     evaluate --run lora-001 --step 3000 --no-kid
-    evaluate --floor                       KID-Rauschboden: echte Validierungssprites gegen die Referenz
+    evaluate --floor                       KID-Rauschboden der Waben: echte Validierungssprites gegen die Referenz
+    evaluate --floor --shape square --reference data/composed/train --validation data/composed/val
+
+Form (Quadrat oder Wabe), Referenz und Hintergrund stehen in der Konfiguration des Laufs. Bei Waben zählen nur Pixel
+innerhalb der Wabe, die Referenz der Wiese hat Spiegelungen und 180°-Drehung statt aller 90°-Drehungen, und der Naht-Score
+vergleicht die Pixel beiderseits der Wabenkanten statt der Bildränder.
 
 Gemessen wird auf den palettengesnappten Sprites (`snap/`, so landen sie im Spiel), je Klasse und gepoolt:
     kid                 KID gegen die Referenz (volles Trainingsset, bei Wiese mit Spiegelungen und Drehungen);
@@ -12,7 +17,7 @@ Gemessen wird auf den palettengesnappten Sprites (`snap/`, so landen sie im Spie
     palette_dist_post   dasselbe nach dem Raster-Snap auf 64 px, vor dem Palette-Snap (danach ist er per Konstruktion 0)
     dup_rate            Anteil exakter Duplikate unter den erzeugten Sprites
     copy_rate           Anteil erzeugter Sprites, die einem Referenzsprite exakt entsprechen
-    seam_score          Randfarbabstand zufälliger Nachbarn relativ zu echten Sprites (1 = wie echt)
+    seam_score          Farbabstand an den Kanten zufälliger Nachbarn relativ zu echten Sprites (1 = wie echt)
     gpu_hours, vram_peak_gb, trainable_params, latency_ms     Aufwand, nur beim Endstand des Trainings
 """
 
@@ -29,13 +34,14 @@ import yaml
 
 from spritegen.evaluation import kid as kid_module
 from spritegen.evaluation import metrics
+from spritegen.data.shape import sprite_mask
 from spritegen.evaluation.palette import load_sprites, reference_palettes
 from spritegen.training.common import pick_device
 from spritegen.training.runner import RunDir, RunState
 from spritegen.utils.config import load_config
 from spritegen.utils.paths import runs_dir
 
-COLUMNS = ["model", "data_level", "seed", "class", "metric", "value", "step", "run", "snapshot_step"]
+COLUMNS = ["model", "data_level", "seed", "class", "metric", "value", "step", "run", "snapshot_step", "shape"]
 POOLED = "pooled"
 
 
@@ -56,12 +62,13 @@ def newest_generated(run: RunDir, step: int | None) -> Path:
     return found[-1]
 
 
-def load_reference(reference_dir: Path, classes: list[str], augment_classes: list[str]) -> dict[str, np.ndarray]:
-    """Referenzsprites je Klasse. Bei richtungsneutralen Klassen mit allen Spiegelungen und Drehungen, wie im Training."""
+def load_reference(reference_dir: Path, classes: list[str], augment_classes: list[str], shape: str = "square") -> dict[str, np.ndarray]:
+    """Referenzsprites je Klasse. Bei richtungsneutralen Klassen mit allen formerhaltenden Spiegelungen und Drehungen, wie
+    im Training (Quadrat: 8 Varianten, Wabe: 4)."""
     sprites = {}
     for cls in classes:
         images = load_sprites(Path(reference_dir) / cls)
-        sprites[cls] = metrics.expand_d4(images) if cls in augment_classes else images
+        sprites[cls] = metrics.expand_variants(images, shape) if cls in augment_classes else images
     return sprites
 
 
@@ -75,7 +82,7 @@ def balanced(by_class: dict[str, np.ndarray], seed: int = 0) -> dict[str, np.nda
             for cls, values in by_class.items()}
 
 
-def evaluate_run(run: RunDir, step: int | None, reference_dir: Path, augment_classes: list[str], device: torch.device,
+def evaluate_run(run: RunDir, step: int | None, reference_dir: Path | None, augment_classes: list[str], device: torch.device,
                  subsets: int = 100, subset_size: int = 250, seam_pairs: int = 2000, with_kid: bool = True,
                  extractor: kid_module.Extractor | None = None) -> tuple[list[dict], dict]:
     state = RunState.load(run.state)
@@ -85,20 +92,23 @@ def evaluate_run(run: RunDir, step: int | None, reference_dir: Path, augment_cla
     classes, snap_step = meta["classes"], int(meta["step"])
     final = snap_step == state.total_steps
 
+    shape = (cfg.get("data") or {}).get("shape", "square")
+    reference_dir = Path(reference_dir or cfg["data"]["root"])
     generated = {cls: load_sprites(folder / "snap" / cls) for cls in classes}
     raster = {cls: load_sprites(folder / "roh" / cls) for cls in classes}
-    reference = load_reference(reference_dir, classes, augment_classes)
-    palettes = reference_palettes(reference_dir, classes)
+    mask = sprite_mask(shape, generated[classes[0]].shape[1])
+    reference = load_reference(reference_dir, classes, augment_classes, shape)
+    palettes = reference_palettes(reference_dir, classes, mask)
     digests = {cls: {metrics.digest(i) for i in reference[cls]} for cls in classes}
 
     values: dict[str, dict[str, float]] = {cls: {} for cls in [*classes, POOLED]}
     for cls in classes:
         v = values[cls]
         v["palette_dist_raw"] = meta["palette_dist_raw"][cls]
-        v["palette_dist_post"] = float(np.mean([palettes[cls].distance(i) for i in raster[cls]]))
+        v["palette_dist_post"] = float(np.mean([palettes[cls].distance(i, mask=mask) for i in raster[cls]]))
         v["dup_rate"] = metrics.duplicate_rate(generated[cls])
         v["copy_rate"] = metrics.copy_rate(generated[cls], digests[cls])
-        v["seam_score"] = metrics.seam_score(generated[cls], reference[cls], seam_pairs)
+        v["seam_score"] = metrics.seam_score(generated[cls], reference[cls], seam_pairs, shape=shape)
     all_generated = np.concatenate([generated[c] for c in classes])
     all_reference = np.concatenate(list(balanced(reference).values()))
     pooled = values[POOLED]
@@ -106,7 +116,7 @@ def evaluate_run(run: RunDir, step: int | None, reference_dir: Path, augment_cla
     pooled["palette_dist_post"] = float(np.mean([values[c]["palette_dist_post"] for c in classes]))
     pooled["dup_rate"] = metrics.duplicate_rate(all_generated)
     pooled["copy_rate"] = metrics.copy_rate(all_generated, set().union(*digests.values()))
-    pooled["seam_score"] = metrics.seam_score(all_generated, all_reference, seam_pairs)
+    pooled["seam_score"] = metrics.seam_score(all_generated, all_reference, seam_pairs, shape=shape)
 
     if with_kid:
         extractor = extractor or kid_module.load_inception(device)
@@ -125,7 +135,7 @@ def evaluate_run(run: RunDir, step: int | None, reference_dir: Path, augment_cla
         if final_only and not final:
             return
         rows.append({"model": model, "data_level": level, "seed": seed, "class": cls, "metric": metric, "value": value,
-                     "step": np.nan if final else snap_step, "run": run.path.name, "snapshot_step": snap_step})
+                     "step": np.nan if final else snap_step, "run": run.path.name, "snapshot_step": snap_step, "shape": shape})
 
     for cls, metric_values in values.items():
         for metric, value in metric_values.items():
@@ -134,21 +144,22 @@ def evaluate_run(run: RunDir, step: int | None, reference_dir: Path, augment_cla
     add(POOLED, "vram_peak_gb", state.vram_peak_gb, final_only=True)
     add(POOLED, "trainable_params", float(state.params.get("trainable", 0)), final_only=True)
     add(POOLED, "latency_ms", float(meta["latency_ms"]), final_only=True)
-    summary = {"model": model, "run": run.path.name, "step": snap_step, "final": final, "classes": classes, "values": values,
+    summary = {"model": model, "run": run.path.name, "step": snap_step, "final": final, "classes": classes, "values": values, "shape": shape,
                "palette_sizes": {cls: len(palettes[cls]) for cls in classes}, "per_class": len(generated[classes[0]])}
     return rows, summary
 
 
 def evaluate_floor(reference_dir: Path, val_dir: Path, classes: list[str], augment_classes: list[str], device: torch.device,
-                   subsets: int = 100, subset_size: int = 250, extractor: kid_module.Extractor | None = None) -> pd.DataFrame:
+                   subsets: int = 100, subset_size: int = 250, extractor: kid_module.Extractor | None = None,
+                   shape: str = "square") -> pd.DataFrame:
     """KID echter, im Training nicht gesehener Sprites (Validierungsset) gegen die Referenz, je Klasse und gepoolt.
 
     Das ist die Untergrenze, die ein perfektes Modell erreichen könnte: KID-Werte erzeugter Sprites sind nur relativ
     dazu zu lesen. Wie bei den Modellen mit gleich vielen Referenzbildern je Klasse im gepoolten Wert.
     """
     extractor = extractor or kid_module.load_inception(device)
-    reference = load_reference(reference_dir, classes, augment_classes)
-    validation = load_reference(val_dir, classes, augment_classes)
+    reference = load_reference(reference_dir, classes, augment_classes, shape)
+    validation = load_reference(val_dir, classes, augment_classes, shape)
     ref_features = {cls: kid_module.extract_features(reference[cls], extractor, device) for cls in classes}
     val_features = {cls: kid_module.extract_features(validation[cls], extractor, device) for cls in classes}
     rows = []
@@ -181,7 +192,8 @@ def render_summary(summary: dict) -> str:
     names = [*classes, POOLED]
     shown = (("kid", "KID (×1000)", 1000), ("palette_dist_raw", "Palettenabstand roh", 1), ("palette_dist_post", "Palettenabstand nach Raster-Snap", 1),
              ("dup_rate", "Duplikatrate (%)", 100), ("copy_rate", "Kopienrate (%)", 100), ("seam_score", "Naht-Score", 1))
-    lines = [f"{summary['run']} ({summary['model']}), Schritt {summary['step']}, {summary['per_class']} Sprites je Klasse",
+    form = "Wabe" if summary["shape"] == "hex" else "Quadrat"
+    lines = [f"{summary['run']} ({summary['model']}, {form}), Schritt {summary['step']}, {summary['per_class']} Sprites je Klasse",
              f"{'':<34}" + "".join(f"{n:>10}" for n in names)]
     for key, label, factor in shown:
         if key not in summary["values"][classes[0]]:
@@ -195,10 +207,11 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", help="Name des Laufs (nicht nötig mit --floor)")
     ap.add_argument("--floor", action="store_true", help="KID-Rauschboden aus echten Validierungssprites berechnen")
-    ap.add_argument("--validation", type=Path, default=Path("data/composed/val"), help="Validierungssprites je Klasse (für --floor)")
-    ap.add_argument("--floor-out", type=Path, default=Path("outputs/results/kid_rauschboden.csv"))
+    ap.add_argument("--validation", type=Path, help="Validierungssprites je Klasse für --floor, Standard neben --reference")
+    ap.add_argument("--shape", choices=("square", "hex"), default="hex", help="Form der Sprites für --floor")
+    ap.add_argument("--floor-out", type=Path, help="Zieldatei für --floor, Standard outputs/results/kid_rauschboden_<Form>.csv")
     ap.add_argument("--step", type=int, help="Snapshot-Schritt der erzeugten Sprites, Standard der neueste")
-    ap.add_argument("--reference", type=Path, default=Path("data/composed/train"), help="Referenzsprites je Klasse")
+    ap.add_argument("--reference", type=Path, help="Referenzsprites je Klasse, Standard der Trainingsordner des Laufs")
     ap.add_argument("--data-config", type=Path, default=Path("configs/data.yaml"))
     ap.add_argument("--results", type=Path, default=Path("outputs/results/results.csv"))
     ap.add_argument("--no-kid", action="store_true", help="KID auslassen (braucht die Inception-Gewichte)")
@@ -211,18 +224,21 @@ def main(argv=None) -> int:
 
     if args.floor:
         data = load_config(args.data_config)
+        reference = args.reference or Path("data/hex/train" if args.shape == "hex" else "data/composed/train")
+        validation = args.validation or reference.parent / "val"
+        floor_out = args.floor_out or Path(f"outputs/results/kid_rauschboden_{args.shape}.csv")
         try:
-            floor = evaluate_floor(args.reference, args.validation, list(data["classes"]), list(data.get("augment_classes", [])),
-                                   pick_device(args.device), args.subsets, args.subset_size)
+            floor = evaluate_floor(reference, validation, list(data["classes"]), list(data.get("augment_classes", [])),
+                                   pick_device(args.device), args.subsets, args.subset_size, shape=args.shape)
         except (FileNotFoundError, kid_module.InceptionNotAvailable) as error:
             print(f"FEHLER {error}", file=sys.stderr)
             return 3
-        args.floor_out.parent.mkdir(parents=True, exist_ok=True)
-        floor.to_csv(args.floor_out, index=False)
+        floor_out.parent.mkdir(parents=True, exist_ok=True)
+        floor.to_csv(floor_out, index=False)
         shown = floor.assign(kid=floor["kid"] * 1000, kid_std=floor["kid_std"] * 1000)
-        print("KID-Rauschboden (×1000), echte Validierungssprites gegen die Referenz:")
+        print(f"KID-Rauschboden (×1000, {'Waben' if args.shape == 'hex' else 'Quadrate'}), echte Validierungssprites gegen die Referenz:")
         print(shown.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
-        print(f"Datei: {args.floor_out}")
+        print(f"Datei: {floor_out}")
         return 0
     if not args.run:
         print("--run NAME angeben (oder --floor).", file=sys.stderr)

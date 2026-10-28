@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import yaml
 from PIL import Image, ImageDraw
 
 from spritegen.utils.paths import runs_dir
@@ -49,13 +50,23 @@ def comparison_sheet(blocks: list[tuple[str, list[np.ndarray]]], path: Path, sca
     sheet.save(path)
 
 
+def default_real(run_dir: Path) -> Path:
+    """Die echten Vergleichssprites liegen neben dem Trainingsordner des Laufs: <root>/../val."""
+    config = run_dir / "config.yaml"
+    if config.is_file():
+        root = (yaml.safe_load(config.read_text(encoding="utf-8")).get("data") or {}).get("root")
+        if root and (Path(root).parent / "val").is_dir():
+            return Path(root).parent / "val"
+    return Path("data/hex/val")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gan", help="Name des GAN-Laufs")
     ap.add_argument("--lora", help="Name des LoRA-Laufs")
     ap.add_argument("--stage", choices=("snap", "roh"), default="snap", help="nach Palette-Snap (Standard) oder Rohausgabe")
     ap.add_argument("--per-class", type=int, default=10)
-    ap.add_argument("--real", type=Path, default=Path("data/composed/val"), help="Ordner mit echten Sprites je Klasse")
+    ap.add_argument("--real", type=Path, help="Ordner mit echten Sprites je Klasse, Standard der Validierungsordner zum Training des Laufs")
     ap.add_argument("--classes", nargs="+", default=["wiese", "wald", "feld"])
     ap.add_argument("--seed", type=int, default=0, help="Auswahl der echten Beispiele")
     ap.add_argument("--out", type=Path, default=Path("outputs/compare/vergleich.png"))
@@ -68,9 +79,10 @@ def main(argv=None) -> int:
         print("Mindestens --gan oder --lora angeben.", file=sys.stderr)
         return 2
     try:
+        real = args.real or default_real(root / models[0][1])
         blocks = []
         for cls in args.classes:
-            blocks.append((f"{cls.capitalize()}: echt", pick(args.real / cls, args.per_class, args.seed)))
+            blocks.append((f"{cls.capitalize()}: echt", pick(real / cls, args.per_class, args.seed)))
             for label, name in models:
                 blocks.append((f"{cls.capitalize()}: {label}", pick(newest_generated(root / name, args.stage) / cls, args.per_class)))
     except FileNotFoundError as error:

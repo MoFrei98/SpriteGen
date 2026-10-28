@@ -53,7 +53,7 @@ def make_tiles(root: Path, per_class=(6, 6), seed=0):
 
 def base_config(root: Path) -> dict:
     return {
-        "data": {"root": str(root / "data"), "classes": None, "image_size": None, "file_list": None},
+        "data": {"root": str(root / "data"), "shape": "square", "classes": None, "image_size": None, "file_list": None},
         "model": {"base": "tiny", "dtype": "float32", "vae_dtype": "float32", "upscale": UPSCALE, "rank": 4, "alpha": 4,
                   "target_modules": ["to_k", "to_q", "to_v", "to_out.0"]},
         "captions": {"wiese": "pixeltile, meadow", "wald": "pixeltile, forest"},

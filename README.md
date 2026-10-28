@@ -195,8 +195,11 @@ hexify --input data/composed --output data/hex
   Spiegelungen und die 180°-Drehung (4 statt 8 Varianten), denn eine 90°-Drehung machte aus der Spitze oben eine
   flache Oberkante. Steht `shape: hex` in der Konfiguration, liegen unter `root` aber noch quadratische Sprites,
   bricht das Training mit einem Hinweis auf `hexify` ab.
-- **Offen:** `generate`, `compare-runs` und `evaluate` lesen noch `data/composed` und rechnen mit Quadraten
-  (Referenz mit 90°-Drehungen, Naht-Score über die Bildränder). Vor der ersten Auswertung anpassen.
+- **Erzeugen und Auswerten** richten sich nach der Konfiguration des Laufs (`config.yaml`: `shape`, `root`,
+  `background`), nicht nach festen Ordnern. Bei Waben setzt `generate` alles außerhalb der Wabe auf die Hintergrundfarbe,
+  Palette, Farbabstand und KID-Eingabe zählen nur Pixel innerhalb, die Referenz der Wiese hat Spiegelungen und 180°-Drehung,
+  und der Naht-Score vergleicht die Pixel beiderseits der drei Nachbarkanten des Wabengitters statt der Bildränder.
+  Läufe ohne `shape` gelten als Quadrat, ältere Läufe lassen sich also weiter auswerten.
 
 ## Training pausieren und fortsetzen
 
@@ -269,7 +272,7 @@ Ablauf nach dem Training: Sprites aus einem Snapshot erzeugen, ansehen, messen, 
 | `download-models --models inception` | einmalig: Inception-V3-Gewichte für KID (95,6 MB, mit Prüfsumme) nach `F:\ML\torch-cache` |
 | `evaluate --run gan-001` | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score und Aufwand nach `outputs/results/results.csv` |
 | `evaluate --run gan-001 --no-kid` | dasselbe ohne KID (braucht die Inception-Gewichte nicht) |
-| `evaluate --floor` | KID-Rauschboden: echte Validierungssprites gegen die Referenz, nach `outputs/results/kid_rauschboden.csv`. Erst damit sind KID-Werte erzeugter Sprites einzuordnen |
+| `evaluate --floor` | KID-Rauschboden der Waben: echte Validierungssprites gegen die Referenz, nach `outputs/results/kid_rauschboden_hex.csv` (`--shape square` für Quadrate). Erst damit sind KID-Werte erzeugter Sprites einzuordnen |
 | `plot-results --results outputs/results/results.csv` | Diagramme aus den Messwerten |
 
 - **Zwei Stufen:** `roh/` ist die Ausgabe des Modells auf 64×64 (LoRA: nach Raster-Snap), `snap/` dasselbe nach
@@ -277,7 +280,8 @@ Ablauf nach dem Training: Sprites aus einem Snapshot erzeugen, ansehen, messen, 
   Der Palette-Snap setzt jedes Pixel auf die nächste Farbe der Klassenpalette (Abstand in CIELAB, CIE76).
 - **Reproduzierbar:** Das Startrauschen hängt nur von Seed und Klasse ab.
 - **Metriken:** KID auf Inception-Features (pixelgenau 4× vergrößert, erwartungstreuer Schätzer, Mittel über 100
-  Teilstichproben à 250), Referenz ist das volle Trainingsset (Wiese mit Spiegelungen und Drehungen).
+  Teilstichproben à 250), Referenz ist das volle Trainingsset des Laufs (Wiese mit den formerhaltenden Spiegelungen und
+  Drehungen, bei Waben 4 statt 8 Varianten).
   `palette_dist_raw` misst die Rohausgabe (LoRA bei 512 px), `palette_dist_post` nach dem Raster-Snap vor dem
   Palette-Snap (danach ist der Abstand per Konstruktion 0). `dup_rate` und `copy_rate` zählen exakte Duplikate unter
   den erzeugten Sprites und exakte Kopien von Referenzsprites. `seam_score` ist der Randfarbabstand zufälliger
