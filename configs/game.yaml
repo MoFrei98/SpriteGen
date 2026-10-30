@@ -1,0 +1,24 @@
+# Übergabe an das Spiel DorfGen (Unity): Kartenarten, Kartenformat, Ablage und Live-Server.
+# Genutzt von `export-cards` und `card-server` (src/spritegen/generation/cards.py, server.py).
+
+# Kartenordner des Spiels, je Kartenart ein Unterordner (FolderCardSource.cs).
+# Überschreibbar mit der Umgebungsvariable DORFGEN_CARDS_DIR oder mit --out.
+cards_dir: C:/Users/morri/Documents/Unity Projects/DorfGen/Assets/StreamingAssets/Cards
+
+# Kartenart im Spiel (CardType.cs) -> Klassen der Modelle. Bei mehreren Klassen zieht jede Karte eine davon.
+# Eine leere Liste heißt: kein Modell dafür. Der Export lässt den Ordner dann unverändert (Platzhalter bleiben),
+# der Server antwortet mit einer Fehlermeldung, die das Spiel im Panel zeigt.
+card_types:
+  natur: [wiese, wald]
+  feld: [feld]
+  haus: []   # Haus ist gestrichen (data.yaml)
+
+# Kantenlänge der Karten in px, erreicht durch ganzzahlige Nearest-Vergrößerung (64 px -> 512 px).
+# Eine Zelle ist im Spiel je nach Zoom 34 bis 290 px hoch (1080p, bei 4K bis 430 px). Ab 512 px verkleinert Unity nur
+# noch, die Pixel bleiben scharf. Kosten: etwa 1,4 MB Grafikspeicher je gelegter Karte.
+card_size: 512
+
+# Live-Modus: Adresse wie `liveEndpoint` am Objekt Kartenquelle (CardGenerator.cs).
+server:
+  host: 127.0.0.1
+  port: 8000

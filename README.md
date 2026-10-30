@@ -3,7 +3,8 @@
 Python-Teil der Bachelorarbeit "Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites:
 LoRA-Finetuning im Vergleich zu einer GAN-Baseline". Verglichen werden SD 1.5 mit LoRA und ein
 von Grund auf trainiertes conditional GAN (cDCGAN mit DiffAugment). Das Spiel (Unity, DorfGen)
-ist nicht Teil dieses Repos; es ruft die Modelle später über einen lokalen Python-Server auf.
+ist nicht Teil dieses Repos; es bekommt die Sprites als Karten über `export-cards` oder den Live-Server `card-server`
+(siehe [Karten fürs Spiel](#karten-fürs-spiel-dorfgen)).
 Maßgeblich ist das Forschungsdesign (Word-Dokument, liegt nicht im Repo).
 
 Die Sprites werden quadratisch (64×64, Entscheidung vom 16.10.2026) aus echten 32×32-LPC-Teilen
@@ -103,6 +104,7 @@ configs/
   gan.yaml            Standardkonfiguration des cDCGAN-Trainings
   lora.yaml           Standardkonfiguration des LoRA-Trainings (Basismodell, Rang, Prompts, Beispiele)
   inventory_tiny-town.yaml   dieselbe Inventur für das 16-px-Pack Tiny Town (nur Entwicklungsdaten)
+  game.yaml           Übergabe an DorfGen: Kartenordner, Kartenart -> Klassen, Kartengröße, Port des Live-Servers
 data/                 nicht im Repo (Lizenzen, Größe)
   raw/                heruntergeladene Packs, je Pack ein Ordner (Originaldateien in _downloads/)
   processed/          verschiedene Tiles je Klasse plus manifest.csv (Herkunft pro Tile)
@@ -117,7 +119,8 @@ src/spritegen/
   models/gan/         cDCGAN, DiffAugment
   models/diffusion/   sd.py: SD 1.5 laden, LoRA einsetzen, Prompts, Latents, Erzeugen
   training/           runner.py (pausierbare Schleife), gan.py und lora.py (Trainer), runs.py (Läufe verwalten)
-  generation/         generate.py (Sprites aus Snapshots), compare.py (Vergleichsbogen), snap.py (Raster-Snap), export.py
+  generation/         generate.py (Sprites aus Snapshots), compare.py (Vergleichsbogen), snap.py (Raster-Snap), export.py,
+                      cards.py (Kartenformat, export-cards), server.py (Live-Server card-server)
   evaluation/         evaluate.py (Auswertung eines Laufs), kid.py, metrics.py, palette.py, plots.py (Diagramme)
   tools/              download_data, download_models, check_env
   utils/              Config, Seeding, Speicherorte
@@ -289,6 +292,42 @@ Ablauf nach dem Training: Sprites aus einem Snapshot erzeugen, ansehen, messen, 
 - **results.csv:** Langformat für `plot-results`. Ein Snapshot vor dem Trainingsende liefert Verlaufswerte (`step`
   gefüllt), der Endstand liefert zusätzlich GPU-Stunden, VRAM-Peak, trainierte Parameter und Latenz je Sprite.
   Eine erneute Auswertung desselben Laufs und Schritts ersetzt die alten Zeilen.
+
+## Karten fürs Spiel (DorfGen)
+
+Das Spiel holt Karten aus einem Ordner (vorgeneriert) oder von einem laufenden Server (live). Beides bedient dieses
+Repo, in beiden Fällen im selben Kartenformat ([`cards.py`](src/spritegen/generation/cards.py)).
+
+| Befehl | Wirkung |
+|---|---|
+| `export-cards --run gan-001` | neueste Erzeugung des Laufs (`snap/`) als Karten in die Kartenordner des Spiels |
+| `export-cards --run lora-001 --step 3000 --count 100` | bestimmter Schritt, höchstens 100 Karten je Klasse |
+| `export-cards --input data/hex/val --name echt` | echte Sprites als Vergleich ins Spiel |
+| `export-cards --run gan-001 --clean` | vorher auch die Platzhalter aus den beschriebenen Ordnern löschen |
+| `card-server --run gan-001` | Live-Server auf `http://127.0.0.1:8000/generate?type=natur`, erzeugt jede Karte auf Anfrage |
+| `card-server --run lora-001 --cfg 5 --seed 7` | LoRA mit eigener Guidance, Seeds ab 7 (jede Karte +1) |
+| `card-server --solid` | ohne Modell und Daten: einfarbige Waben (Natur grün, Feld gelb, Haus rotbraun, jede Karte etwas heller oder dunkler), zum Prüfen der Verbindung. Die Farbe jeder Karte steht im Terminal |
+
+- **Kartenformat:** Das Spiel schneidet die Wabe als Geometrie aus dem Bild und zeichnet sie mit Trilinear-Filter und
+  Mipmaps (`CardGenerator.cs` in DorfGen). Mit den
+  Sprites aus `snap/` mischte der Filter das Magenta der Ecken in die Randpixel (bis 33 %, rosa Fuge zwischen den
+  Karten), und Unity vergrößerte die 64 px weich auf die Zelle (34 bis 290 px). Deshalb bekommt jede Karte außerhalb der
+  Wabe die Farbe des nächsten Pixels innerhalb (deckend, ohne Alphakanal) und wird pixelgenau auf 512 px vergrößert
+  (`card_size`). Innerhalb der Wabe bleibt jedes Pixel, wie es ausgewertet wurde. Kosten im Spiel: etwa 1,4 MB
+  Grafikspeicher je gelegter Karte.
+- **Kartenarten:** Das Spiel kennt `natur`, `haus`, `feld`, die Modelle `wiese`, `wald`, `feld`. Die Zuordnung steht in
+  [`configs/game.yaml`](configs/game.yaml): `natur` zieht Wiese oder Wald, `haus` hat kein Modell. Dafür lässt der
+  Export den Ordner unverändert (Platzhalter bleiben), der Server antwortet mit einer Meldung, die das Panel zeigt.
+- **Ordner:** Standard ist `Assets/StreamingAssets/Cards` von DorfGen (`cards_dir`, überschreibbar mit
+  `DORFGEN_CARDS_DIR` oder `--out`). Unity findet neue Karten beim nächsten Klick. Ein Export ersetzt den vorigen samt
+  der `.meta`-Dateien, die der Editor anlegt. Welche Dateien er geschrieben hat, steht in `.spritegen_export.json`.
+  Andere Bilder bleiben, außer mit `--clean`. Die Dateien landen im git-Arbeitsbaum von DorfGen.
+- **Live:** Der Server lädt den Snapshot einmal, wärmt das Modell auf und erzeugt jede Karte wie `generate`
+  (Wabe, Palette-Snap). Ein GAN-Sprite ist mit gleichem Seed pixelgleich mit dem ersten Sprite aus `generate`
+  (per Test geprüft). Jede Anfrage steht mit Klasse, Seed und Dauer im Terminal, der Seed auch im Antwortkopf `X-Seed`.
+  Wie lange eine LoRA-Karte live dauert (Batch 1), ist noch nicht gemessen. In `generate` sind es etwa 0,9 s je Sprite
+  im Batch, das Zeitlimit des Spiels ist 120 s. `GET /` zeigt Lauf,
+  Schritt und Zuordnung. Ist der Port belegt, bricht der Start vor dem Laden des Modells ab.
 
 ## Messungen visualisieren
 
