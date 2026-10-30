@@ -1,13 +1,13 @@
 """Live-Server für DorfGen: erzeugt jede Karte auf Anfrage aus dem Snapshot eines Laufs (cDCGAN oder LoRA).
 
 Protokoll wie HttpCardSource.cs im Spiel:
-    GET /generate?type=<natur|haus|feld>   200 und PNG im Kartenformat (cards.py), sonst Status ab 400 und Klartext,
+    GET /generate?type=<wiese|wald|feld>   200 und PNG im Kartenformat (cards.py), sonst Status ab 400 und Klartext,
                                            den das Spiel im Panel zeigt
     GET /                                  Klartext: Lauf, Schritt, welche Klassen zu welcher Kartenart gehören
 
 Jede Karte entsteht wie in `generate` (Modell, Zuschnitt auf die Wabe, Palette-Snap auf die Referenzpalette) und wird
 dann ins Kartenformat gebracht. Der Seed jeder Karte steht im Protokoll und im Antwortkopf X-Seed. Er legt auch fest,
-welche Klasse eine Kartenart mit mehreren Klassen (natur: wiese oder wald) bekommt.
+welche Klasse eine Kartenart bekommt, wenn configs/game.yaml ihr mehrere Klassen zuordnet.
 
 Aufruf:
     card-server --run gan-001
@@ -112,7 +112,7 @@ class SolidModel:
     echte Sprites. Weil außerhalb der Wabe die Randfarbe steht, ist das PNG ganz einfarbig, die Wabe schneidet das Spiel.
     """
 
-    COLORS = {"natur": (70, 140, 60), "feld": (200, 165, 60), "haus": (165, 80, 60)}
+    COLORS = {"wiese": (110, 170, 80), "wald": (45, 105, 50), "feld": (200, 165, 60)}
     title = "einfarbige Testkarten (kein Modell)"
     run, task, step = "einfarbig", "test", 0
 
@@ -271,7 +271,7 @@ def main(argv=None) -> int:
         return 4
 
     if args.solid:
-        # jede Kartenart des Spiels bekommt Karten, auch die ohne Modell (haus)
+        # jede Kartenart des Spiels bekommt Karten, auch eine ohne Modell (leere Liste in game.yaml)
         server.attach(SolidModel(list(cfg["card_types"])), {card_type: [card_type] for card_type in cfg["card_types"]})
         print(server.status())
         print(f"Seeds ab {seed}. Jede Karte steht hier mit ihrer Farbe, die das Spiel zeigen sollte.")
@@ -296,7 +296,7 @@ def main(argv=None) -> int:
                 print(f"Hinweis: {card_type} nennt {', '.join(missing)}, das kennt der Lauf nicht")
         print(server.status())
         print(f"Erste Karte in {seconds:.1f} s. Seeds ab {seed}.")
-    print(f"Bereit: http://{host}:{port}/generate?type=natur  (Strg+C beendet)")
+    print(f"Bereit: http://{host}:{port}/generate?type=wiese  (Strg+C beendet)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

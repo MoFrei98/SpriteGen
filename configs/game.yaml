@@ -8,10 +8,11 @@ cards_dir: C:/Users/morri/Documents/Unity Projects/DorfGen/Assets/StreamingAsset
 # Kartenart im Spiel (CardType.cs) -> Klassen der Modelle. Bei mehreren Klassen zieht jede Karte eine davon.
 # Eine leere Liste heißt: kein Modell dafür. Der Export lässt den Ordner dann unverändert (Platzhalter bleiben),
 # der Server antwortet mit einer Fehlermeldung, die das Spiel im Panel zeigt.
+# Seit dem 30.10.2026 kennt das Spiel dieselben Arten wie die Modelle (Forschungsdesign, Nachtrag 28.10.2026).
 card_types:
-  natur: [wiese, wald]
+  wiese: [wiese]
+  wald: [wald]
   feld: [feld]
-  haus: []   # Haus ist gestrichen (data.yaml)
 
 # Kantenlänge der Karten in px, erreicht durch ganzzahlige Nearest-Vergrößerung (64 px -> 512 px).
 # Eine Zelle ist im Spiel je nach Zoom 34 bis 290 px hoch (1080p, bei 4K bis 430 px). Ab 512 px verkleinert Unity nur

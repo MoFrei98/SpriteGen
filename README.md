@@ -304,9 +304,9 @@ Repo, in beiden Fällen im selben Kartenformat ([`cards.py`](src/spritegen/gener
 | `export-cards --run lora-001 --step 3000 --count 100` | bestimmter Schritt, höchstens 100 Karten je Klasse |
 | `export-cards --input data/hex/val --name echt` | echte Sprites als Vergleich ins Spiel |
 | `export-cards --run gan-001 --clean` | vorher auch die Platzhalter aus den beschriebenen Ordnern löschen |
-| `card-server --run gan-001` | Live-Server auf `http://127.0.0.1:8000/generate?type=natur`, erzeugt jede Karte auf Anfrage |
+| `card-server --run gan-001` | Live-Server auf `http://127.0.0.1:8000/generate?type=wiese`, erzeugt jede Karte auf Anfrage |
 | `card-server --run lora-001 --cfg 5 --seed 7` | LoRA mit eigener Guidance, Seeds ab 7 (jede Karte +1) |
-| `card-server --solid` | ohne Modell und Daten: einfarbige Waben (Natur grün, Feld gelb, Haus rotbraun, jede Karte etwas heller oder dunkler), zum Prüfen der Verbindung. Die Farbe jeder Karte steht im Terminal |
+| `card-server --solid` | ohne Modell und Daten: einfarbige Waben (Wiese hellgrün, Wald dunkelgrün, Feld gelb, jede Karte etwas heller oder dunkler), zum Prüfen der Verbindung. Die Farbe jeder Karte steht im Terminal |
 
 - **Kartenformat:** Das Spiel schneidet die Wabe als Geometrie aus dem Bild und zeichnet sie mit Trilinear-Filter und
   Mipmaps (`CardGenerator.cs` in DorfGen). Mit den
@@ -315,9 +315,10 @@ Repo, in beiden Fällen im selben Kartenformat ([`cards.py`](src/spritegen/gener
   Wabe die Farbe des nächsten Pixels innerhalb (deckend, ohne Alphakanal) und wird pixelgenau auf 512 px vergrößert
   (`card_size`). Innerhalb der Wabe bleibt jedes Pixel, wie es ausgewertet wurde. Kosten im Spiel: etwa 1,4 MB
   Grafikspeicher je gelegter Karte.
-- **Kartenarten:** Das Spiel kennt `natur`, `haus`, `feld`, die Modelle `wiese`, `wald`, `feld`. Die Zuordnung steht in
-  [`configs/game.yaml`](configs/game.yaml): `natur` zieht Wiese oder Wald, `haus` hat kein Modell. Dafür lässt der
-  Export den Ordner unverändert (Platzhalter bleiben), der Server antwortet mit einer Meldung, die das Panel zeigt.
+- **Kartenarten:** Das Spiel kennt dieselben Arten wie die Modelle: `wiese`, `wald`, `feld`. Die Zuordnung steht in
+  [`configs/game.yaml`](configs/game.yaml). Ordnet sie einer Kartenart mehrere Klassen zu, zieht jede Karte eine davon.
+  Eine leere Liste heißt kein Modell: Dann lässt der Export den Ordner unverändert (Platzhalter bleiben), und der Server
+  antwortet mit einer Meldung, die das Panel zeigt.
 - **Ordner:** Standard ist `Assets/StreamingAssets/Cards` von DorfGen (`cards_dir`, überschreibbar mit
   `DORFGEN_CARDS_DIR` oder `--out`). Unity findet neue Karten beim nächsten Klick. Ein Export ersetzt den vorigen samt
   der `.meta`-Dateien, die der Editor anlegt. Welche Dateien er geschrieben hat, steht in `.spritegen_export.json`.

@@ -20,7 +20,7 @@ Aufruf:
     export-cards --run gan-001 --clean              vorher auch alle anderen Bilder (Platzhalter) aus den Ordnern löschen
 
 Ein Export ersetzt den vorigen: welche Dateien er geschrieben hat, steht in `.spritegen_export.json` im Kartenordner
-(Unity übergeht Dateien mit Punkt am Anfang). Kartenarten ohne Klasse (haus) bleiben unverändert.
+(Unity übergeht Dateien mit Punkt am Anfang). Kartenarten ohne Klasse (leere Liste in game.yaml) bleiben unverändert.
 """
 
 import argparse

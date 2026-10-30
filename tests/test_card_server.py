@@ -110,15 +110,18 @@ def test_second_server_on_the_same_port_fails_instead_of_sharing_it(tmp_path, li
 
 
 def test_solid_sprites_are_one_colour_per_card_type_and_shade_per_seed():
-    model = server.SolidModel(list(CARD_TYPES), size=SIZE)
+    card_types = ["wiese", "wald", "feld"]  # wie configs/game.yaml
+    model = server.SolidModel(card_types, size=SIZE)
     mask = hex_mask(SIZE, SIZE)
-    image = model.sprite("natur", 3)
-    assert {tuple(c) for c in image[mask]} == {model.color("natur", 3)}
+    image = model.sprite("wiese", 3)
+    assert {tuple(c) for c in image[mask]} == {model.color("wiese", 3)}
     assert (image[~mask] == (255, 0, 255)).all()
-    red, green, blue = model.color("natur", 3)
-    assert green > red and green > blue  # Natur grün, Feld gelb, Haus rotbraun
-    assert model.color("natur", 3) == model.color("natur", 3) != model.color("natur", 4)
-    assert len({model.color(t, 0) for t in CARD_TYPES}) == 3
+    for card_type in ("wiese", "wald"):
+        red, green, blue = model.color(card_type, 3)
+        assert green > red and green > blue  # Wiese hellgrün, Wald dunkelgrün, Feld gelb
+    # nicht Seed 4: der ist zufällig fast so hell wie Seed 3 (0,842 zu 0,843) und ergibt dieselbe Farbe
+    assert model.color("wiese", 3) == model.color("wiese", 3) != model.color("wiese", 5)
+    assert len({model.color(t, 0) for t in card_types}) == 3
     assert len(model.color("berg", 0)) == 3  # unbekannte Kartenart bekommt trotzdem eine feste Farbe
 
 
