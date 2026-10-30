@@ -30,6 +30,11 @@ dependencies = [
 dev = [
     "pytest",
 ]
+# notebooks/workflow.ipynb: Kernel für PyCharm und VS Code, JupyterLab für den Browser
+notebook = [
+    "ipykernel",
+    "jupyterlab",
+]
 
 [project.scripts]
 hexmask = "spritegen.data.hexmask:main"

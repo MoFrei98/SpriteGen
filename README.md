@@ -12,16 +12,68 @@ zusammengesetzt (Composer) und vor dem Training mit `hexify` in die Wabenform de
 vom 23.10.2026). Die Modelle lernen also Waben, nicht Quadrate. Die Inventur zählt den Teile-Pool, aus dem
 zusammengesetzt wird.
 
+Den ganzen Ablauf zum Durchklicken gibt es als Notebook: [`notebooks/workflow.ipynb`](notebooks/workflow.ipynb)
+(siehe [Notebook](#notebook-der-ablauf-zum-durchklicken)).
+
 ## Schnellstart
 
 ```bash
-pip install -e ".[dev]"     # Paket und alle Abhängigkeiten
+pip install -e ".[dev]"     # Paket und alle Abhängigkeiten (mit ".[dev,notebook]" auch Jupyter fürs Notebook)
 check-env                   # prüft GPU, Pakete, Speicherorte, Daten und Modelle
 download-data               # lädt und entpackt die Trainingsdaten (siehe unten)
 download-models             # lädt SD 1.5 (fp16, etwa 2,1 GB) in den Cache
 inventory --export          # schneidet die Packs in Tiles nach data/processed
 plot-results --demo         # Demo-Diagramme, prüft die Visualisierung
 ```
+
+## Ablauf im Überblick
+
+Vom Pixel-Art-Pack bis zur Karte im Spiel, jeder Schritt mit seinem Abschnitt weiter unten. Dauer auf der RTX 5070 Ti.
+
+| # | Befehl | Ergebnis |
+|---|---|---|
+| 1 | `download-data`, `download-models --models sd15 inception` | LPC-Packs in `data/raw/`, SD 1.5 und Inception im Cache (einmalig) |
+| 2 | `inventory --export` | Tiles je Klasse in `data/processed/`, Bericht `outputs/inventory/inventur.md` |
+| 3 | `compose` | quadratische 64×64-Sprites mit Train/Val und Datenstufen in `data/composed/` |
+| 4 | `hexify` | dieselben Sprites als Wabe in `data/hex/`, darauf wird trainiert |
+| 5 | `train-gan --run gan-001`, `train-lora --run lora-001` | Läufe unter `<ml_root>/runs/` (GAN etwa 1,1 h, LoRA etwa 31 min) |
+| 6 | `generate --run gan-001` | 500 Sprites je Klasse aus dem neuesten Snapshot (LoRA etwa 22 min) |
+| 7 | `compare-runs --gan gan-001 --lora lora-001` | Vergleichsbogen echt, GAN, LoRA |
+| 8 | `evaluate --floor`, dann `evaluate --run gan-001` | KID-Rauschboden und Messwerte in `outputs/results/` |
+| 9 | `plot-results --results outputs/results/results.csv` | Diagramme in `outputs/figures/` |
+| 10 | `export-cards --run gan-001` oder `card-server --run gan-001` | Karten im Spiel DorfGen, vorgeneriert oder live |
+
+## Notebook: der Ablauf zum Durchklicken
+
+[`notebooks/workflow.ipynb`](notebooks/workflow.ipynb) geht den Ablauf oben Zelle für Zelle durch, mit kurzen
+Erklärungen. Danach zeigt es die Ergebnisse direkt an: Kontaktbogen, Wabenvorschau, Trainingskurven,
+Beispielbögen, Vergleichsbogen, Messwerttabelle und Diagramme.
+
+```bash
+pip install -e ".[dev,notebook]"       # einmalig: ipykernel und JupyterLab
+jupyter lab notebooks/workflow.ipynb   # im Browser; in PyCharm oder VS Code das Notebook öffnen und die .venv als Kernel wählen
+```
+
+- **Einstellungen** stehen in der ersten Code-Zelle: Lauf-Namen (`gan-001`, `lora-001`), `SCHNELL` und `MIT_LORA`.
+  `SCHNELL = True` ist ein Probedurchlauf in wenigen Minuten: GAN 200 Schritte, LoRA 20, 30 Sprites je Klasse, KID mit
+  kleinen Teilstichproben. Die Läufe heißen dann `<Name>-test`. `MIT_LORA` steht ohne GPU auf aus, weil SD 1.5 auf der
+  CPU praktisch nicht trainierbar ist.
+- **Befehle** laufen wie im Terminal als eigene Prozesse mit dem Python des Kernels. Ihre Ausgabe erscheint live und
+  steht zusätzlich in `outputs/notebook/logs/`.
+- **Training:** Der Stopp-Knopf von Jupyter pausiert den Lauf sauber über die Pause-Datei, dieselbe Zelle setzt ihn
+  fort. Ein fertiger Lauf wird übersprungen. Jede Minute erscheint eine Zeile mit Schritt und Verlusten aus `log.csv`.
+- **Kernel nicht während eines Trainings neu starten.** ipykernel beendet dabei unter Windows alle gestarteten Prozesse
+  hart. Der Lauf steht dann auf „abgestürzt“ und macht beim letzten Checkpoint weiter (höchstens 10 Minuten verloren).
+  Vorher Stopp drücken.
+- **Erzeugen und Auswerten** werden übersprungen, wenn es zum neuesten Snapshot schon Sprites oder Messwerte gibt.
+  Neu messen geht mit `run("evaluate", "--run", NAME)`.
+- **Versuchsplan** (letzter Abschnitt, optional): Jedes Modell trainiert auf jeder Datenstufe und mit jedem Seed aus
+  `configs/composer.yaml` (`levels`, `level_seeds`). Die Läufe heißen z. B. `gan-l050-s1`, danach werden sie erzeugt
+  und ausgewertet. Jeder Lauf bekommt `configs/<modell>.yaml` mit der Dateiliste der Stufe und demselben Seed fürs
+  Training, abgelegt unter `outputs/notebook/configs/`. Mit drei Seeds sind das etwa 10 h GAN und 8 h LoRA. Die
+  Schleife lässt sich jederzeit stoppen und macht beim nächsten Start dort weiter.
+- **Ins Spiel:** `export-cards` schreibt in den git-Arbeitsbaum von DorfGen. Der Kartenserver läuft im Hintergrund,
+  bis die Zelle danach ihn beendet.
 
 PyTorch muss mit CUDA installiert sein (aktuell `2.13.0+cu130` auf der RTX 5070 Ti, 16 GB).
 Falls pip die CPU-Variante zieht:
@@ -113,7 +165,9 @@ data/                 nicht im Repo (Lizenzen, Größe)
   hex/                dieselben Sprites als Wabe (hexify), darauf trainieren GAN und LoRA
 docs/
   figures/            Skripte der Abbildungen, z. B. ablauf_lora_gan.py (Ablaufdiagramm im Forschungsdesign)
-outputs/              Berichte, Diagramme (nicht im Repo)
+notebooks/
+  workflow.ipynb      der ganze Ablauf zum Durchklicken, mit Versuchsplan über Datenstufen und Seeds
+outputs/              Berichte, Diagramme (nicht im Repo), notebook/: Logs und Versuchsplan-Konfigurationen des Notebooks
 src/spritegen/
   data/               Dataset, Inventur, Composer, hexify, Augmentation, hexmask
   models/gan/         cDCGAN, DiffAugment
@@ -158,7 +212,8 @@ hexmask --input data/raw --output data/processed --size 512
 Der [Composer](src/spritegen/data/composer.py) baut 64×64-Sprites aus 2×2 echten 32×32-LPC-Teilen. Die Teile bleiben
 unverändert, nur Auswahl und Anordnung sind zufällig (fester Seed, deshalb reproduzierbar). Die Teile stehen in
 [`configs/composer.yaml`](configs/composer.yaml): Wiese und Wald aus dem Export der Inventur, Feld (Ackerboden,
-Nutzpflanzen, Heu, Getreide) und Haus (Dach, Wand, Fenster, Tür) als Zellen der Rohsheets.
+Nutzpflanzen, Heu, Getreide) als Zellen der Rohsheets. Haus ist vorerst gestrichen (nicht in `classes` von
+`configs/data.yaml`), sein Rezept (Dach, Wand, Fenster, Tür) bleibt in `composer.yaml`.
 
 ```bash
 compose --preview          # Kontaktbogen outputs/composer/kontaktbogen.png, schreibt keinen Datensatz
@@ -353,6 +408,8 @@ Die Ergebnistabelle ist eine CSV im Langformat, eine Zeile pro Messwert:
 | `metric` | `kid`, `fd_dino`, `palette_dist_raw`, `palette_dist_post`, `dup_rate`, `copy_rate`, `seam_score`, `gpu_hours`, `vram_peak_gb`, `trainable_params`, `latency_ms` |
 | `value` | Messwert |
 | `step` | Trainingsschritt bei Verlaufswerten, leer beim Endwert |
+| `run`, `snapshot_step` | Lauf und Schritt des ausgewerteten Snapshots |
+| `shape` | Form der Sprites des Laufs: `hex` oder `square` |
 
 Daraus entstehen KID-Lernkurven über die Datenstufen, die Seed-Streuung, der Trainingsverlauf, der Aufwand,
 die Paletten-Treue und der KID je Klasse.
