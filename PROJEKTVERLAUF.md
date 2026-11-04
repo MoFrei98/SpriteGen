@@ -38,9 +38,9 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
 | Auswertung | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score, Aufwand, Rauschboden |
 | Pilotläufe | je ein Lauf pro Modell auf Waben (`gan-hex-001`, `lora-hex-001`), dazu zwei ältere auf Quadraten |
-| Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server |
+| Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | LoRA-Probleme auf Waben, Tuning, Experiment-Läufe (18), Nutzerstudie |
+| Offen | Schnitte im Bild (2×2-Teile), Nachbarbezug der Karten, LoRA-Probleme auf Waben, Tuning, Experiment-Läufe (18), Nutzerstudie |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -59,7 +59,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 23.10. | **Training auf Waben** beschlossen: `hexify`, formerhaltende Augmentation (Commit von Morris) |
 | 28.10. | Erzeugen und Auswerten auf Waben umgestellt, `gan-hex-001` und `lora-hex-001` trainiert, erzeugt und ausgewertet. Nachträge im Word-Dokument |
 | 30.10. | **Karten fürs Spiel** (`export-cards`, `card-server`), Kartenarten des Spiels = Klassen, **Workflow-Notebook**. Nachtrag „Ausblick: Übergänge zwischen Nachbarn“ |
-| 04.11. | DorfGen: Das Panel wählt das Modell (LoRA oder GAN), je Modell eigener Kartenordner (`Cards/lora/<art>/`, `Cards/gan/<art>/`) und eigener Server (LoRA Port 8000, GAN Port 8001). Beschlossen: **Live-Server laufen einzeln**. Nachtrag im Forschungsdesign |
+| 04.11. | DorfGen: Das Panel wählt das Modell (LoRA oder GAN), je Modell eigener Kartenordner (`Cards/lora/<art>/`, `Cards/gan/<art>/`) und eigener Server (LoRA Port 8000, GAN Port 8001). Beschlossen: **Live-Server laufen einzeln**. Nachtrag im Forschungsdesign. **Erster erfolgreicher Live-Test im Spiel** mit beiden Wabenmodellen, siehe [Erster Test im Spiel](#erster-test-im-spiel-04112026) |
 
 ---
 
@@ -188,6 +188,29 @@ Der Word-Nachtrag vom 28.10. nennt für das GAN gepoolt 7,0, die Messdatei sagt 
 `gan-001` gegen `lora-001`: KID ×1000 gepoolt 11,6 gegen 38,1, Farbabstand roh 1,9 gegen 7,5, Rauschboden etwa 0
 (`outputs/results/results_quadrat_pilot.csv`).
 
+### Erster Test im Spiel (04.11.2026)
+
+Erster erfolgreicher Durchlauf von Ende zu Ende: Das Spiel DorfGen hat Karten live von den Wabenmodellen geholt und
+auf dem Spielfeld gelegt. Nacheinander liefen die beiden Server, nie gleichzeitig:
+
+- `card-server --run lora-hex-001` auf Port 8000, Panel auf „LoRA-Diffusion“
+- `card-server --run gan-hex-001 --port 8001` auf Port 8001, Panel auf „GAN-Baseline“
+
+Alle drei Kartenarten (Wiese, Wald, Feld) kamen an und wurden als Waben gelegt.
+
+Eindruck von Morris: Das GAN sieht im Spiel deutlich besser aus als das LoRA. Es gibt aber noch ordentlich
+Verbesserungsbedarf:
+
+1. **Keine Schnitte mitten im Bild.** Innerhalb einer Karte sind die Kanten der vier 32×32-Teile zu sehen, aus denen
+   der Composer jedes Sprite zusammensetzt. Beide Modelle haben diese 2×2-Struktur aus den Trainingsdaten mitgelernt.
+2. **Neue Karten sollen im Idealfall aufeinander eingehen.** Heute entsteht jede Karte unabhängig von ihren Nachbarn,
+   an den Kanten zwischen gelegten Karten passen die Inhalte nicht zusammen.
+
+Beim ersten Versuch, den GAN-Server zu starten, lief der LoRA-Server noch. PyTorch konnte dann seine CUDA-Bibliotheken
+nicht laden (`WinError 1455`, die Auslagerungsdatei ist zu klein): Der LoRA-Server belegte allein etwa 8,7 GB
+zugesagten Speicher, frei waren nur noch 1,3 GB von 44 GB. Nach dem Beenden des LoRA-Servers startete der GAN-Server
+problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
+
 ### Beobachtungen
 
 - Das GAN trifft Stil, Palette und Wabenform sehr gut.
@@ -215,12 +238,23 @@ Der Word-Nachtrag vom 28.10. nennt für das GAN gepoolt 7,0, die Messdatei sagt 
 | Fehlende Kurzbefehle nach neuen Einträgen in `pyproject.toml` | `pip install -e . --no-deps` (steht im README) |
 | GPU teilt sich mit Spielen (z. B. Enshrouded) | vor Läufen kein Spiel starten, sonst sind GPU-Zeiten unbrauchbar |
 | Unity-Filter mischte Magenta in die Kartenränder | Karten bekommen außerhalb der Wabe die Farbe des nächsten Innenpixels und werden pixelgenau auf 512 px vergrößert |
+| GAN-Server startete nicht (`WinError 1455`, Auslagerungsdatei zu klein), weil der LoRA-Server noch lief | zuerst den laufenden Server beenden; es läuft immer nur ein Server |
 
 ---
 
 ## Offene Punkte
 
-**LoRA verbessern (als Nächstes)**
+**Aus dem ersten Spieltest (04.11.2026)**
+
+- Schnitte mitten im Bild vermeiden: Die Kanten der 2×2-Teile des Composers sind in den Karten zu sehen. Ansatzpunkte
+  sind Composer und Trainingsdaten, zum Beispiel Teile, die über die Zellgrenzen hinweg zusammenpassen, oder weniger
+  sichtbare Teilgrenzen.
+- Karten sollen auf ihre Nachbarn eingehen. Im Forschungsdesign sind Übergänge bisher ausgeschlossen und nur als Ausblick
+  beschrieben (Nachtrag vom 30.10.): als einfache Vorstufe mehrere Kandidaten erzeugen und den mit dem kleinsten
+  Farbabstand an den Kanten wählen (wie beim Naht-Score), beim LoRA Inpainting mit den Rändern der Nachbarn. Ob das in
+  die Arbeit kommt, ist noch zu entscheiden.
+
+**LoRA verbessern**
 
 - Magenta-Ausbluten auf Waben untersuchen: andere Hintergrundfarbe, mehr Schritte, Lernrate.
 - Feste Erzeugungswerte (CFG, Schritte, Negativprompt) auf dem Validierungsset bestimmen.
