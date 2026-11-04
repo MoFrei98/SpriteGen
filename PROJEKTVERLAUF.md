@@ -1,0 +1,264 @@
+# Projektverlauf SpriteGenLM
+
+Stand: 04.11.2026 (Repo `8cff9dd`, 183 Tests grün)
+
+Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
+Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
+**DorfGen** (Unity, eigenes Repo) erzeugen:
+
+- **LoRA auf Stable Diffusion 1.5**: vortrainiertes Diffusionsmodell, nur kleine Adapter werden trainiert
+- **cDCGAN**: von Grund auf trainiertes konditionales GAN mit DiffAugment, Spectral Norm und Projection-Discriminator
+
+Hypothesen laut Forschungsdesign: H1 LoRA erreicht einen niedrigeren KID als das GAN, H2 der Abstand wächst bei
+weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das Forschungsdesign (Word-Dokument, siehe
+[Wo liegt was](#wo-liegt-was)); bei Widerspruch gelten dessen Nachträge.
+
+---
+
+## Inhalt
+
+1. [Stand auf einen Blick](#stand-auf-einen-blick)
+2. [Vorgehen chronologisch](#vorgehen-chronologisch)
+3. [Entscheidungen](#entscheidungen)
+4. [Pipeline](#pipeline)
+5. [Modelle und Training](#modelle-und-training)
+6. [Auswertung und Metriken](#auswertung-und-metriken)
+7. [Ergebnisse der Pilotläufe](#ergebnisse-der-pilotläufe)
+8. [Erkenntnisse und behobene Probleme](#erkenntnisse-und-behobene-probleme)
+9. [Offene Punkte](#offene-punkte)
+10. [Wo liegt was](#wo-liegt-was)
+
+---
+
+## Stand auf einen Blick
+
+| Bereich | Stand |
+|---|---|
+| Daten | 3 Klassen (Wiese, Wald, Feld), je 600 Train + 200 Val, aus LPC-Teilen zusammengesetzt, als Wabe |
+| Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
+| Auswertung | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score, Aufwand, Rauschboden |
+| Pilotläufe | je ein Lauf pro Modell auf Waben (`gan-hex-001`, `lora-hex-001`), dazu zwei ältere auf Quadraten |
+| Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server |
+| Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
+| Offen | LoRA-Probleme auf Waben, Tuning, Experiment-Läufe (18), Nutzerstudie |
+
+Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
+
+---
+
+## Vorgehen chronologisch
+
+| Datum | Schritt |
+|---|---|
+| 04.08.2026 | Repo und Python-Grundgerüst angelegt |
+| 14.10. | `hexmask` ins Paket integriert, Forschungsdesign (Word) als Grundlage festgelegt |
+| 15.10. | Datenquelle von Kenney (Tiny Town) auf LPC (OpenGameArt) umgestellt, 8 Packs geladen, Lizenzen geprüft. Klassen auf Wiese, Wald, Haus, Feld eingegrenzt. Inventur-Werkzeug gebaut |
+| 16.10. | Zielgröße 64×64 und Zusammensetzen aus 32×32-LPC-Teilen beschlossen. Identische Tiles nur einer Klasse. Speicher nach `F:\ML`, Umgebung (diffusers, peft, torch-fidelity), Download-Werkzeuge, Diagramme, Rechenzeiten gemessen, Word-Dokument mit Nachträgen und Ablaufdiagramm |
+| 19.10. | **Composer** gebaut, Prototyp begutachtet, **Haus gestrichen**. **Pausierbarer Trainer** (cDCGAN) und **LoRA-Trainer** gebaut, erster GAN-Lauf `gan-001` (quadratisch) |
+| 20.10. | LoRA-Lauf `lora-001`. **Erzeugen, Vergleichsbogen, Auswertung** (KID, Palette, Duplikate, Naht) gebaut, Inception-Gewichte für KID geladen, erste Messwerte |
+| 23.10. | **Training auf Waben** beschlossen: `hexify`, formerhaltende Augmentation (Commit von Morris) |
+| 28.10. | Erzeugen und Auswerten auf Waben umgestellt, `gan-hex-001` und `lora-hex-001` trainiert, erzeugt und ausgewertet. Nachträge im Word-Dokument |
+| 30.10. | **Karten fürs Spiel** (`export-cards`, `card-server`), Kartenarten des Spiels = Klassen, **Workflow-Notebook**. Nachtrag „Ausblick: Übergänge zwischen Nachbarn“ |
+| 04.11. | DorfGen: Das Panel wählt das Modell (LoRA oder GAN), je Modell eigener Kartenordner (`Cards/lora/<art>/`, `Cards/gan/<art>/`) und eigener Server (LoRA Port 8000, GAN Port 8001). Beschlossen: **Live-Server laufen einzeln**. Nachtrag im Forschungsdesign |
+
+---
+
+## Entscheidungen
+
+| Datum | Entscheidung | Begründung | Ersetzt |
+|---|---|---|---|
+| 15.10. | **LPC (OpenGameArt) statt Kenney.** Tiny Town bleibt nur als Entwicklungsdaten | mehr und passendere Motive; Hex-Packs (Kenney Hexagon, Toon Hex) haben zu wenige verschiedene Bilder | Kenney als Quelle |
+| 15.10. | **Wasser und Dorf raus**, keine eigene Basis-Klasse | Wasser nicht gebraucht; das Basis-Sprite im Spiel wird zufällig aus den Klassen gezogen | 6 Klassen aus dem Design |
+| 15.10. | **Klassen ausgeglichen**, Datenstufen je Klasse ziehen | die Spielklassen werden gleich oft gezogen | – |
+| 15.10. | Lizenzen geprüft: alle Packs CC-BY-SA 3.0, teils GPL, kein NC/ND | Share-Alike-Folgen fürs Modell noch mit dem Betreuer klären | – |
+| 16.10. | **64×64 statt 32×32**, Sprites **aus echten LPC-Teilen zusammengesetzt** | ein Haus braucht 2×2 Teile, fertige Einzelsprites gibt es in LPC nicht, 64 px sind fürs GAN bezahlbar; Pixel-Stil bleibt (Titel) | 32×32-Tiles |
+| 16.10. | **Große Dateien nach `F:\ML`** | C: war fast voll (12 GB frei) | – |
+| 19.10. | **Composer-Prototyp freigegeben** (Wiese, Wald, Feld) | stimmige Sprites aus 2×2 Teilen mit Farbnähe-Regel | – |
+| 19.10. | **Haus gestrichen** (Rezept bleibt im Code) | Frontansicht statt Draufsicht, nur 17 verschiedene Bauweisen bei 800 Sprites | 4 Klassen |
+| 19.10. | **Validierungsset 200 Sprites je Klasse**, Training 600 (25 % = 150) | 150 ist die Richtschwelle der Inventur | – |
+| 19.10. | **Englische Prompts** fürs LoRA („pixeltile, meadow / forest / farmland“), Voreinstellung von Claude, nicht ausdrücklich bestätigt | SD 1.5 kennt englische Begriffe, Klassennamen bleiben deutsch | „pixeltile, <Klasse>“ |
+| 23.10. | **Training auf Waben** (`hexify`), Wiese nur gespiegelt und 180° gedreht | die Modelle sollen die Form des Spiels lernen; eine 90°-Drehung bildet die Wabe nicht auf sich ab | „Hex nur am Ende per Maske“ |
+| 28.10. | **Kopienrate** als zusätzliche Metrik übernommen (laut Word-Nachtrag) | synthetische Daten: Auswendiglernen sichtbar machen | – |
+| 28.10. | **Unbrauchbar-Kriterium (Vorschlag):** Duplikatrate > 20 % oder Kollaps in der Sichtprüfung | vor den Hauptläufen festlegen | – |
+| 28.10. | Fremde Stile als Zusatzdaten nur bei Datenmangel (Plan C) | würde die Referenz unscharf machen; bisher 0 % Duplikate | – |
+| 30.10. | **Kartenarten im Spiel = Klassen** (wiese, wald, feld), Zuordnung in `configs/game.yaml` | 1:1-Abbildung zwischen Spiel und Modellen | – |
+| 30.10. | Übergänge zwischen Nachbarn **nicht Teil der Arbeit**, nur Ausblick | Inpainting mit dem LoRA wäre möglich, Kandidatenwahl per Naht-Score als einfache Vorstufe | – |
+| 04.11. | **Live-Server einzeln:** immer nur einer der beiden Kartenserver (LoRA Port 8000 oder GAN Port 8001), nie beide gleichzeitig. Beim Modellwechsel im Live-Modus erst den laufenden Server beenden, dann den anderen starten. Vorgenerierte Karten betrifft das nicht | die Modelle konkurrieren nicht um GPU und Grafikspeicher, die Latenz je Karte bleibt je Modell unverfälscht messbar | – |
+
+Noch nicht entschieden: Dorf dauerhaft raus, Unbrauchbar-Kriterium endgültig, Format der Nutzerstudie, Share-Alike
+mit dem Betreuer.
+
+---
+
+## Pipeline
+
+| # | Befehl | Ergebnis |
+|---|---|---|
+| 1 | `download-data`, `download-models --models sd15 inception` | LPC-Packs in `data/raw/`, SD 1.5 und Inception im Cache |
+| 2 | `inventory --export` | Tiles je Klasse in `data/processed/` (Teile-Pool: Wiese 37, Wald 99) |
+| 3 | `compose` | 64×64-Sprites in `data/composed/` mit Train/Val, Datenstufen, Manifest, Lizenzliste |
+| 4 | `hexify` | dieselben Sprites als Wabe in `data/hex/` (darauf wird trainiert) |
+| 5 | `train-gan`, `train-lora` | Läufe in `F:\ML\runs\<name>` |
+| 6 | `generate` | 500 Sprites je Klasse, roh und nach Palette-Snap |
+| 7 | `compare-runs` | Vergleichsbogen echt, GAN, LoRA |
+| 8 | `evaluate --floor`, `evaluate --run …` | Rauschboden und Messwerte in `outputs/results/` |
+| 9 | `plot-results` | Diagramme in `outputs/figures/` |
+| 10 | `export-cards --out …/Cards/<modell>`, `card-server` | Karten in DorfGen, vorgeneriert (je Modell ein Ordner) oder live (immer nur ein Server: LoRA auf Port 8000 oder GAN mit `--port 8001`) |
+
+Läufe verwalten: `runs list | status | plot | pause | resume`. Einzelheiten stehen im [README](README.md).
+
+**Composer:** Jedes Sprite besteht aus 2×2 unveränderten 32×32-Teilen. Wiese und Wald kommen aus der Inventur.
+Feld kombiniert Ackerboden, Nutzpflanzen, Heu und Getreide aus dem Terrain-Atlas. Die vier Zellen müssen ähnliche
+Mittelfarben haben (kein Flickenteppich). Jedes Sprite ist voll deckend, im Datensatz einmalig und aus dem Seed
+reproduzierbar. Die Datenstufen 25/50/100 % sind je Seed ineinander enthalten.
+
+**Waben:** Regelmäßiges Sechseck mit Spitze oben wie in DorfGen, 64 px hoch und 55,4 px breit (2764 von 4096
+Pixeln). Außerhalb liegt Magenta als Hintergrundfarbe, die Modelle lernen die Form mit.
+
+---
+
+## Modelle und Training
+
+**cDCGAN** (`src/spritegen/models/gan/`): Der Generator verbindet das Rauschen (128) mit einem Label-Embedding und
+nutzt ConvTranspose, BatchNorm und tanh. Der Discriminator nutzt Spectral Norm und ein Projection-Embedding, dazu
+Hinge-Loss und einen EMA-Generator. DiffAugment (Verschiebung, Cutout) arbeitet ohne Farbveränderung. Die Batches sind
+klassenausgeglichen. Standard: Batch 64, Adam 2e-4, 100 000 Schritte, 26,4 Mio. Parameter.
+
+**LoRA** (`src/spritegen/training/lora.py`): Basis ist SD 1.5 mit einem UNet in bf16. Adapter mit Rang 16 sitzen auf
+den Aufmerksamkeitsschichten, das sind 3,19 Mio. trainierbare Parameter. Die Sprites werden per Nearest auf 512 px
+vergrößert (8 px je Sprite-Pixel) und einmal in Latents umgerechnet, die auf der Platte zwischengespeichert werden.
+Standard: Batch 8, Lernrate 1e-4, 4000 Schritte. Erzeugt wird mit DDIM (20 Schritte, CFG 7,5). Der Raster-Snap nimmt
+den Median je 8×8-Block.
+
+**Trainingsinfrastruktur** (`src/spritegen/training/runner.py`), gemeinsam für beide Modelle:
+
+- **Pausieren:** jederzeit mit Strg+C, `runs pause` oder `--stop-after`.
+- **Exaktes Fortsetzen:** Der Batch hängt nur von Seed und Schritt ab, dazu kommen der Zufallszustand und atomare
+  Checkpoints. Ein fortgesetzter Lauf ist nachweislich bitgleich mit einem ununterbrochenen.
+- **Absicherung:** Eine Sperre verhindert doppelte Prozesse, nicht endliche Verluste brechen den Lauf ab
+  (Divergenzerkennung), die Logs werden beim Fortsetzen bereinigt.
+- **Aufwandsmessung:** GPU-Stunden, VRAM-Peak und Parameter. Beispielbögen, Snapshots und Checkpoints zählen nicht mit.
+
+---
+
+## Auswertung und Metriken
+
+Gemessen wird auf den palettengesnappten Sprites (so landen sie im Spiel), je Klasse und gepoolt, bei Waben nur
+innerhalb der Wabe:
+
+| Metrik | Umsetzung |
+|---|---|
+| **KID** (primär) | erwartungstreuer MMD²-Schätzer, Polynomkernel, Inception-V3-Features (torch-fidelity-Gewichte), Sprites identisch 4× pixelgenau vergrößert, Mittel über 100 Teilstichproben à 250. Referenz ist das volle Trainingsset, die Wiese mit ihren formerhaltenden Varianten |
+| **Rauschboden** | KID echter Validierungssprites gegen die Referenz, die Untergrenze für ein perfektes Modell |
+| **Paletten-Treue** | mittlerer CIELAB-Abstand (CIE76) jedes Pixels zur Klassenpalette, roh (LoRA bei 512 px) und nach dem Raster-Snap |
+| **Duplikatrate** | Anteil exakter Duplikate unter den erzeugten Sprites (Kollaps-Indikator) |
+| **Kopienrate** | Anteil erzeugter Sprites, die einem Trainingssprite exakt entsprechen, auch gespiegelt |
+| **Naht-Score** | Farbabstand an den gemeinsamen Kanten zufälliger Nachbarn im Wabengitter, relativ zu echten Sprites (1 = wie echt) |
+| **Aufwand** | GPU-Stunden, VRAM-Peak, trainierte Parameter, Latenz je Sprite (ohne Aufwärmen) |
+
+Gepoolte Werte gewichten jede Klasse gleich, wie die zufällige Ziehung im Spiel.
+
+---
+
+## Ergebnisse der Pilotläufe
+
+Je ein Lauf pro Modell mit ungetunten Standardwerten und willkürlichen Schrittzahlen, 500 Sprites je Klasse. **Das ist
+noch keine Aussage zu H1.**
+
+### Waben (maßgeblich)
+
+| | cDCGAN `gan-hex-001` | LoRA `lora-hex-001` |
+|---|---|---|
+| KID ×1000 gepoolt | **7,2** | 53,3 |
+| KID Wiese / Wald / Feld | 8,9 / 34,1 / 8,5 | 138,4 / 80,9 / 82,6 |
+| Farbabstand zur Palette, roh | 2,2 | 12,4 |
+| Farbabstand nach Raster-Snap | 2,2 | 11,9 |
+| Naht-Score gepoolt | 1,02 | 1,13 |
+| Duplikat- und Kopienrate | 0 % | 0 % |
+| GPU-Stunden | 1,04 | 0,49 |
+| VRAM-Peak | 3,4 GB | 11,1 GB |
+| Trainierte Parameter | 26,4 Mio. | 3,19 Mio. |
+| Erzeugung je Sprite | 0,2 ms | 908 ms |
+
+Rauschboden der Waben (×1000): gepoolt etwa 0, Wiese 0,6, Wald 0,1, Feld 0,0. Quelle ist `outputs/results/results.csv`.
+Der Word-Nachtrag vom 28.10. nennt für das GAN gepoolt 7,0, die Messdatei sagt 7,2.
+
+### Quadrate (älterer Pilot, nicht vergleichbar)
+
+`gan-001` gegen `lora-001`: KID ×1000 gepoolt 11,6 gegen 38,1, Farbabstand roh 1,9 gegen 7,5, Rauschboden etwa 0
+(`outputs/results/results_quadrat_pilot.csv`).
+
+### Beobachtungen
+
+- Das GAN trifft Stil, Palette und Wabenform sehr gut.
+- Das LoRA erzeugt auf der Wiese fast nur Blumenwiesen, obwohl die Daten überwiegend schlichtes Gras enthalten.
+- Auf Waben „blutet“ beim LoRA das Magenta der Ecken ins Sprite: rote Flecken, verfälschte Farben, schlechterer
+  Palettenabstand als auf Quadraten.
+- Beide Modelle lernen die 2×2-Struktur des Composers mit. Das ist im Design als Limitation vermerkt, denn die Daten
+  sind synthetisch.
+
+---
+
+## Erkenntnisse und behobene Probleme
+
+| Problem | Lösung |
+|---|---|
+| Composer-Wiesen als Flickenteppich unterschiedlicher Grüntöne | Farbnähe-Regel (Mittelfarbabstand ≤ 20) |
+| Teile mit unsichtbaren transparenten Pixeln | Prüfung: jedes Sprite muss voll deckend sein |
+| Haus mit nur 17 Bauweisen | Klasse gestrichen |
+| LoRA-Training nach Beispielbögen 5 bis 10× langsamer | Windows lagert bei voller GPU in den Hauptspeicher aus; jetzt wird der GPU-Cache vor und nach dem Erzeugen geleert |
+| Beispielbögen und Checkpoints zählten als Trainingszeit | werden jetzt aus GPU-Stunden und VRAM-Peak herausgerechnet |
+| Gepoolter KID verzerrt (Wiesen-Referenz durch Varianten 4- bis 8-mal so groß) | gepoolte Werte mit gleichem Gewicht je Klasse |
+| Latenz enthielt das GPU-Aufwärmen | ungemessener Aufwärmschritt vor dem Erzeugen |
+| Naht-Score an Bildrändern sinnlos für Waben | Paare beiderseits der Kanten im Wabengitter, Besitz über das ganze Gitter bestimmt |
+| `compare` ist in PowerShell ein Alias | Befehl heißt `compare-runs` |
+| Fehlende Kurzbefehle nach neuen Einträgen in `pyproject.toml` | `pip install -e . --no-deps` (steht im README) |
+| GPU teilt sich mit Spielen (z. B. Enshrouded) | vor Läufen kein Spiel starten, sonst sind GPU-Zeiten unbrauchbar |
+| Unity-Filter mischte Magenta in die Kartenränder | Karten bekommen außerhalb der Wabe die Farbe des nächsten Innenpixels und werden pixelgenau auf 512 px vergrößert |
+
+---
+
+## Offene Punkte
+
+**LoRA verbessern (als Nächstes)**
+
+- Magenta-Ausbluten auf Waben untersuchen: andere Hintergrundfarbe, mehr Schritte, Lernrate.
+- Feste Erzeugungswerte (CFG, Schritte, Negativprompt) auf dem Validierungsset bestimmen.
+- Pixelraster-Treue als Metrik ergänzen.
+
+**Experimente**
+
+- Tuning mit 6 Konfigurationen je Modell, Auswahl per KID auf dem Validierungsset.
+- 18 Läufe (2 Modelle × Datenstufen 25/50/100 % × Seeds 0/1/2), etwa 18 bis 24 GPU-Stunden. Das Notebook enthält
+  schon eine Versuchsplan-Schleife, ein eigenständiger Experiment-Runner fehlt noch.
+- Datenstufen und Laufzahl nach dem Pilot anpassen (eventuell zwei statt drei Stufen).
+- Optional FD mit DINOv2 (346 MB Download).
+
+**Entscheidungen (Morris)**
+
+- Unbrauchbar-Kriterium endgültig festlegen, Dorf dauerhaft raus.
+- Wabensprites ansehen und als stimmig abhaken.
+
+**Für die Arbeit**
+
+- Share-Alike und GPL mit dem Betreuer klären.
+- Nutzerstudie planen (Format, Stichprobe, Datenschutzerklärung).
+- Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
+- KID-Erklärung schreiben, Credits der Packs in den Anhang.
+- Latenz einer LoRA-Karte im Live-Server messen (Zeitlimit des Spiels: 120 s).
+
+---
+
+## Wo liegt was
+
+| Was | Ort |
+|---|---|
+| Code, Konfiguration, Tests | dieses Repo (`src/spritegen/`, `configs/`, `tests/`), GitHub `MoFrei98/SpriteGenLM` |
+| Anleitung zu allen Befehlen | [README.md](README.md) |
+| Ablauf zum Durchklicken | [notebooks/workflow.ipynb](notebooks/workflow.ipynb) |
+| Daten | `data/` (nicht im Repo): `raw/`, `processed/`, `composed/`, `hex/` |
+| Läufe, Caches | `F:\ML\runs\`, `F:\ML\hf-cache\` (SD 1.5), `F:\ML\torch-cache\` (Inception), `F:\ML\latent-cache\` |
+| Messwerte, Bögen, Diagramme | `outputs/results/`, `outputs/compare/`, `outputs/figures/` (nicht im Repo) |
+| Forschungsdesign | `C:\Users\morri\OneDrive\Documents\Uni\!BACHELOR!\DorfGen\Forschungsdesign Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites.docx`, Nachträge vom 16.10., 28.10., 30.10. und 04.11. |
+| Abhakbare Checkliste | https://claude.ai/artifact/CS4BXV4kUx3xfobr7byKk6 |
+| Spiel DorfGen | Desktop: `F:\Unity\Projects\DorfGen`, Karten unter `Assets/StreamingAssets/Cards/lora/<art>/` und `Cards/gan/<art>/`. `cards_dir` in `configs/game.yaml` zeigt auf den Laptop-Pfad, auf dem Desktop deshalb `--out` angeben oder `DORFGEN_CARDS_DIR` setzen |

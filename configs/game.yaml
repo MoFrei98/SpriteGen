@@ -1,8 +1,12 @@
 # Übergabe an das Spiel DorfGen (Unity): Kartenarten, Kartenformat, Ablage und Live-Server.
 # Genutzt von `export-cards` und `card-server` (src/spritegen/generation/cards.py, server.py).
 
-# Kartenordner des Spiels, je Kartenart ein Unterordner (FolderCardSource.cs).
-# Überschreibbar mit der Umgebungsvariable DORFGEN_CARDS_DIR oder mit --out.
+# Ordner Cards des Spiels. Seit dem 04.11.2026 liest DorfGen je Modell einen eigenen Unterordner mit je Kartenart einem
+# Unterordner: Cards/lora/<art>/ und Cards/gan/<art>/ (FolderCardSource.cs, das Panel wählt das Modell). Deshalb beim
+# Export immer das Modell angeben: export-cards --run … --out <cards_dir>/gan (bzw. /lora). Ohne --out schriebe
+# export-cards direkt nach Cards/<art>/, wo das Spiel nicht mehr sucht.
+# Der Pfad gilt nur für einen Rechner (Desktop: F:/Unity/Projects/DorfGen/Assets/StreamingAssets/Cards), auf anderen
+# DORFGEN_CARDS_DIR setzen.
 cards_dir: C:/Users/morri/Documents/Unity Projects/DorfGen/Assets/StreamingAssets/Cards
 
 # Kartenart im Spiel (CardType.cs) -> Klassen der Modelle. Bei mehreren Klassen zieht jede Karte eine davon.
@@ -19,7 +23,9 @@ card_types:
 # noch, die Pixel bleiben scharf. Kosten: etwa 1,4 MB Grafikspeicher je gelegter Karte.
 card_size: 512
 
-# Live-Modus: Adresse wie `liveEndpoint` am Objekt Kartenquelle (CardGenerator.cs).
+# Live-Modus: Adresse wie `liveEndpoint` am Objekt Kartenquelle (CardGenerator.cs). Das Spiel fragt das LoRA auf Port 8000
+# und das GAN auf Port 8001 an, der GAN-Server startet deshalb mit --port 8001. Es läuft immer nur einer der beiden
+# Server, nie beide gleichzeitig (Entscheidung vom 04.11.2026).
 server:
   host: 127.0.0.1
   port: 8000

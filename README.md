@@ -41,7 +41,7 @@ Vom Pixel-Art-Pack bis zur Karte im Spiel, jeder Schritt mit seinem Abschnitt we
 | 7 | `compare-runs --gan gan-001 --lora lora-001` | Vergleichsbogen echt, GAN, LoRA |
 | 8 | `evaluate --floor`, dann `evaluate --run gan-001` | KID-Rauschboden und Messwerte in `outputs/results/` |
 | 9 | `plot-results --results outputs/results/results.csv` | Diagramme in `outputs/figures/` |
-| 10 | `export-cards --run gan-001` oder `card-server --run gan-001` | Karten im Spiel DorfGen, vorgeneriert oder live |
+| 10 | `export-cards --run gan-001 --out <Cards>/gan` oder `card-server --run gan-001 --port 8001` | Karten im Spiel DorfGen, vorgeneriert je Modell oder live (immer nur ein Server) |
 
 ## Notebook: der Ablauf zum Durchklicken
 
@@ -353,13 +353,25 @@ Ablauf nach dem Training: Sprites aus einem Snapshot erzeugen, ansehen, messen, 
 Das Spiel holt Karten aus einem Ordner (vorgeneriert) oder von einem laufenden Server (live). Beides bedient dieses
 Repo, in beiden Fällen im selben Kartenformat ([`cards.py`](src/spritegen/generation/cards.py)).
 
+Seit dem 04.11.2026 wählt das Panel in DorfGen das Modell (LoRA vorausgewählt, oder GAN). Jedes Modell hat einen eigenen
+Kartenordner und einen eigenen Server:
+
+| Modell | Kartenordner (vorgeneriert) | Server (live) |
+|---|---|---|
+| LoRA | `Cards/lora/<art>/` | Port 8000 (Standard aus `game.yaml`) |
+| GAN | `Cards/gan/<art>/` | Port 8001 (`--port 8001`) |
+
+`<Cards>` steht unten für `Assets/StreamingAssets/Cards` von DorfGen, auf dem Desktop
+`F:/Unity/Projects/DorfGen/Assets/StreamingAssets/Cards`.
+
 | Befehl | Wirkung |
 |---|---|
-| `export-cards --run gan-001` | neueste Erzeugung des Laufs (`snap/`) als Karten in die Kartenordner des Spiels |
-| `export-cards --run lora-001 --step 3000 --count 100` | bestimmter Schritt, höchstens 100 Karten je Klasse |
-| `export-cards --input data/hex/val --name echt` | echte Sprites als Vergleich ins Spiel |
-| `export-cards --run gan-001 --clean` | vorher auch die Platzhalter aus den beschriebenen Ordnern löschen |
-| `card-server --run gan-001` | Live-Server auf `http://127.0.0.1:8000/generate?type=wiese`, erzeugt jede Karte auf Anfrage |
+| `export-cards --run gan-001 --out <Cards>/gan` | neueste Erzeugung des GAN-Laufs (`snap/`) als Karten in den GAN-Ordner des Spiels |
+| `export-cards --run lora-001 --out <Cards>/lora --step 3000 --count 100` | LoRA, bestimmter Schritt, höchstens 100 Karten je Klasse |
+| `export-cards --input data/hex/val --name echt --out <Cards>/gan` | echte Sprites als Vergleich ins Spiel (im Ordner des Modells, unter dem sie erscheinen sollen) |
+| `export-cards --run gan-001 --out <Cards>/gan --clean` | vorher auch die Platzhalter aus den beschriebenen Ordnern löschen |
+| `card-server --run lora-001` | LoRA-Server auf `http://127.0.0.1:8000/generate?type=wiese`, erzeugt jede Karte auf Anfrage |
+| `card-server --run gan-001 --port 8001` | GAN-Server auf Port 8001, den das Panel fürs GAN anfragt |
 | `card-server --run lora-001 --cfg 5 --seed 7` | LoRA mit eigener Guidance, Seeds ab 7 (jede Karte +1) |
 | `card-server --solid` | ohne Modell und Daten: einfarbige Waben (Wiese hellgrün, Wald dunkelgrün, Feld gelb, jede Karte etwas heller oder dunkler), zum Prüfen der Verbindung. Die Farbe jeder Karte steht im Terminal |
 
@@ -374,10 +386,16 @@ Repo, in beiden Fällen im selben Kartenformat ([`cards.py`](src/spritegen/gener
   [`configs/game.yaml`](configs/game.yaml). Ordnet sie einer Kartenart mehrere Klassen zu, zieht jede Karte eine davon.
   Eine leere Liste heißt kein Modell: Dann lässt der Export den Ordner unverändert (Platzhalter bleiben), und der Server
   antwortet mit einer Meldung, die das Panel zeigt.
-- **Ordner:** Standard ist `Assets/StreamingAssets/Cards` von DorfGen (`cards_dir`, überschreibbar mit
-  `DORFGEN_CARDS_DIR` oder `--out`). Unity findet neue Karten beim nächsten Klick. Ein Export ersetzt den vorigen samt
+- **Ordner:** `cards_dir` in `configs/game.yaml` (überschreibbar mit `DORFGEN_CARDS_DIR`) ist der Ordner `Cards` von
+  DorfGen. Das Modell steht nicht darin, deshalb beim Export immer `--out <Cards>/lora` oder `--out <Cards>/gan`
+  angeben. Ohne `--out` schriebe `export-cards` nach `Cards/<art>/`, wo das Spiel nicht mehr sucht. Der Pfad in
+  `game.yaml` gilt nur für einen Rechner. Unity findet neue Karten beim nächsten Klick. Ein Export ersetzt den vorigen samt
   der `.meta`-Dateien, die der Editor anlegt. Welche Dateien er geschrieben hat, steht in `.spritegen_export.json`.
   Andere Bilder bleiben, außer mit `--clean`. Die Dateien landen im git-Arbeitsbaum von DorfGen.
+- **Ein Server zur Zeit:** Live läuft immer nur einer der beiden Server, nie beide gleichzeitig (Entscheidung vom
+  04.11.2026). So konkurrieren die Modelle nicht um GPU und Grafikspeicher, und die gemessene Latenz je Karte bleibt
+  unverfälscht. Zum Modellwechsel den laufenden Server beenden (Strg+C), den anderen starten und im Panel dasselbe
+  Modell wählen.
 - **Live:** Der Server lädt den Snapshot einmal, wärmt das Modell auf und erzeugt jede Karte wie `generate`
   (Wabe, Palette-Snap). Ein GAN-Sprite ist mit gleichem Seed pixelgleich mit dem ersten Sprite aus `generate`
   (per Test geprüft). Jede Anfrage steht mit Klasse, Seed und Dauer im Terminal, der Seed auch im Antwortkopf `X-Seed`.
