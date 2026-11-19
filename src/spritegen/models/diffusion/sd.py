@@ -5,6 +5,7 @@ einzeln (UNet, VAE, Text-Encoder), nicht mit einer Pipeline, damit Training und 
 und die Tests mit winzigen Zufallsmodellen laufen.
 """
 
+import warnings
 from dataclasses import dataclass
 from typing import Any
 
@@ -40,13 +41,17 @@ def load_sd15(repo: str, unet_dtype: torch.dtype = torch.bfloat16, vae_dtype: to
 
     kw = {"local_files_only": True}
     try:
-        return Components(
-            vae=AutoencoderKL.from_pretrained(repo, subfolder="vae", variant="fp16", torch_dtype=vae_dtype, **kw),
-            unet=UNet2DConditionModel.from_pretrained(repo, subfolder="unet", variant="fp16", torch_dtype=unet_dtype, **kw),
-            text_encoder=CLIPTextModel.from_pretrained(repo, subfolder="text_encoder", variant="fp16", torch_dtype=vae_dtype, **kw),
-            tokenizer=CLIPTokenizer.from_pretrained(repo, subfolder="tokenizer", **kw),
-            scheduler=DDPMScheduler.from_pretrained(repo, subfolder="scheduler", **kw),
-        )
+        with warnings.catch_warnings():
+            # diffusers reicht beim Laden der Konfiguration `local_dir_use_symlinks` an huggingface_hub weiter, das den
+            # Parameter nicht mehr kennt und bei jedem Start warnt. Harmlos, sah im Terminal aber wie ein Fehler aus.
+            warnings.filterwarnings("ignore", message=".*local_dir_use_symlinks.*", category=UserWarning)
+            return Components(
+                vae=AutoencoderKL.from_pretrained(repo, subfolder="vae", variant="fp16", torch_dtype=vae_dtype, **kw),
+                unet=UNet2DConditionModel.from_pretrained(repo, subfolder="unet", variant="fp16", torch_dtype=unet_dtype, **kw),
+                text_encoder=CLIPTextModel.from_pretrained(repo, subfolder="text_encoder", variant="fp16", torch_dtype=vae_dtype, **kw),
+                tokenizer=CLIPTokenizer.from_pretrained(repo, subfolder="tokenizer", **kw),
+                scheduler=DDPMScheduler.from_pretrained(repo, subfolder="scheduler", **kw),
+            )
     except OSError as error:
         raise RuntimeError(f"{repo} liegt nicht im lokalen Cache. Zuerst `download-models` ausführen.") from error
 
