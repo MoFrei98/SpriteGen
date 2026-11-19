@@ -4,6 +4,7 @@ background: [255, 0, 255]
 raw_dir: data/raw
 processed_dir: data/processed
 augmented_dir: data/augmented
-# Haus ist vorerst gestrichen (Composer-Prototyp 2026-10-19: Frontansicht, nur 17 Bauweisen). Das Rezept bleibt in composer.yaml.
-classes: [wiese, wald, feld]
+# Haus ist seit dem 12.11.2026 wieder dabei (eigene SDXL-Bilder, import-images). Vom 19.10. bis 12.11. war es gestrichen
+# (Composer-Prototyp: Frontansicht, nur 17 Bauweisen).
+classes: [wiese, wald, feld, haus]
 augment_classes: [wiese]

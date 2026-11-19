@@ -110,7 +110,7 @@ def test_second_server_on_the_same_port_fails_instead_of_sharing_it(tmp_path, li
 
 
 def test_solid_sprites_are_one_colour_per_card_type_and_shade_per_seed():
-    card_types = ["wiese", "wald", "feld"]  # wie configs/game.yaml
+    card_types = ["wiese", "wald", "feld"]  # drei der Arten aus configs/game.yaml
     model = server.SolidModel(card_types, size=SIZE)
     mask = hex_mask(SIZE, SIZE)
     image = model.sprite("wiese", 3)

@@ -1,0 +1,169 @@
+import csv
+import json
+
+import numpy as np
+import pytest
+import yaml
+from PIL import Image
+
+from spritegen.data import hexify, image_import
+from spritegen.data.image_import import crop_boxes, fit_palette, read_exclude, source_seed, subject_box
+from spritegen.evaluation.palette import unique_colors
+
+SIZE = 128          # Kantenlänge der Quellbilder im Test (echt: 1024)
+GREEN, RED = (60, 150, 50), (200, 40, 40)
+
+
+def texture(rng, base, size=SIZE):
+    noise = rng.integers(-25, 26, (size, size, 3))
+    return np.clip(np.array(base) + noise, 0, 255).astype(np.uint8)
+
+
+def make_source(root, n_wiese=40, n_haus=40, seed=0):
+    """Wiese: verrauschtes Grün. Haus: Grün mit einem roten Quadrat an zufälliger Stelle, ein Bild ohne Haus."""
+    rng = np.random.default_rng(seed)
+    (root / "wiese").mkdir(parents=True)
+    (root / "haus").mkdir(parents=True)
+    for i in range(n_wiese):
+        Image.fromarray(texture(rng, GREEN)).save(root / "wiese" / f"wiese_{1000 + i:05d}.png")
+    for i in range(n_haus):
+        image = texture(rng, GREEN)
+        if i != 3:  # haus_07003 hat kein Motiv
+            side = int(rng.integers(16, 28))
+            x, y = rng.integers(8, SIZE - side - 8, 2)
+            image[y:y + side, x:x + side] = RED
+        Image.fromarray(image).save(root / "haus" / f"haus_{7000 + i:05d}.png")
+    (root / "generation_params_20261110_120000.json").write_text(json.dumps(
+        {"start": "2026-11-10T12:00:00", "checkpoint": "test.safetensors", "lora": "tile.safetensors", "lora_scale": 0.8,
+         "steps": 30, "cfg_scale": 6.5, "prompts": {"wiese": ["..."]}}), encoding="utf-8")
+
+
+def config(tmp_path, **changes):
+    cfg = {"source": str(tmp_path / "src"), "output_dir": str(tmp_path / "out"), "seed": 0, "classes": ["wiese", "haus"],
+           "crop": {"size": 64, "subject": ["haus"], "subject_sizes": [64, 96, 128], "subject_threshold": 22,
+                    "subject_margin": 1.2, "center": []},
+           "sprite_size": 16, "palette_colors": 12, "per_class": {"train": 24, "val": 8},
+           "levels": [25, 50, 100], "level_seeds": [0, 1], "exclude": str(tmp_path / "exclude.txt")}
+    cfg.update(changes)
+    path = tmp_path / "import.yaml"
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def world(tmp_path):
+    make_source(tmp_path / "src")
+    (tmp_path / "exclude.txt").write_text("# Test\nwiese/wiese_01000.png  # zu hell\n", encoding="utf-8")
+    return tmp_path
+
+
+def run(world, *extra):
+    sheet = [] if "--sheet" in extra else ["--sheet", str(world / "bogen" / "kontaktbogen.png")]
+    return image_import.main(["--config", str(config(world)), *sheet, *extra])
+
+
+def manifest(world):
+    with open(world / "out" / "manifest.csv", newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def test_crop_boxes_are_the_four_quarters_or_one_centered_box():
+    assert crop_boxes(1024, 1024, 512, False) == [(0, 0, 512, 512), (512, 0, 1024, 512), (0, 512, 512, 1024), (512, 512, 1024, 1024)]
+    assert crop_boxes(1024, 1024, 512, True) == [(256, 256, 768, 768)]
+    with pytest.raises(ValueError):
+        crop_boxes(256, 256, 512, False)
+
+
+def test_helpers_for_exclusions_and_seeds(tmp_path):
+    path = tmp_path / "x.txt"
+    path.write_text("# Kopf\n\nwald\\wald_03000.png   # Ruine\nhaus/haus_07001.png\n", encoding="utf-8")
+    assert read_exclude(path) == {"wald/wald_03000.png", "haus/haus_07001.png"}
+    assert read_exclude(tmp_path / "gibt-es-nicht.txt") == set()
+    assert source_seed(tmp_path / "wiese_01234.png") == 1234 and source_seed(tmp_path / "bild.png") is None
+
+
+def test_subject_box_finds_the_house_and_centres_on_it():
+    rng = np.random.default_rng(1)
+    image = texture(rng, GREEN)
+    image[70:94, 20:44] = RED
+    box = subject_box(Image.fromarray(image), sizes=(64, 96, 128))
+    assert box is not None and box[2] - box[0] == 64
+    assert box[0] <= 20 and box[2] >= 44 and box[1] <= 70 and box[3] >= 94  # das Haus liegt ganz im Ausschnitt
+    assert subject_box(Image.fromarray(texture(rng, GREEN)), sizes=(64, 96, 128)) is None
+
+
+def test_palette_has_real_colours_and_at_most_the_requested_number():
+    rng = np.random.default_rng(2)
+    sprites = np.stack([texture(rng, GREEN, 16) for _ in range(20)])
+    palette = fit_palette(sprites, 12, seed=0)
+    assert 1 < len(palette) <= 12
+    assert {tuple(c) for c in palette} <= {tuple(c) for c in unique_colors(sprites)}
+    few = np.zeros((2, 4, 4, 3), dtype=np.uint8)
+    assert len(fit_palette(few, 12, seed=0)) == 1
+
+
+def test_dataset_is_split_by_source_image_and_snapped_to_the_class_palette(world, capsys):
+    assert run(world) == 0
+    assert (world / "bogen" / "paletten.png").exists()  # neben dem Kontaktbogen, nicht im Datensatz
+    rows = manifest(world)
+    for cls in ("wiese", "haus"):
+        train = [r for r in rows if r["class"] == cls and r["split"] == "train"]
+        val = [r for r in rows if r["class"] == cls and r["split"] == "val"]
+        assert (len(train), len(val)) == (24, 8)
+        assert not {r["source"] for r in train} & {r["source"] for r in val}  # kein Quellbild in beiden Teilen
+        palette = image_import.load_palette(world / "out" / "palettes" / f"{cls}.json")
+        sprites = np.stack([np.asarray(Image.open(world / "out" / r["path"]).convert("RGB")) for r in train + val])
+        assert sprites.shape[1:] == (16, 16, 3)
+        assert {tuple(c) for c in unique_colors(sprites)} <= {tuple(c) for c in palette}
+        assert len(palette) <= 12
+    wiese_train = [r for r in rows if r["class"] == "wiese" and r["split"] == "train"]
+    assert len({r["source"] for r in wiese_train}) == 24  # bei genug Bildern stammt jedes Sprite aus einem anderen Bild
+    assert "wiese/wiese_01000.png" not in {r["source"] for r in rows}  # aussortiert
+    assert "haus/haus_07003.png" not in {r["source"] for r in rows}  # ohne Motiv
+    assert {r["seed"] for r in rows if r["class"] == "haus"} <= {str(7000 + i) for i in range(40)}
+    report = (world / "out" / "report.md").read_text(encoding="utf-8")
+    assert "test.safetensors" in report and "| haus | 40 | 0 | 1 |" in report and "| wiese | 40 | 1 | 0 |" in report
+
+
+def test_house_sprites_contain_the_house(world):
+    run(world)
+    for row in manifest(world):
+        if row["class"] == "haus":
+            sprite = np.asarray(Image.open(world / "out" / row["path"]).convert("RGB")).astype(int)
+            reddish = (sprite[..., 0] > 150) & (sprite[..., 1] < 100)
+            assert reddish.sum() >= 4, row["source"]
+
+
+def test_levels_are_nested_and_balanced(world):
+    run(world)
+    level = lambda pct, seed: set((world / "out" / "levels" / f"train_l{pct:03d}_s{seed}.txt").read_text(encoding="utf-8").split())
+    for seed in (0, 1):
+        assert level(25, seed) < level(50, seed) < level(100, seed)
+        assert sum(p.startswith("haus/") for p in level(25, seed)) == sum(p.startswith("wiese/") for p in level(25, seed)) == 6
+
+
+def test_import_is_reproducible(world):
+    run(world)
+    first = [(r["path"], r["digest"]) for r in manifest(world)]
+    run(world)
+    assert [(r["path"], r["digest"]) for r in manifest(world)] == first
+
+
+def test_too_few_images_fail_cleanly(world, capsys):
+    assert run(world, "--train", "120", "--val", "40") == 3
+    assert "Quellbilder" in capsys.readouterr().err
+
+
+def test_preview_writes_only_a_contact_sheet(world):
+    sheet = world / "bogen.png"
+    assert run(world, "--preview", "4", "--sheet", str(sheet)) == 0
+    assert sheet.exists() and not (world / "out").exists()
+
+
+def test_output_works_with_hexify(world):
+    run(world)
+    assert hexify.main(["--input", str(world / "out"), "--output", str(world / "out_hex"), "--sheet", str(world / "hex.png")]) == 0
+    assert len(list((world / "out_hex" / "train" / "haus").glob("*.png"))) == 24
+    assert not list((world / "out_hex" / "palettes").glob("*.png"))  # Paletten sind keine Sprites
+    assert (world / "out_hex" / "palettes" / "haus.json").read_text(encoding="utf-8") == (world / "out" / "palettes" / "haus.json").read_text(encoding="utf-8")
+    assert (world / "out_hex" / "levels" / "train_l050_s0.txt").exists()

@@ -30,6 +30,8 @@ data/processed/*
 data/augmented/*
 data/composed/*
 data/hex/*
+data/sdxl/*
+data/sdxl_hex/*
 !data/**/.gitkeep
 outputs/**
 !outputs/**/

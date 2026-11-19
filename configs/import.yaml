@@ -1,0 +1,22 @@
+# Import großer, nahtloser Bilder als Trainingssprites (`import-images`), Alternative zum Composer.
+# Quelle sind eigene Erzeugungen (SDXL-Checkpoint plus LoRA, Parameter in den generation_params_*.json der Quelle):
+# je Klasse ein Unterordner mit 1024×1024-PNGs. Ausgabe wie beim Composer, danach `hexify` und Training.
+source: F:/ML/train_data_gen/dataset_raw
+output_dir: data/sdxl
+seed: 0
+classes: [wiese, wald, feld, haus]   # Haus wieder dabei (Entscheidung vom 12.11.2026)
+crop:
+  size: 512                   # Kantenlänge eines Ausschnitts im Quellbild (px)
+  subject: [haus]             # Klassen mit Motiv: ein Ausschnitt um das Motiv (512 bis 1024 px), sonst die vier Viertel
+  subject_threshold: 22       # Abstand zum Hintergrund (CIELAB), ab dem ein Pixel zum Motiv zählt
+  subject_margin: 1.2         # Rand um das Motiv (Faktor auf seine größere Seite)
+  subject_sizes: [512, 640, 768, 896, 1024]   # mögliche Ausschnittgrößen, je ein Vielfaches der Spritegröße
+  center: []                  # Klassen mit festem mittigem Ausschnitt (Alternative zu subject)
+sprite_size: 64               # 512 px -> 64 px über den Median je 8×8-Block (Raster-Snap)
+palette_colors: 48            # Farben je Klasse: k-Means in CIELAB über die Trainingssprites, danach Palette-Snap
+per_class:
+  train: 600                  # 25 % davon sind 150 Sprites je Klasse, wie beim Composer
+  val: 200
+levels: [25, 50, 100]
+level_seeds: [0, 1, 2]
+exclude: configs/import_exclude.txt   # aussortierte Quellbilder, eine Zeile je Bild: <klasse>/<datei>

@@ -5,18 +5,22 @@
 # Unterordner: Cards/lora/<art>/ und Cards/gan/<art>/ (FolderCardSource.cs, das Panel wählt das Modell). Deshalb beim
 # Export immer das Modell angeben: export-cards --run … --out <cards_dir>/gan (bzw. /lora). Ohne --out schriebe
 # export-cards direkt nach Cards/<art>/, wo das Spiel nicht mehr sucht.
-# Der Pfad gilt nur für einen Rechner (Desktop: F:/Unity/Projects/DorfGen/Assets/StreamingAssets/Cards), auf anderen
-# DORFGEN_CARDS_DIR setzen.
-cards_dir: C:/Users/morri/Documents/Unity Projects/DorfGen/Assets/StreamingAssets/Cards
+# Der Pfad gilt nur für einen Rechner: den Desktop, auf dem seit dem Umzug vom 14.11.2026 alle Projekte auf F: liegen.
+# Auf anderen Rechnern DORFGEN_CARDS_DIR setzen (Laptop: C:/Users/morri/Documents/Unity Projects/DorfGen/Assets/
+# StreamingAssets/Cards, bis zum 19.11.2026 der Wert hier).
+cards_dir: F:/Unity/Projects/DorfGen/Assets/StreamingAssets/Cards
 
 # Kartenart im Spiel (CardType.cs) -> Klassen der Modelle. Bei mehreren Klassen zieht jede Karte eine davon.
 # Eine leere Liste heißt: kein Modell dafür. Der Export lässt den Ordner dann unverändert (Platzhalter bleiben),
 # der Server antwortet mit einer Fehlermeldung, die das Spiel im Panel zeigt.
-# Seit dem 30.10.2026 kennt das Spiel dieselben Arten wie die Modelle (Forschungsdesign, Nachtrag 28.10.2026).
+# Seit dem 30.10.2026 kennt das Spiel dieselben Arten wie die Modelle (Forschungsdesign, Nachtrag 28.10.2026), seit dem
+# 19.11.2026 auch Haus (Klasse haus der SDXL-Daten, Läufe ab gan-sdxl-001 und lora-sdxl-001). Ältere Läufe ohne haus
+# antworten auf Haus-Karten mit der Fehlermeldung.
 card_types:
   wiese: [wiese]
   wald: [wald]
   feld: [feld]
+  haus: [haus]
 
 # Kantenlänge der Karten in px, erreicht durch ganzzahlige Nearest-Vergrößerung (64 px -> 512 px).
 # Eine Zelle ist im Spiel je nach Zoom 34 bis 290 px hoch (1080p, bei 4K bis 430 px). Ab 512 px verkleinert Unity nur

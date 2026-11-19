@@ -1,0 +1,2 @@
+# Aussortierte Quellbilder für `import-images`, eine Zeile je Bild: <klasse>/<datei>, z. B. haus/haus_07012.png
+# Leere Zeilen und Zeilen mit # werden ignoriert. Grund am besten als Kommentar dazuschreiben.

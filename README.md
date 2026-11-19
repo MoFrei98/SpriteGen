@@ -162,7 +162,9 @@ data/                 nicht im Repo (Lizenzen, Größe)
   processed/          verschiedene Tiles je Klasse plus manifest.csv (Herkunft pro Tile)
   augmented/          Flips und 90°-Drehungen, nur für richtungsneutrale Klassen
   composed/           quadratische Sprites des Composers (train, val, levels, manifest.csv)
-  hex/                dieselben Sprites als Wabe (hexify), darauf trainieren GAN und LoRA
+  hex/                dieselben Sprites als Wabe (hexify), bis 12.11.2026 die Trainingsdaten
+  sdxl/               Sprites aus eigenen SDXL-Bildern (import-images), Alternative zum Composer
+  sdxl_hex/           dieselben als Wabe (hexify --input data/sdxl --output data/sdxl_hex), darauf trainieren GAN und LoRA
 docs/
   figures/            Skripte der Abbildungen, z. B. ablauf_lora_gan.py (Ablaufdiagramm im Forschungsdesign)
 notebooks/
@@ -230,6 +232,30 @@ mit Sheet, Zeile und Spalte), `levels/train_l<Stufe>_s<Seed>.txt` (Dateilisten f
 je Seed neu gezogen, innerhalb eines Seeds ineinander enthalten), `LICENSES.md` und `report.md`. Im Bericht zählt
 „Bauweisen“ die verschiedenen Teilekombinationen ohne sichtbaren Untergrund: wenige Bauweisen bei vielen Sprites heißt,
 dass sich die Sprites kaum unterscheiden. Eine Datenstufe trainiert man mit `file_list` in `configs/gan.yaml`.
+
+## Eigene Bilder importieren (`import-images`)
+
+Statt aus LPC-Teilen zusammensetzen kann man große, nahtlose Bilder einlesen, z. B. eigene Erzeugungen mit einem
+SDXL-Checkpoint und LoRA (Quelle mit je einem Unterordner pro Klasse, Parameter in `generation_params_*.json`).
+Einstellungen in [`configs/import.yaml`](configs/import.yaml), aussortierte Bilder in
+[`configs/import_exclude.txt`](configs/import_exclude.txt).
+
+| Befehl | Wirkung |
+|---|---|
+| `import-images --preview` | Kontaktbogen `outputs/import/kontaktbogen.png`: je Klasse Sprites roh und nach Palette-Snap, ohne Datensatz |
+| `import-images` | Datensatz nach `data/sdxl` (train, val, levels, manifest.csv, report.md, palettes/) |
+| `import-images --classes wiese feld haus` | nur diese Klassen |
+| `hexify --input data/sdxl --output data/sdxl_hex` | danach als Wabe, darauf wird trainiert |
+
+- **Ausschnitte:** Gelände (Wiese, Wald, Feld) liefert die vier 512er-Viertel eines 1024er-Bildes. Haus liefert einen
+  Ausschnitt um das Motiv: Das Haus ist der größte Bereich, der sich vom Wiesenhintergrund abhebt, der Ausschnitt
+  (512 bis 1024 px) liegt mittig darauf. Bilder ohne erkennbares Motiv fallen heraus.
+- **Pixel-Art:** Jeder Ausschnitt wird per Median je Block auf 64×64 gebracht (Raster-Snap) und auf eine Palette je
+  Klasse reduziert (48 Farben, k-Means in CIELAB über die Trainingssprites, Palettenfarben sind echte Pixelfarben).
+- **Split nach Quellbild:** Ausschnitte desselben Bildes landen nie zugleich in Train und Val. Innerhalb eines Teils
+  kommt erst ein Ausschnitt aus jedem Bild, dann ein zweiter. Train und Val, Datenstufen und Manifest folgen dem Composer.
+- **Herkunft:** `manifest.csv` nennt je Sprite Quellbild, Seed, Ausschnitt und Palettengröße, `report.md` die
+  Parameter der Erzeugung. Die Lizenzen von Checkpoint und LoRA der Erzeugung gelten für die Bilder.
 
 ## Wabenform: Sprites vor dem Training als Sechseck
 
@@ -382,7 +408,7 @@ Kartenordner und einen eigenen Server:
   Wabe die Farbe des nächsten Pixels innerhalb (deckend, ohne Alphakanal) und wird pixelgenau auf 512 px vergrößert
   (`card_size`). Innerhalb der Wabe bleibt jedes Pixel, wie es ausgewertet wurde. Kosten im Spiel: etwa 1,4 MB
   Grafikspeicher je gelegter Karte.
-- **Kartenarten:** Das Spiel kennt dieselben Arten wie die Modelle: `wiese`, `wald`, `feld`. Die Zuordnung steht in
+- **Kartenarten:** Das Spiel kennt dieselben Arten wie die Modelle: `wiese`, `wald`, `feld`, `haus`. Die Zuordnung steht in
   [`configs/game.yaml`](configs/game.yaml). Ordnet sie einer Kartenart mehrere Klassen zu, zieht jede Karte eine davon.
   Eine leere Liste heißt kein Modell: Dann lässt der Export den Ordner unverändert (Platzhalter bleiben), und der Server
   antwortet mit einer Meldung, die das Panel zeigt.

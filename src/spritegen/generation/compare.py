@@ -57,7 +57,7 @@ def default_real(run_dir: Path) -> Path:
         root = (yaml.safe_load(config.read_text(encoding="utf-8")).get("data") or {}).get("root")
         if root and (Path(root).parent / "val").is_dir():
             return Path(root).parent / "val"
-    return Path("data/hex/val")
+    return Path("data/sdxl_hex/val")
 
 
 def main(argv=None) -> int:

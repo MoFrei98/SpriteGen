@@ -224,7 +224,7 @@ def main(argv=None) -> int:
 
     if args.floor:
         data = load_config(args.data_config)
-        reference = args.reference or Path("data/hex/train" if args.shape == "hex" else "data/composed/train")
+        reference = args.reference or Path("data/sdxl_hex/train" if args.shape == "hex" else "data/sdxl/train")
         validation = args.validation or reference.parent / "val"
         floor_out = args.floor_out or Path(f"outputs/results/kid_rauschboden_{args.shape}.csv")
         try:

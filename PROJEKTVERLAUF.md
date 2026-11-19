@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 04.11.2026 (Repo `8cff9dd`, 183 Tests grün)
+Stand: 12.11.2026 (194 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -34,13 +34,13 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 
 | Bereich | Stand |
 |---|---|
-| Daten | 3 Klassen (Wiese, Wald, Feld), je 600 Train + 200 Val, aus LPC-Teilen zusammengesetzt, als Wabe |
+| Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Neu ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`). Darauf trainieren GAN und LoRA. Der Wald nutzt vorerst die alten, ungefilterten Bilder |
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
 | Auswertung | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score, Aufwand, Rauschboden |
-| Pilotläufe | je ein Lauf pro Modell auf Waben (`gan-hex-001`, `lora-hex-001`), dazu zwei ältere auf Quadraten |
-| Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich |
+| Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, noch nicht ausgewertet), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
+| Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | Schnitte im Bild (2×2-Teile), Nachbarbezug der Karten, LoRA-Probleme auf Waben, Tuning, Experiment-Läufe (18), Nutzerstudie |
+| Offen | Wald neu erzeugen, Lizenzen der SDXL-Erzeugung, Datenwechsel mit dem Betreuer, Nachbarbezug der Karten, LoRA-Probleme auf Waben, Tuning, Experiment-Läufe (18), Nutzerstudie |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -60,6 +60,10 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 28.10. | Erzeugen und Auswerten auf Waben umgestellt, `gan-hex-001` und `lora-hex-001` trainiert, erzeugt und ausgewertet. Nachträge im Word-Dokument |
 | 30.10. | **Karten fürs Spiel** (`export-cards`, `card-server`), Kartenarten des Spiels = Klassen, **Workflow-Notebook**. Nachtrag „Ausblick: Übergänge zwischen Nachbarn“ |
 | 04.11. | DorfGen: Das Panel wählt das Modell (LoRA oder GAN), je Modell eigener Kartenordner (`Cards/lora/<art>/`, `Cards/gan/<art>/`) und eigener Server (LoRA Port 8000, GAN Port 8001). Beschlossen: **Live-Server laufen einzeln**. Nachtrag im Forschungsdesign. **Erster erfolgreicher Live-Test im Spiel** mit beiden Wabenmodellen, siehe [Erster Test im Spiel](#erster-test-im-spiel-04112026) |
+| 10./11.11. | Morris erzeugt eigene Trainingsbilder: JuggernautXL (SDXL) mit dem LoRA „SomeTile Tile-set“ (0,8), 1024 px, 30 Schritte, CFG 6,5, nahtlos, je Klasse 1000 Bilder aus 4 Prompts (Wiese, Wald, Feld, Haus), unter `F:\ML\train_data_gen\dataset_raw` |
+| 12.11. | Durchsicht: Wiese, Feld und Haus gut, Wald unbrauchbar. **`import-images`** gebaut: Ausschnitte, Raster-Snap auf 64×64, Palette je Klasse, Split nach Quellbild, Motivausschnitt fürs Haus. Alle vier Klassen importiert (Wald vorerst mit den alten Bildern) und als Waben unter `data/sdxl_hex`. **Training umgestellt:** Haus in `data.yaml`, `root` von GAN und LoRA auf `data/sdxl_hex/train` |
+| 14.11. | Umzug aller Projekte von C: nach F: (SpriteGenLM unter `F:\Projects\PycharmProjects\SpriteGenLM`, DorfGen unter `F:\Unity\Projects\DorfGen`) |
+| 18./19.11. | `gan-sdxl-001` (100 000 Schritte, 1,02 GPU-h) und `lora-sdxl-001` (4000 Schritte, 0,48 GPU-h) auf den SDXL-Waben trainiert. Der erste LoRA-Start am 18.11. brach nach 35 s ohne Meldung ab (Zugriffsverletzung in `torch_cpu.dll`, vor dem ersten Schritt), nachgestellt lief derselbe Start durch, der Neustart am 19.11. auch. **Kartenart Haus** im Spiel (DorfGen) und in `configs/game.yaml`, `cards_dir` zeigt jetzt auf den Desktop |
 
 ---
 
@@ -84,6 +88,10 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 30.10. | **Kartenarten im Spiel = Klassen** (wiese, wald, feld), Zuordnung in `configs/game.yaml` | 1:1-Abbildung zwischen Spiel und Modellen | – |
 | 30.10. | Übergänge zwischen Nachbarn **nicht Teil der Arbeit**, nur Ausblick | Inpainting mit dem LoRA wäre möglich, Kandidatenwahl per Naht-Score als einfache Vorstufe | – |
 | 04.11. | **Live-Server einzeln:** immer nur einer der beiden Kartenserver (LoRA Port 8000 oder GAN Port 8001), nie beide gleichzeitig. Beim Modellwechsel im Live-Modus erst den laufenden Server beenden, dann den anderen starten. Vorgenerierte Karten betrifft das nicht | die Modelle konkurrieren nicht um GPU und Grafikspeicher, die Latenz je Karte bleibt je Modell unverfälscht messbar | – |
+| 12.11. | **Neue Datenquelle:** eigene SDXL-Bilder statt LPC-Komposition, eingelesen mit `import-images` | keine 2×2-Schnitte mehr, nahtlose Texturen, Haus wird möglich (Spieltest vom 04.11.). Folgen für die Arbeit siehe unten | LPC-Composer als Datenquelle |
+| 12.11. | **Haus wieder als vierte Klasse** | mit den SDXL-Bildern gibt es ein Haus von oben auf Wiese, Motivausschnitt um das Haus | „Haus gestrichen“ vom 19.10. |
+| 12.11. | **Palette je Klasse reduzieren** (48 Farben, k-Means in CIELAB über die Trainingssprites) | die SDXL-Bilder haben rund 200 000 Farben je Bild, erst die Reduktion macht echte Pixel-Art und hält die Paletten-Treue aussagekräftig | – |
+| 12.11. | **Wald aussortieren** | Ergebnis der Durchsicht (16 Ähnlichkeitsgruppen): kaum ein Bild zeigt Wald von oben, sondern Birkenstämme von der Seite, Ruinen, Mauern und Steinwege oder reinen Laubboden. Der Wald wird neu erzeugt | – |
 
 Noch nicht entschieden: Dorf dauerhaft raus, Unbrauchbar-Kriterium endgültig, Format der Nutzerstudie, Share-Alike
 mit dem Betreuer.
@@ -244,9 +252,24 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 
 ## Offene Punkte
 
+**Neue Datenquelle (12.11.2026)**
+
+- Wald neu erzeugen (bis dahin trainieren die Modelle mit den alten, ungefilterten Wald-Bildern), z. B. mit Prompts wie „dense forest seen from directly above, overlapping round tree crowns, dark
+  green canopy“ und Negativprompts wie „tree trunks, side view, birch trunks, ruins, stone wall, paved floor, path,
+  building“. Danach `import-images` für alle vier Klassen und `hexify --input data/sdxl --output data/sdxl_hex`.
+- Erledigt am 12.11.: `haus` in `configs/data.yaml`, `root` in `configs/gan.yaml` und `configs/lora.yaml` auf
+  `data/sdxl_hex/train`. Erledigt am 19.11.: Kartenart Haus in DorfGen und in `configs/game.yaml`. Offen: Das Notebook
+  nutzt für die Daten noch den Composer statt `import-images`.
+- Lizenzen von JuggernautXL und dem SomeTile-LoRA prüfen, sie gelten für die erzeugten Bilder.
+- **Methodik mit dem Betreuer klären:** Die Referenz stammt jetzt selbst von einem Diffusionsmodell. Ein Diffusions-LoRA
+  lernt also Daten aus einem Diffusionsmodell, das kann den Vergleich zugunsten des LoRA verzerren. Mindestens in die
+  Limitationen, das Forschungsdesign braucht einen Nachtrag.
+- 44 von 1000 Hausbildern ohne erkennbares Motiv sind herausgefallen. Einzelne Ausschnitte zeigen zwei Gebäude.
+
 **Aus dem ersten Spieltest (04.11.2026)**
 
-- Schnitte mitten im Bild vermeiden: Die Kanten der 2×2-Teile des Composers sind in den Karten zu sehen. Ansatzpunkte
+- Schnitte mitten im Bild vermeiden: Die Kanten der 2×2-Teile des Composers sind in den Karten zu sehen. Mit den
+  importierten SDXL-Bildern gibt es diese Schnitte nicht mehr (12.11.). Ansatzpunkte
   sind Composer und Trainingsdaten, zum Beispiel Teile, die über die Zellgrenzen hinweg zusammenpassen, oder weniger
   sichtbare Teilgrenzen.
 - Karten sollen auf ihre Nachbarn eingehen. Im Forschungsdesign sind Übergänge bisher ausgeschlossen und nur als Ausblick
@@ -290,9 +313,9 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | Code, Konfiguration, Tests | dieses Repo (`src/spritegen/`, `configs/`, `tests/`), GitHub `MoFrei98/SpriteGenLM` |
 | Anleitung zu allen Befehlen | [README.md](README.md) |
 | Ablauf zum Durchklicken | [notebooks/workflow.ipynb](notebooks/workflow.ipynb) |
-| Daten | `data/` (nicht im Repo): `raw/`, `processed/`, `composed/`, `hex/` |
+| Daten | `data/` (nicht im Repo): `raw/`, `processed/`, `composed/`, `hex/` (LPC), `sdxl/`, `sdxl_hex/` (eigene SDXL-Bilder); Quellbilder unter `F:\ML\train_data_gen\dataset_raw` |
 | Läufe, Caches | `F:\ML\runs\`, `F:\ML\hf-cache\` (SD 1.5), `F:\ML\torch-cache\` (Inception), `F:\ML\latent-cache\` |
 | Messwerte, Bögen, Diagramme | `outputs/results/`, `outputs/compare/`, `outputs/figures/` (nicht im Repo) |
 | Forschungsdesign | `C:\Users\morri\OneDrive\Documents\Uni\!BACHELOR!\DorfGen\Forschungsdesign Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites.docx`, Nachträge vom 16.10., 28.10., 30.10. und 04.11. |
 | Abhakbare Checkliste | https://claude.ai/artifact/CS4BXV4kUx3xfobr7byKk6 |
-| Spiel DorfGen | Desktop: `F:\Unity\Projects\DorfGen`, Karten unter `Assets/StreamingAssets/Cards/lora/<art>/` und `Cards/gan/<art>/`. `cards_dir` in `configs/game.yaml` zeigt auf den Laptop-Pfad, auf dem Desktop deshalb `--out` angeben oder `DORFGEN_CARDS_DIR` setzen |
+| Spiel DorfGen | Desktop: `F:\Unity\Projects\DorfGen`, Karten unter `Assets/StreamingAssets/Cards/lora/<art>/` und `Cards/gan/<art>/`. `cards_dir` in `configs/game.yaml` zeigt seit dem 19.11. auf den Desktop, auf dem Laptop `DORFGEN_CARDS_DIR` setzen |
