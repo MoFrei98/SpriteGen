@@ -1,4 +1,6 @@
+import base64
 import io
+import json
 import socket
 import threading
 import urllib.error
@@ -182,3 +184,151 @@ def test_live_lora_sprite_matches_generate(world):
     assert np.mean(live == expected) > 0.95  # Batch 1 statt 2 kann einzelne Pixel minimal verschieben
     outside = ~hex_mask(SIZE, SIZE)
     assert (live[outside] == (255, 0, 255)).all()
+
+
+# --- Nachbarn (POST /generate, LoRA-Inpainting) ---------------------------------------------------------------------
+
+def neighbor_card(color, size=SIZE, card_size=64):
+    sprite = np.full((size, size, 3), color, dtype=np.uint8)
+    sprite[~hex_mask(size, size)] = (255, 0, 255)
+    return server.card_png(sprite, card_size)
+
+
+def post(url, body):
+    """(Status, Header, Inhalt) einer POST-Anfrage; `body` als dict (JSON) oder schon als Bytes."""
+    data = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
+    request = urllib.request.Request(url, data=data, method="POST", headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.status, response.headers, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.headers, error.read()
+
+
+def b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+
+class FakeNeighborModel(FakeModel):
+    """Wie das LoRA: nutzt Nachbarn und merkt sich, was ankam."""
+    supports_neighbors, size = True, SIZE
+
+    def __init__(self):
+        super().__init__()
+        self.received = []
+
+    def sprite(self, cls, seed, neighbors=None):
+        self.received.append(neighbors)
+        return super().sprite(cls, seed)
+
+
+@pytest.fixture
+def live_neighbors():
+    card_server = server.CardServer(("127.0.0.1", 0), CARD_TYPES, card_size=64, seed=5)
+    model = FakeNeighborModel()
+    card_server.attach(model)
+    threading.Thread(target=card_server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{card_server.server_address[1]}", card_server, model
+    card_server.shutdown()
+    card_server.server_close()
+
+
+def test_post_hands_the_neighbour_sprites_to_a_model_that_uses_them(live_neighbors):
+    base, _, model = live_neighbors
+    body = {"type": "natur", "neighbors": {"nw": b64(neighbor_card((10, 20, 30))),
+                                           "e": "data:image/png;base64," + b64(neighbor_card((200, 100, 0)))}}
+    status, headers, data = post(f"{base}/generate", body)
+    assert status == 200 and headers["Content-Type"] == "image/png" and Image.open(io.BytesIO(data)).size == (64, 64)
+    assert headers["X-Neighbor-Mode"] == "inpaint" and headers["X-Neighbors"] == "e,nw"  # Reihenfolge wie DIRECTIONS
+    (received,) = model.received
+    mask = hex_mask(SIZE, SIZE)
+    assert set(received) == {"e", "nw"}
+    assert {tuple(c) for c in received["e"][mask]} == {(200, 100, 0)}  # Karte von 64 px zurück auf 16 px
+    assert {tuple(c) for c in received["nw"][mask]} == {(10, 20, 30)}
+    assert headers["X-Seed"] == "5"
+
+
+def test_post_without_neighbours_is_the_same_as_get(live_neighbors):
+    base, _, model = live_neighbors
+    for status, headers, _ in (post(f"{base}/generate", {"type": "natur"}), post(f"{base}/generate?type=natur", b""),
+                               get(f"{base}/generate?type=natur")):
+        assert status == 200 and headers["X-Neighbor-Mode"] == "none" and headers["X-Neighbors"] == ""
+    assert model.received == [None, None, None]
+    assert [seed for _, seed in model.calls] == [5, 6, 7]
+
+
+def test_a_model_without_inpainting_takes_the_request_and_ignores_the_neighbours(live):
+    base, _, model = live  # FakeModel wie das GAN: kennt keine Nachbarn
+    status, headers, _ = post(f"{base}/generate", {"type": "natur", "neighbors": {"w": b64(neighbor_card((1, 2, 3)))}})
+    assert status == 200 and headers["X-Neighbor-Mode"] == "ignored" and headers["X-Neighbors"] == "w"
+    assert len(model.calls) == 1
+
+
+def test_bad_neighbour_requests_get_a_short_message_and_cost_no_card(live_neighbors):
+    base, card_server, model = live_neighbors
+    good = b64(neighbor_card((1, 2, 3)))
+    cases = [
+        (b"{kein json", 400, "kein gültiges JSON"),
+        (b"[1, 2]", 400, "JSON-Objekt"),
+        ({"type": "natur", "neighbors": ["e"]}, 400, "neighbors muss ein Objekt sein"),
+        ({"type": "natur", "neighbors": {"n": good}}, 400, "Unbekannte Richtung n"),
+        ({"type": "natur", "neighbors": {"e": "%%%"}}, 400, "Nachbar e: kein gültiges base64"),
+        ({"type": "natur", "neighbors": {"e": 5}}, 400, "Nachbar e: erwartet wird ein PNG"),
+        ({"type": "natur", "neighbors": {"se": b64(b"kein Bild")}}, 400, "Nachbar se: kein lesbares Bild"),
+        ({"neighbors": {"e": good}}, 400, "Unbekannte Kartenart ''"),
+        ({"type": "haus", "neighbors": {"e": good}}, 404, "Haus-Karten"),
+    ]
+    for body, code, text in cases:
+        status, headers, data = post(f"{base}/generate", body)
+        message = data.decode("utf-8")
+        assert status == code and headers["Content-Type"].startswith("text/plain") and text in message, (body, message)
+        assert len(message) <= 200
+    assert model.calls == [] and card_server.count == 0
+    assert post(f"{base}/karte", {"type": "natur"})[0] == 404
+
+
+def test_info_says_whether_the_model_uses_neighbours(live, live_neighbors):
+    for (base, _, _), mode in ((live, "none"), (live_neighbors, "inpaint")):
+        status, headers, data = get(f"{base}/info")
+        info = json.loads(data)
+        assert status == 200 and headers["Content-Type"].startswith("application/json")
+        assert info["neighbors"] == mode and info["directions"] == ["e", "ne", "nw", "w", "sw", "se"]
+        assert info["card_types"] == {"natur": ["wiese", "wald"], "feld": [], "haus": []}
+        assert (info["run"], info["task"], info["step"], info["cards"]) == ("fake", "gan", 12, 0)
+        status_page = get(f"{base}/")[2].decode("utf-8")
+        assert ("werden genutzt (Inpainting)" in status_page) == (mode == "inpaint")
+
+
+def test_solid_server_mixes_in_the_neighbour_colour_so_the_game_can_check_the_wiring():
+    card_server = server.CardServer(("127.0.0.1", 0), CARD_TYPES, card_size=64, seed=0)
+    model = server.SolidModel(list(CARD_TYPES))
+    card_server.attach(model, {t: [t] for t in CARD_TYPES})
+    threading.Thread(target=card_server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{card_server.server_address[1]}"
+    try:
+        black = neighbor_card((0, 0, 0), size=64, card_size=512)
+        status, headers, body = post(f"{base}/generate", {"type": "feld", "neighbors": {"e": b64(black)}})
+        assert status == 200 and headers["X-Neighbor-Mode"] == "inpaint"
+        own = model.color("feld", 0)
+        expected = tuple(round(c / 2) for c in own)  # Mitte zwischen eigener Farbe und Schwarz
+        (color,) = {tuple(c) for c in np.asarray(Image.open(io.BytesIO(body))).reshape(-1, 3)}
+        assert color == expected and headers["X-Color"] == "#{:02x}{:02x}{:02x}".format(*expected)
+    finally:
+        card_server.shutdown()
+        card_server.server_close()
+
+
+def test_live_lora_paints_into_its_neighbours_and_the_gan_ignores_them(world):
+    lora = server.LiveModel(RunDir(world / "runs" / "l"), reference=world / "data")
+    gan = server.LiveModel(RunDir(world / "runs" / "g"), reference=world / "data")
+    assert lora.supports_neighbors and not gan.supports_neighbors
+    mask = hex_mask(SIZE, SIZE)
+    green = {d: np.full((SIZE, SIZE, 3), (20, 160, 40), dtype=np.uint8) for d in ("e", "ne", "w")}
+    red = {d: np.full((SIZE, SIZE, 3), (220, 30, 30), dtype=np.uint8) for d in ("e", "ne", "w")}
+    plain = lora.sprite("wald", 3)
+    with_green = lora.sprite("wald", 3, neighbors=green)
+    assert with_green.shape == (SIZE, SIZE, 3) and (with_green[~mask] == (255, 0, 255)).all()
+    assert np.array_equal(with_green, lora.sprite("wald", 3, neighbors=green))  # gleiche Nachbarn, gleiches Sprite
+    assert not np.array_equal(with_green, plain)
+    assert not np.array_equal(with_green, lora.sprite("wald", 3, neighbors=red))
+    assert np.array_equal(gan.sprite("wald", 3, neighbors=green), gan.sprite("wald", 3))

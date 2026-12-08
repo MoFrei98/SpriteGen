@@ -1,5 +1,29 @@
 # SpriteGenLM
 
+## Schnellstart: Kartenserver fürs Spiel
+
+Im Projektordner `F:\Projects\PycharmProjects\SpriteGenLM` mit aktiver `.venv` (das PyCharm-Terminal macht das selbst)
+einen der beiden Server starten, **nie beide gleichzeitig**:
+
+**LoRA** (Port 8000, im Panel von DorfGen „LoRA-Diffusion“):
+
+```bash
+card-server --run lora-sdxl-001
+```
+
+**GAN** (Port 8001, im Panel „GAN-Baseline“):
+
+```bash
+card-server --run gan-sdxl-001 --port 8001
+```
+
+Der Server ist bereit, wenn `Bereit: http://127.0.0.1:…` im Terminal steht (LoRA nach etwa einer halben Minute).
+Strg+C beendet ihn, erst dann den anderen starten. Wer gerade läuft, zeigt <http://127.0.0.1:8000/> bzw.
+<http://127.0.0.1:8001/>. Nur der LoRA-Server nutzt die Nachbarkarten (Inpainting, siehe
+[Nachbarn](#nachbarn-lora-inpainting)). Ohne GPU und Modell, nur zum Prüfen der Verbindung: `card-server --solid`.
+
+## Worum es geht
+
 Python-Teil der Bachelorarbeit "Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites:
 LoRA-Finetuning im Vergleich zu einer GAN-Baseline". Verglichen werden SD 1.5 mit LoRA und ein
 von Grund auf trainiertes conditional GAN (cDCGAN mit DiffAugment). Das Spiel (Unity, DorfGen)
@@ -7,15 +31,16 @@ ist nicht Teil dieses Repos; es bekommt die Sprites als Karten über `export-car
 (siehe [Karten fürs Spiel](#karten-fürs-spiel-dorfgen)).
 Maßgeblich ist das Forschungsdesign (Word-Dokument, liegt nicht im Repo).
 
-Die Sprites werden quadratisch (64×64, Entscheidung vom 16.10.2026) aus echten 32×32-LPC-Teilen
-zusammengesetzt (Composer) und vor dem Training mit `hexify` in die Wabenform des Spiels gebracht (Entscheidung
-vom 23.10.2026). Die Modelle lernen also Waben, nicht Quadrate. Die Inventur zählt den Teile-Pool, aus dem
-zusammengesetzt wird.
+Die Sprites sind 64×64 (Entscheidung vom 16.10.2026) und werden vor dem Training mit `hexify` in die Wabenform des
+Spiels gebracht (Entscheidung vom 23.10.2026). Die Modelle lernen also Waben, nicht Quadrate. Seit dem 12.11.2026
+stammen sie aus eigenen SDXL-Bildern ([`import-images`](#eigene-bilder-importieren-import-images), vier Klassen:
+Wiese, Wald, Feld, Haus). Davor wurden sie aus echten 32×32-LPC-Teilen zusammengesetzt (Composer); die Inventur zählt
+deren Teile-Pool.
 
 Den ganzen Ablauf zum Durchklicken gibt es als Notebook: [`notebooks/workflow.ipynb`](notebooks/workflow.ipynb)
 (siehe [Notebook](#notebook-der-ablauf-zum-durchklicken)).
 
-## Schnellstart
+## Einrichtung
 
 ```bash
 pip install -e ".[dev]"     # Paket und alle Abhängigkeiten (mit ".[dev,notebook]" auch Jupyter fürs Notebook)
@@ -396,10 +421,10 @@ Kartenordner und einen eigenen Server:
 | `export-cards --run lora-001 --out <Cards>/lora --step 3000 --count 100` | LoRA, bestimmter Schritt, höchstens 100 Karten je Klasse |
 | `export-cards --input data/hex/val --name echt --out <Cards>/gan` | echte Sprites als Vergleich ins Spiel (im Ordner des Modells, unter dem sie erscheinen sollen) |
 | `export-cards --run gan-001 --out <Cards>/gan --clean` | vorher auch die Platzhalter aus den beschriebenen Ordnern löschen |
-| `card-server --run lora-001` | LoRA-Server auf `http://127.0.0.1:8000/generate?type=wiese`, erzeugt jede Karte auf Anfrage |
-| `card-server --run gan-001 --port 8001` | GAN-Server auf Port 8001, den das Panel fürs GAN anfragt |
-| `card-server --run lora-001 --cfg 5 --seed 7` | LoRA mit eigener Guidance, Seeds ab 7 (jede Karte +1) |
-| `card-server --solid` | ohne Modell und Daten: einfarbige Waben (Wiese hellgrün, Wald dunkelgrün, Feld gelb, jede Karte etwas heller oder dunkler), zum Prüfen der Verbindung. Die Farbe jeder Karte steht im Terminal |
+| `card-server --run lora-sdxl-001` | LoRA-Server auf `http://127.0.0.1:8000/generate?type=wiese`, erzeugt jede Karte auf Anfrage |
+| `card-server --run gan-sdxl-001 --port 8001` | GAN-Server auf Port 8001, den das Panel fürs GAN anfragt |
+| `card-server --run lora-sdxl-001 --cfg 5 --seed 7` | LoRA mit eigener Guidance, Seeds ab 7 (jede Karte +1) |
+| `card-server --solid` | ohne Modell und Daten: einfarbige Waben (Wiese hellgrün, Wald dunkelgrün, Feld gelb, Haus rotbraun, jede Karte etwas heller oder dunkler), zum Prüfen der Verbindung. Die Farbe jeder Karte steht im Terminal. Mit Nachbarn liegt die Farbe zwischen der eigenen und der mittleren Farbe der Nachbarn |
 
 - **Kartenformat:** Das Spiel schneidet die Wabe als Geometrie aus dem Bild und zeichnet sie mit Trilinear-Filter und
   Mipmaps (`CardGenerator.cs` in DorfGen). Mit den
@@ -427,7 +452,47 @@ Kartenordner und einen eigenen Server:
   (per Test geprüft). Jede Anfrage steht mit Klasse, Seed und Dauer im Terminal, der Seed auch im Antwortkopf `X-Seed`.
   Wie lange eine LoRA-Karte live dauert (Batch 1), ist noch nicht gemessen. In `generate` sind es etwa 0,9 s je Sprite
   im Batch, das Zeitlimit des Spiels ist 120 s. `GET /` zeigt Lauf,
-  Schritt und Zuordnung. Ist der Port belegt, bricht der Start vor dem Laden des Modells ab.
+  Schritt und Zuordnung, `GET /info` dasselbe als JSON. Ist der Port belegt, bricht der Start vor dem Laden des Modells
+  ab.
+
+### Nachbarn (LoRA-Inpainting)
+
+Damit eine neue Karte zu den Karten daneben passt, kann das Spiel die Bilder der belegten Nachbarzellen mitschicken
+(Entscheidung vom 07.12.2026: nur im Spiel, nur das LoRA, im Spiel per Schalter zu- und abschaltbar). Die Auswertung
+(KID usw.) bleibt davon unberührt, sie erzeugt ohne Nachbarn.
+
+```
+POST /generate
+Content-Type: application/json
+
+{"type": "wald", "neighbors": {"e": "<PNG als base64>", "nw": "<PNG als base64>"}}
+```
+
+- **Richtungen** im Bild, oben ist Norden: `e` rechts, `ne` rechts oben, `nw` links oben, `w` links, `sw` links unten,
+  `se` rechts unten. Das ist die Reihenfolge von `EvenRowOffsets` und `OddRowOffsets` in `PlayfieldState.cs`
+  (Unity zählt y nach oben): gerade Reihe `(1,0) (0,1) (-1,1) (-1,0) (-1,-1) (0,-1)`, ungerade Reihe
+  `(1,0) (1,1) (0,1) (-1,0) (0,-1) (1,-1)`. Nur belegte Zellen schicken, jede Richtung höchstens einmal.
+- **Bilder:** am einfachsten die PNG-Bytes, die das Spiel für die Nachbarkarte vom Server bekommen hat, sonst die Textur
+  der Karte als PNG (Platzhalter, Startkarte). Jede Größe geht, es zählt wie im Spiel die größte mittige Wabe. Auch
+  `data:image/png;base64,…` wird angenommen.
+- **Was passiert:** [`neighbors.py`](src/spritegen/generation/neighbors.py) legt die Nachbarn so um die neue Wabe, wie
+  sie im Spiel liegen. Im 64×64-Quadrat zeigt ein 4 Pixel breiter Streifen rings um die Wabe die angrenzenden Pixel
+  der Nachbarn, weiter außen und ohne Nachbar steht wie im Training Magenta. Das LoRA erzeugt nur die Wabe neu: Nach
+  jedem Entrauschungsschritt ersetzt `sample_latents` den Bereich außerhalb der Wabe durch die Latents dieser
+  Leinwand, verrauscht auf den aktuellen Zeitpunkt. Ein eigenes Inpainting-Modell braucht es nicht. Bei 8-facher
+  Vergrößerung ist ein Latent-Pixel genau ein Sprite-Pixel, die Wabenmaske passt also 1:1.
+- **Warum nur ein Streifen:** Das LoRA kennt Waben nur mit Magenta ringsum. Füllen die Nachbarn das ganze Quadrat,
+  malt es große rote Flächen in Wiesen (nach der Palette 21 % rote Pixel statt 4 % ohne Nachbarn). Mit 3–4 Pixeln
+  Streifen sind es 0 %, ab 6 Pixeln kommt das Rot zurück. Wald und Feld fügen sich bei jeder Breite nahtlos ein.
+  Kleinere Guidance, ein Negativprompt und RePaint-Nachrauschen halfen weniger oder verschoben die Klasse (Versuch vom
+  07.12.2026 mit `lora-sdxl-001`, Details im Kopf von `neighbors.py`).
+- **Dauer:** etwa so lang wie ohne Nachbarn (RTX-Messung 07.12.: 1,2 s je Karte mit sechs Nachbarn, 1,1 s ohne). Der
+  Server wärmt den Inpainting-Weg beim Start mit auf, sonst bräuchte die erste Karte mit Nachbarn rund 6 s.
+- **Antwort:** wie bei GET, dazu `X-Neighbor-Mode` (`inpaint`, `ignored` beim GAN oder `none` ohne Nachbarn) und
+  `X-Neighbors` (die Richtungen, die ankamen). Das GAN nimmt die Anfrage an und erzeugt wie ohne Nachbarn.
+  `GET /info` meldet `"neighbors": "inpaint"` oder `"none"`, daran kann das Spiel den Schalter freigeben.
+- **Fehler:** kaputtes JSON, unbekannte Richtung, ungültiges base64 oder ein unlesbares Bild geben 400 mit einer
+  Meldung fürs Panel, mehr als 32 MB 413.
 
 ## Messungen visualisieren
 

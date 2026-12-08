@@ -53,7 +53,8 @@ def load_sd15(repo: str, unet_dtype: torch.dtype = torch.bfloat16, vae_dtype: to
                 scheduler=DDPMScheduler.from_pretrained(repo, subfolder="scheduler", **kw),
             )
     except OSError as error:
-        raise RuntimeError(f"{repo} liegt nicht im lokalen Cache. Zuerst `download-models` ausführen.") from error
+        raise RuntimeError(f"{repo} liegt nicht im lokalen Cache. Zuerst `download-models` ausführen. "
+                           f"(Ursache: {error})") from error
 
 
 @torch.no_grad()
@@ -111,21 +112,42 @@ def load_lora_state(unet: nn.Module, state: dict[str, torch.Tensor]) -> None:
 
 @torch.no_grad()
 def sample_latents(unet, scheduler_config, cond, uncond, steps: int, cfg_scale: float, noise: torch.Tensor,
-                   autocast_dtype: torch.dtype | None = None) -> torch.Tensor:
-    """Erzeugt Latents mit DDIM und Classifier-Free-Guidance aus Startrauschen `noise` [n, 4, h, w]."""
+                   autocast_dtype: torch.dtype | None = None, known: torch.Tensor | None = None,
+                   keep: torch.Tensor | None = None) -> torch.Tensor:
+    """Erzeugt Latents mit DDIM und Classifier-Free-Guidance aus Startrauschen `noise` [n, 4, h, w].
+
+    Inpainting ohne eigenes Inpainting-Modell: Mit `known` [n, 4, h, w] (Latents eines Bilds, schon mit dem
+    Skalierungsfaktor des VAE) und `keep` [n oder 1, 1, h, w] (1 = vorgegeben, 0 = erzeugen) ersetzt jeder Schritt den
+    vorgegebenen Bereich durch `known`, verrauscht auf den Zeitpunkt, bei dem das Entrauschen gerade steht, und zwar
+    mit demselben Startrauschen. Nach dem letzten Schritt steht dort `known` selbst. Das Modell sieht so in jedem
+    Schritt die Umgebung und setzt sie im freien Bereich fort.
+    """
     from diffusers import DDIMScheduler
 
+    if (known is None) != (keep is None):
+        raise ValueError("known und keep gehören zusammen")
     scheduler = DDIMScheduler.from_config(scheduler_config)
     scheduler.set_timesteps(steps, device=noise.device)
-    latents = noise * scheduler.init_noise_sigma
+    timesteps = scheduler.timesteps
+    if known is not None:
+        known, keep = known.float(), keep.float().to(noise.device)
+
+    def blend(latents: torch.Tensor, t: torch.Tensor | None) -> torch.Tensor:
+        if known is None:
+            return latents
+        target = known if t is None else scheduler.add_noise(known, noise, t.reshape(1).expand(len(known)))
+        return keep * target + (1 - keep) * latents
+
+    latents = blend(noise * scheduler.init_noise_sigma, timesteps[0])
     both = torch.cat([uncond.expand(len(noise), -1, -1), cond])
     enabled = autocast_dtype is not None and noise.device.type == "cuda"
-    for t in scheduler.timesteps:
+    for i, t in enumerate(timesteps):
         inputs = scheduler.scale_model_input(torch.cat([latents, latents]), t)
         with torch.autocast(noise.device.type, dtype=autocast_dtype or torch.float32, enabled=enabled):
             pred = unet(inputs, t, encoder_hidden_states=both).sample
         pred_uncond, pred_cond = pred.float().chunk(2)
         latents = scheduler.step(pred_uncond + cfg_scale * (pred_cond - pred_uncond), t, latents).prev_sample
+        latents = blend(latents, timesteps[i + 1] if i + 1 < len(timesteps) else None)
     return latents
 
 

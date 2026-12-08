@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 12.11.2026 (194 Tests grün)
+Stand: 07.12.2026 (217 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -38,9 +38,9 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
 | Auswertung | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score, Aufwand, Rauschboden |
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, noch nicht ausgewertet), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
-| Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus |
+| Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | Wald neu erzeugen, Lizenzen der SDXL-Erzeugung, Datenwechsel mit dem Betreuer, Nachbarbezug der Karten, LoRA-Probleme auf Waben, Tuning, Experiment-Läufe (18), Nutzerstudie |
+| Offen | Wald neu erzeugen, Lizenzen der SDXL-Erzeugung, Datenwechsel mit dem Betreuer, LoRA-Probleme auf Waben, Tuning, Experiment-Läufe (18), Nutzerstudie |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -64,6 +64,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 12.11. | Durchsicht: Wiese, Feld und Haus gut, Wald unbrauchbar. **`import-images`** gebaut: Ausschnitte, Raster-Snap auf 64×64, Palette je Klasse, Split nach Quellbild, Motivausschnitt fürs Haus. Alle vier Klassen importiert (Wald vorerst mit den alten Bildern) und als Waben unter `data/sdxl_hex`. **Training umgestellt:** Haus in `data.yaml`, `root` von GAN und LoRA auf `data/sdxl_hex/train` |
 | 14.11. | Umzug aller Projekte von C: nach F: (SpriteGenLM unter `F:\Projects\PycharmProjects\SpriteGenLM`, DorfGen unter `F:\Unity\Projects\DorfGen`) |
 | 18./19.11. | `gan-sdxl-001` (100 000 Schritte, 1,02 GPU-h) und `lora-sdxl-001` (4000 Schritte, 0,48 GPU-h) auf den SDXL-Waben trainiert. Der erste LoRA-Start am 18.11. brach nach 35 s ohne Meldung ab (Zugriffsverletzung in `torch_cpu.dll`, vor dem ersten Schritt), nachgestellt lief derselbe Start durch, der Neustart am 19.11. auch. **Kartenart Haus** im Spiel (DorfGen) und in `configs/game.yaml`, `cards_dir` zeigt jetzt auf den Desktop |
+| 07.12. | **Nachbarbezug im Live-Server** (nur LoRA): `POST /generate` nimmt die Bilder der belegten Nachbarzellen mit, `neighbors.py` legt sie wie im Spiel um die neue Wabe, `sample_latents` hält den Bereich außerhalb der Wabe bei jedem Schritt fest (Inpainting ohne eigenes Modell). Erster Versuch mit `lora-sdxl-001`: Füllen die Nachbarn das ganze Quadrat, malt das LoRA große rote Flächen in Wiesen (21 % rote Pixel statt 4 %). Ursache: es kennt Waben nur mit Magenta ringsum. Lösung: nur ein 4-px-Streifen der Nachbarn, weiter außen Magenta (0 % Rot, Wald und Feld nahtlos). Verworfen: kleinere Guidance, Negativprompt, RePaint-Nachrauschen. 1,2 s je Karte wie ohne Nachbarn, Aufwärmen beim Start. Dazu `GET /info`, die einfarbigen Testkarten mischen die Farbe der Nachbarn ein, README beginnt mit einem Schnellstart für beide Server |
 
 ---
 
@@ -93,6 +94,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 12.11. | **Palette je Klasse reduzieren** (48 Farben, k-Means in CIELAB über die Trainingssprites) | die SDXL-Bilder haben rund 200 000 Farben je Bild, erst die Reduktion macht echte Pixel-Art und hält die Paletten-Treue aussagekräftig | – |
 | 12.11. | **Wald aussortieren** | Ergebnis der Durchsicht (16 Ähnlichkeitsgruppen): kaum ein Bild zeigt Wald von oben, sondern Birkenstämme von der Seite, Ruinen, Mauern und Steinwege oder reinen Laubboden. Der Wald wird neu erzeugt | – |
 
+| 07.12. | **Nachbarbezug als Option im Spiel**, nur fürs LoRA, im Spiel per Schalter zu- und abschaltbar. Im Spiel steht der Schalter zu Beginn aus (DorfGen, 08.12.) | einzelne Karten passten im Spiel nicht zu ihren Nachbarn; das GAN hat keinen Weg, Nachbarpixel vorzugeben. Die Auswertung (KID usw.) erzeugt weiter ohne Nachbarn, der Vergleich der Modelle bleibt also unberührt | teilweise „Übergänge nur Ausblick“ vom 30.10. (gilt weiter für die Auswertung) |
 Noch nicht entschieden: Dorf dauerhaft raus, Unbrauchbar-Kriterium endgültig, Format der Nutzerstudie, Share-Alike
 mit dem Betreuer.
 
