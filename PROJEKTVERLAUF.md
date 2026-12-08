@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 07.12.2026 (217 Tests grün)
+Stand: 08.12.2026 (217 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -34,7 +34,7 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 
 | Bereich | Stand |
 |---|---|
-| Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Neu ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`). Darauf trainieren GAN und LoRA. Der Wald nutzt vorerst die alten, ungefilterten Bilder |
+| Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`), darauf `*-sdxl-001`. Nächster Datensatz (ab 08.12. in Arbeit): alle vier Klassen neu erzeugt mit Farbanker und neuen Wald- und Feld-Prompts, farblich angeglichen, eine Palette für alle Klassen (64 Farben), nach `data/sdxl2_hex`. Dort trainieren die nächsten Läufe |
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
 | Auswertung | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score, Aufwand, Rauschboden |
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, noch nicht ausgewertet), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
@@ -65,6 +65,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 14.11. | Umzug aller Projekte von C: nach F: (SpriteGenLM unter `F:\Projects\PycharmProjects\SpriteGenLM`, DorfGen unter `F:\Unity\Projects\DorfGen`) |
 | 18./19.11. | `gan-sdxl-001` (100 000 Schritte, 1,02 GPU-h) und `lora-sdxl-001` (4000 Schritte, 0,48 GPU-h) auf den SDXL-Waben trainiert. Der erste LoRA-Start am 18.11. brach nach 35 s ohne Meldung ab (Zugriffsverletzung in `torch_cpu.dll`, vor dem ersten Schritt), nachgestellt lief derselbe Start durch, der Neustart am 19.11. auch. **Kartenart Haus** im Spiel (DorfGen) und in `configs/game.yaml`, `cards_dir` zeigt jetzt auf den Desktop |
 | 07.12. | **Nachbarbezug im Live-Server** (nur LoRA): `POST /generate` nimmt die Bilder der belegten Nachbarzellen mit, `neighbors.py` legt sie wie im Spiel um die neue Wabe, `sample_latents` hält den Bereich außerhalb der Wabe bei jedem Schritt fest (Inpainting ohne eigenes Modell). Erster Versuch mit `lora-sdxl-001`: Füllen die Nachbarn das ganze Quadrat, malt das LoRA große rote Flächen in Wiesen (21 % rote Pixel statt 4 %). Ursache: es kennt Waben nur mit Magenta ringsum. Lösung: nur ein 4-px-Streifen der Nachbarn, weiter außen Magenta (0 % Rot, Wald und Feld nahtlos). Verworfen: kleinere Guidance, Negativprompt, RePaint-Nachrauschen. 1,2 s je Karte wie ohne Nachbarn, Aufwärmen beim Start. Dazu `GET /info`, die einfarbigen Testkarten mischen die Farbe der Nachbarn ein, README beginnt mit einem Schnellstart für beide Server |
+| 08.12. | Neuer Datensatz vorbereitet (in `train_data_gen`): Prompts mit Farbanker, Wald als Kronendach, Feld nur mit Reihen, Farbangleichung `grade_colors.py`. Die alten Rohbilder liegen im Archiv, der volle Lauf (4 × 1000 Bilder, etwa 8:20 h) steht aus. **Eigene Datenordner:** `import-images` schreibt jetzt nach `data/sdxl2`, GAN und LoRA trainieren auf `data/sdxl2_hex/train`. Im Spiel (DorfGen) der Schalter „An Nachbarn anpassen“ |
 
 ---
 
@@ -92,9 +93,11 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 12.11. | **Neue Datenquelle:** eigene SDXL-Bilder statt LPC-Komposition, eingelesen mit `import-images` | keine 2×2-Schnitte mehr, nahtlose Texturen, Haus wird möglich (Spieltest vom 04.11.). Folgen für die Arbeit siehe unten | LPC-Composer als Datenquelle |
 | 12.11. | **Haus wieder als vierte Klasse** | mit den SDXL-Bildern gibt es ein Haus von oben auf Wiese, Motivausschnitt um das Haus | „Haus gestrichen“ vom 19.10. |
 | 12.11. | **Palette je Klasse reduzieren** (48 Farben, k-Means in CIELAB über die Trainingssprites) | die SDXL-Bilder haben rund 200 000 Farben je Bild, erst die Reduktion macht echte Pixel-Art und hält die Paletten-Treue aussagekräftig | – |
+| 07.12. | **Gemeinsame Palette** für alle Klassen (`palette: shared`, 64 Farben) und Quelle `dataset_graded` (farblich angeglichene Rohbilder aus train_data_gen) | im Spiel ergaben die Karten keine zusammenhängende Welt: Paletten der Klassen teilten nur 4 bis 19 % ihrer Farben, Wiese knallgrün, Gras ums Haus gelber als die Wiese. Messung siehe PROJEKTVERLAUF in train_data_gen (07.12.2026): die Angleichung senkt den Naht-ΔE zufällig gelegter Karten von 34 auf 27 (gleiche Klasse), die gemeinsame Palette allein ändert messbar nichts | Palette je Klasse (48 Farben), Quelle `dataset_raw` |
 | 12.11. | **Wald aussortieren** | Ergebnis der Durchsicht (16 Ähnlichkeitsgruppen): kaum ein Bild zeigt Wald von oben, sondern Birkenstämme von der Seite, Ruinen, Mauern und Steinwege oder reinen Laubboden. Der Wald wird neu erzeugt | – |
-
 | 07.12. | **Nachbarbezug als Option im Spiel**, nur fürs LoRA, im Spiel per Schalter zu- und abschaltbar. Im Spiel steht der Schalter zu Beginn aus (DorfGen, 08.12.) | einzelne Karten passten im Spiel nicht zu ihren Nachbarn; das GAN hat keinen Weg, Nachbarpixel vorzugeben. Die Auswertung (KID usw.) erzeugt weiter ohne Nachbarn, der Vergleich der Modelle bleibt also unberührt | teilweise „Übergänge nur Ausblick“ vom 30.10. (gilt weiter für die Auswertung) |
+| 08.12. | **Neuer Datensatz in eigene Ordner** (`data/sdxl2`, `data/sdxl2_hex`), die alten bleiben unverändert | Läufe holen Palette (Kartenserver) und Referenz (Auswertung) aus ihrem Trainingsordner. Ein Import über die alten Ordner hätte `gan-sdxl-001` und `lora-sdxl-001` still verändert | `data/sdxl`, `data/sdxl_hex` als einziger SDXL-Datensatz |
+
 Noch nicht entschieden: Dorf dauerhaft raus, Unbrauchbar-Kriterium endgültig, Format der Nutzerstudie, Share-Alike
 mit dem Betreuer.
 
@@ -315,7 +318,7 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | Code, Konfiguration, Tests | dieses Repo (`src/spritegen/`, `configs/`, `tests/`), GitHub `MoFrei98/SpriteGenLM` |
 | Anleitung zu allen Befehlen | [README.md](README.md) |
 | Ablauf zum Durchklicken | [notebooks/workflow.ipynb](notebooks/workflow.ipynb) |
-| Daten | `data/` (nicht im Repo): `raw/`, `processed/`, `composed/`, `hex/` (LPC), `sdxl/`, `sdxl_hex/` (eigene SDXL-Bilder); Quellbilder unter `F:\ML\train_data_gen\dataset_raw` |
+| Daten | `data/` (nicht im Repo): `raw/`, `processed/`, `composed/`, `hex/` (LPC), `sdxl/`, `sdxl_hex/` (erste SDXL-Bilder, Daten von `*-sdxl-001`), `sdxl2/`, `sdxl2_hex/` (neuer Datensatz ab 08.12.); Quellbilder unter `F:\ML\train_data_gen\dataset_raw`, angeglichen in `dataset_graded`, die alten Rohbilder in `_archiv\` |
 | Läufe, Caches | `F:\ML\runs\`, `F:\ML\hf-cache\` (SD 1.5), `F:\ML\torch-cache\` (Inception), `F:\ML\latent-cache\` |
 | Messwerte, Bögen, Diagramme | `outputs/results/`, `outputs/compare/`, `outputs/figures/` (nicht im Repo) |
 | Forschungsdesign | `C:\Users\morri\OneDrive\Documents\Uni\!BACHELOR!\DorfGen\Forschungsdesign Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites.docx`, Nachträge vom 16.10., 28.10., 30.10. und 04.11. |

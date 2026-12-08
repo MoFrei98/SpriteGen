@@ -188,8 +188,9 @@ data/                 nicht im Repo (Lizenzen, Größe)
   augmented/          Flips und 90°-Drehungen, nur für richtungsneutrale Klassen
   composed/           quadratische Sprites des Composers (train, val, levels, manifest.csv)
   hex/                dieselben Sprites als Wabe (hexify), bis 12.11.2026 die Trainingsdaten
-  sdxl/               Sprites aus eigenen SDXL-Bildern (import-images), Alternative zum Composer
-  sdxl_hex/           dieselben als Wabe (hexify --input data/sdxl --output data/sdxl_hex), darauf trainieren GAN und LoRA
+  sdxl/, sdxl_hex/    erste SDXL-Bilder bis 08.12.2026 (Daten von gan-sdxl-001 und lora-sdxl-001), bleiben unverändert
+  sdxl2/              Sprites aus eigenen SDXL-Bildern (import-images), farblich angeglichen, eine Palette für alle Klassen
+  sdxl2_hex/          dieselben als Wabe (hexify --input data/sdxl2 --output data/sdxl2_hex), darauf trainieren GAN und LoRA
 docs/
   figures/            Skripte der Abbildungen, z. B. ablauf_lora_gan.py (Ablaufdiagramm im Forschungsdesign)
 notebooks/
@@ -268,15 +269,19 @@ Einstellungen in [`configs/import.yaml`](configs/import.yaml), aussortierte Bild
 | Befehl | Wirkung |
 |---|---|
 | `import-images --preview` | Kontaktbogen `outputs/import/kontaktbogen.png`: je Klasse Sprites roh und nach Palette-Snap, ohne Datensatz |
-| `import-images` | Datensatz nach `data/sdxl` (train, val, levels, manifest.csv, report.md, palettes/) |
+| `import-images` | Datensatz nach `data/sdxl2` (train, val, levels, manifest.csv, report.md, palettes/) |
 | `import-images --classes wiese feld haus` | nur diese Klassen |
-| `hexify --input data/sdxl --output data/sdxl_hex` | danach als Wabe, darauf wird trainiert |
+| `hexify --input data/sdxl2 --output data/sdxl2_hex` | danach als Wabe, darauf wird trainiert |
 
 - **Ausschnitte:** Gelände (Wiese, Wald, Feld) liefert die vier 512er-Viertel eines 1024er-Bildes. Haus liefert einen
   Ausschnitt um das Motiv: Das Haus ist der größte Bereich, der sich vom Wiesenhintergrund abhebt, der Ausschnitt
   (512 bis 1024 px) liegt mittig darauf. Bilder ohne erkennbares Motiv fallen heraus.
-- **Pixel-Art:** Jeder Ausschnitt wird per Median je Block auf 64×64 gebracht (Raster-Snap) und auf eine Palette je
-  Klasse reduziert (48 Farben, k-Means in CIELAB über die Trainingssprites, Palettenfarben sind echte Pixelfarben).
+- **Pixel-Art:** Jeder Ausschnitt wird per Median je Block auf 64×64 gebracht (Raster-Snap) und auf eine Palette
+  reduziert (k-Means in CIELAB über die Trainingssprites, Palettenfarben sind echte Pixelfarben). Seit 07.12.2026 eine
+  gemeinsame Palette für alle Klassen (`palette: shared`, 64 Farben, jede Klasse gleich gewichtet), vorher 48 Farben je
+  Klasse (`palette: class`).
+- **Quelle:** seit 07.12.2026 die farblich angeglichenen Rohbilder aus `train_data_gen` (`grade_colors.py`, Ordner
+  `dataset_graded`): gleiche Helligkeit und Farbe je Klasse, das Gras ums Haus wie die Wiese.
 - **Split nach Quellbild:** Ausschnitte desselben Bildes landen nie zugleich in Train und Val. Innerhalb eines Teils
   kommt erst ein Ausschnitt aus jedem Bild, dann ein zweiter. Train und Val, Datenstufen und Manifest folgen dem Composer.
 - **Herkunft:** `manifest.csv` nennt je Sprite Quellbild, Seed, Ausschnitt und Palettengröße, `report.md` die

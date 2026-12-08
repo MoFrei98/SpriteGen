@@ -125,6 +125,33 @@ def test_dataset_is_split_by_source_image_and_snapped_to_the_class_palette(world
     assert "test.safetensors" in report and "| haus | 40 | 0 | 1 |" in report and "| wiese | 40 | 1 | 0 |" in report
 
 
+def test_shared_palette_is_the_same_for_every_class(world):
+    """palette: shared, eine Palette für alle Klassen: Wiese und Haus benutzen dieselben Farben."""
+    path = config(world, palette="shared", palette_colors=16)
+    assert image_import.main(["--config", str(path), "--sheet", str(world / "bogen" / "kontaktbogen.png")]) == 0
+    wiese = image_import.load_palette(world / "out" / "palettes" / "wiese.json")
+    haus = image_import.load_palette(world / "out" / "palettes" / "haus.json")
+    assert np.array_equal(wiese, haus) and len(wiese) <= 16
+    rows = manifest(world)
+    for cls in ("wiese", "haus"):
+        sprites = np.stack([np.asarray(Image.open(world / "out" / r["path"]).convert("RGB")) for r in rows if r["class"] == cls])
+        assert {tuple(c) for c in unique_colors(sprites)} <= {tuple(c) for c in wiese}
+    assert "gemeinsame Palette" in (world / "out" / "report.md").read_text(encoding="utf-8")
+
+
+def test_shared_palette_gives_every_class_the_same_weight():
+    """Eine Klasse mit viel mehr Sprites darf die gemeinsame Palette nicht allein bestimmen."""
+    rng = np.random.default_rng(3)
+    many_green = np.stack([texture(rng, GREEN, 8) for _ in range(200)])
+    few_red = np.stack([texture(rng, RED, 8) for _ in range(10)])
+    palettes = image_import.class_palettes({"wiese": many_green, "haus": few_red}, "shared", 8, seed=0)
+    colors = palettes["wiese"].colors.astype(int)
+    assert palettes["wiese"] is palettes["haus"]
+    assert (colors[:, 0] > colors[:, 1]).sum() >= 2  # Rot bekommt genug eigene Farben
+    with pytest.raises(ValueError):
+        image_import.class_palettes({"wiese": many_green}, "irgendwas", 8, seed=0)
+
+
 def test_house_sprites_contain_the_house(world):
     run(world)
     for row in manifest(world):

@@ -2,11 +2,12 @@
 # Beim Start eines Laufs wird sie zusammen mit data.yaml in den Lauf-Ordner kopiert (config.yaml). Ein Lauf, der
 # fortgesetzt wird, nutzt immer diese gespeicherte Kopie, Änderungen an dieser Datei wirken nur auf neue Läufe.
 data:
-  root: data/sdxl_hex/train   # eigene SDXL-Bilder (import-images, dann hexify) als Wabe, ein Unterordner je Klasse
+  root: data/sdxl2_hex/train  # eigene SDXL-Bilder (import-images, dann hexify) als Wabe, ein Unterordner je Klasse.
+                              # Bis 08.12.2026 data/sdxl_hex/train (gan-sdxl-001, lora-sdxl-001)
   shape: hex                  # Form der Sprites unter root: hex (Augmentation ohne 90°-Drehungen) oder square
   classes: null               # null: classes aus data.yaml
   image_size: null            # null: image_size aus data.yaml
-  file_list: null             # null: alle Trainingssprites (100 %). Datenstufe: data/sdxl_hex/levels/train_l050_s1.txt
+  file_list: null             # null: alle Trainingssprites (100 %). Datenstufe: data/sdxl2_hex/levels/train_l050_s1.txt
 model:
   base: stable-diffusion-v1-5/stable-diffusion-v1-5   # muss mit `download-models` im Cache liegen
   dtype: bfloat16             # UNet (die LoRA-Gewichte selbst bleiben float32)

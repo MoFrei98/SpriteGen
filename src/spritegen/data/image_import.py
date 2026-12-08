@@ -1,18 +1,20 @@
 """Import großer, nahtloser Bilder (z. B. eigene SDXL-Erzeugungen) als Trainingssprites, Alternative zum Composer.
 
 Je Quellbild entstehen Ausschnitte (vier Viertel, bei Motivklassen wie Haus einer um das Motiv), jeder Ausschnitt wird per
-Raster-Snap (Median je Block) auf Spritegröße gebracht und danach auf eine Palette je Klasse reduziert, damit echte
-Pixel-Art mit begrenzter Farbzahl entsteht. Die Palette wird nur aus den Trainingssprites bestimmt.
+Raster-Snap (Median je Block) auf Spritegröße gebracht und danach auf eine Palette reduziert, damit echte Pixel-Art mit
+begrenzter Farbzahl entsteht. Die Palette wird nur aus den Trainingssprites bestimmt, entweder eine für alle Klassen
+(`palette: shared`, Standard seit 07.12.2026: das Gras von Wiese und Haus hat dann genau dieselben Farben, die Karten
+passen im Spiel zusammen) oder eine je Klasse (`palette: class`, bis dahin).
 
 Train und Val werden nach Quellbild getrennt: Ausschnitte desselben Bildes landen nie in beiden Teilen. Innerhalb eines
 Teils kommt erst ein Ausschnitt aus jedem Bild, dann ein zweiter und so weiter (möglichst viele verschiedene Bilder).
 
 Aufruf:
     import-images --preview          Kontaktbogen outputs/import/kontaktbogen.png, schreibt keinen Datensatz
-    import-images                    Datensatz nach data/sdxl (train, val, levels, manifest.csv, report.md, palettes/)
+    import-images                    Datensatz nach data/sdxl2 (train, val, levels, manifest.csv, report.md, palettes/)
     import-images --classes wiese feld haus --train 300 --val 100
 
-Ergebnis wie beim Composer, dazu palettes/<klasse>.json, danach: hexify --input data/sdxl --output data/sdxl_hex
+Ergebnis wie beim Composer, dazu palettes/<klasse>.json, danach: hexify --input data/sdxl2 --output data/sdxl2_hex
 """
 
 import argparse
@@ -160,6 +162,20 @@ def fit_palette(sprites: np.ndarray, colors: int, seed: int, sample: int = 200_0
         if len(members):
             chosen.append(pixels[members[np.linalg.norm(lab[members] - centroids[k], axis=1).argmin()]])
     return np.unique(np.stack(chosen), axis=0)
+
+
+def class_palettes(train: dict[str, np.ndarray], mode: str, colors: int, seed: int) -> dict[str, "Palette"]:
+    """Palette je Klasse aus den Trainingssprites. mode "shared": eine Palette über alle Klassen, jede Klasse mit gleich
+    vielen Pixeln (sonst bestimmte die größte Klasse die Farben), "class": je Klasse eine eigene."""
+    if mode == "class":
+        return {cls: Palette(fit_palette(sprites, colors, seed)) for cls, sprites in train.items()}
+    if mode != "shared":
+        raise ValueError(f"palette muss shared oder class sein, nicht {mode!r}")
+    per_class = min(len(sprites) for sprites in train.values())
+    rng = np.random.default_rng(seed)
+    pool = np.concatenate([sprites[rng.choice(len(sprites), per_class, replace=False)] for sprites in train.values()])
+    shared = Palette(fit_palette(pool, colors, seed))
+    return {cls: shared for cls in train}
 
 
 def digest(sprite: np.ndarray) -> str:
@@ -324,17 +340,24 @@ def write_dataset(out_dir: Path, classes: list[str], selected: dict, sprites: di
 
 def render_report(classes, rows, stats, duplicates, palettes, sizes, cfg) -> str:
     count = lambda cls, split: sum(1 for r in rows if r["class"] == cls and r["split"] == split)
+    shared = cfg.get("palette", "class") == "shared"
+    palette_text = (f"eine gemeinsame Palette für alle Klassen mit höchstens {cfg['palette_colors']} Farben" if shared
+                    else f"Palette höchstens {cfg['palette_colors']} Farben je Klasse")
     lines = ["# Import-Bericht", "",
              f"Quelle `{cfg['source']}`, Seed {cfg['seed']}, Ausschnitt {cfg['crop']['size']} px, Sprites "
-             f"{cfg['sprite_size']}×{cfg['sprite_size']} px, Palette höchstens {cfg['palette_colors']} Farben je Klasse.", "",
+             f"{cfg['sprite_size']}×{cfg['sprite_size']} px, {palette_text}.", "",
              "| Klasse | Quellbilder | aussortiert | ohne Motiv | Bilder Train / Val | Sprites Train / Val | Farben | doppelt |",
              "|---|---|---|---|---|---|---|---|"]
     for cls in classes:
         s = stats[cls]
         lines.append(f"| {cls} | {s['quellbilder']} | {s['aussortiert']} | {s.get('ohne_motiv', 0)} | {s['train_bilder']} / {s['val_bilder']} | "
                      f"{count(cls, 'train')} / {count(cls, 'val')} | {len(palettes[cls].colors)} | {duplicates[cls]} |")
-    lines += ["", "Train und Val sind nach Quellbild getrennt. Die Palette jeder Klasse stammt nur aus den Trainingssprites "
-              "(`palettes/<klasse>.json`, als Bild `outputs/import/paletten.png`).", "", "Erzeugung der Quellbilder:", ""]
+    palette_note = ("Die gemeinsame Palette stammt nur aus den Trainingssprites aller Klassen, jede Klasse mit gleich vielen "
+                    "Sprites, und steht für jede Klasse in `palettes/<klasse>.json`. Die Spalte Farben nennt die Palette, "
+                    "benutzt wird je Klasse ein Teil davon" if shared else
+                    "Die Palette jeder Klasse stammt nur aus den Trainingssprites (`palettes/<klasse>.json`)")
+    lines += ["", f"Train und Val sind nach Quellbild getrennt. {palette_note} (als Bild `outputs/import/paletten.png`).",
+              "", "Erzeugung der Quellbilder:", ""]
     for info in generation_info(Path(cfg["source"])):
         lines.append("- " + ", ".join(f"{k} {v}" for k, v in info.items() if v is not None))
     lines += ["", "Lizenzen von Checkpoint und LoRA der Erzeugung gelten für die Bilder und sind noch zu prüfen.", "",
@@ -352,7 +375,8 @@ def main(argv=None) -> int:
     ap.add_argument("--classes", nargs="+", help="nur diese Klassen, Standard classes aus import.yaml oder data.yaml")
     ap.add_argument("--train", type=int, help="Trainingssprites je Klasse")
     ap.add_argument("--val", type=int, help="Validierungssprites je Klasse")
-    ap.add_argument("--palette-colors", type=int, help="Farben je Klasse")
+    ap.add_argument("--palette-colors", type=int, help="Farben der Palette (shared: insgesamt, class: je Klasse)")
+    ap.add_argument("--palette", choices=["shared", "class"], help="eine Palette für alle Klassen oder je Klasse eine")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--preview", nargs="?", type=int, const=12, metavar="N", help="Kontaktbogen mit N Sprites je Klasse, ohne Datensatz")
     ap.add_argument("--sheet", type=Path, default=Path("outputs/import/kontaktbogen.png"),
@@ -361,7 +385,8 @@ def main(argv=None) -> int:
     sys.stdout.reconfigure(errors="replace")
 
     cfg = load_config(args.config)
-    for key, value in (("source", args.source), ("seed", args.seed), ("palette_colors", args.palette_colors)):
+    for key, value in (("source", args.source), ("seed", args.seed), ("palette_colors", args.palette_colors),
+                       ("palette", args.palette)):
         if value is not None:
             cfg[key] = str(value) if key == "source" else value
     classes = args.classes or cfg.get("classes") or list(load_config(args.data_config)["classes"])
@@ -369,26 +394,30 @@ def main(argv=None) -> int:
     n_val = args.val or int(cfg["per_class"]["val"])
     importer = Importer(cfg, classes)
 
+    mode, colors, seed = cfg.get("palette", "class"), int(cfg["palette_colors"]), int(cfg["seed"])
     try:
         if args.preview:
-            rows = []
-            for cls in classes:
-                train, _, _ = importer.select(cls, args.preview, 1)
-                raw = importer.render(train)
-                palette = Palette(fit_palette(raw, int(cfg["palette_colors"]), int(cfg["seed"])))
-                rows += [(f"{cls}: roh", raw), (f"{cls}: Palette", palette.snap(raw))]
+            raw = {cls: importer.render(importer.select(cls, args.preview, 1)[0]) for cls in classes}
+            palettes = class_palettes(raw, mode, colors, seed)
+            rows = [row for cls in classes for row in ((f"{cls}: roh", raw[cls]),
+                                                       (f"{cls}: Palette", palettes[cls].snap(raw[cls])))]
             contact_sheet(rows, args.sheet)
             print(f"Kontaktbogen: {args.sheet} (je Klasse Raster-Snap und nach Palette-Snap, Palette nur aus diesen Beispielen)")
             return 0
 
-        selected, sprites, palettes, stats = {}, {}, {}, {}
+        selected, raw, stats = {}, {}, {}
         for cls in classes:
             train, val, stats[cls] = importer.select(cls, n_train, n_val)
             selected[cls] = {"train": train, "val": val}
-            raw = {"train": importer.render(train), "val": importer.render(val)}
-            palettes[cls] = Palette(fit_palette(raw["train"], int(cfg["palette_colors"]), int(cfg["seed"])))
-            sprites[cls] = {split: palettes[cls].snap(images) for split, images in raw.items()}
-            print(f"{cls}: {len(train)} Train, {len(val)} Val, {len(palettes[cls].colors)} Farben")
+            raw[cls] = {"train": importer.render(train), "val": importer.render(val)}
+        palettes = class_palettes({cls: r["train"] for cls, r in raw.items()}, mode, colors, seed)
+        sprites = {cls: {split: palettes[cls].snap(images) for split, images in r.items()} for cls, r in raw.items()}
+        for cls in classes:
+            used = len(unique_colors(np.concatenate(list(sprites[cls].values()))))
+            print(f"{cls}: {len(selected[cls]['train'])} Train, {len(selected[cls]['val'])} Val, {used} von "
+                  f"{len(palettes[cls].colors)} Palettenfarben benutzt")
+        if mode == "shared":
+            print(f"Gemeinsame Palette für alle Klassen: {len(palettes[classes[0]].colors)} Farben")
     except (NotEnoughImages, FileNotFoundError, ValueError) as error:
         print(f"FEHLER {error}", file=sys.stderr)
         return 3

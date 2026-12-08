@@ -1,8 +1,12 @@
 # Import großer, nahtloser Bilder als Trainingssprites (`import-images`), Alternative zum Composer.
 # Quelle sind eigene Erzeugungen (SDXL-Checkpoint plus LoRA, Parameter in den generation_params_*.json der Quelle):
 # je Klasse ein Unterordner mit 1024×1024-PNGs. Ausgabe wie beim Composer, danach `hexify` und Training.
-source: F:/ML/train_data_gen/dataset_raw
-output_dir: data/sdxl
+# Seit 07.12.2026 die farblich angeglichenen Rohbilder (train_data_gen, grade_colors.py, Notebook Abschnitt 2c): gleiche
+# Helligkeit und Farbe je Klasse, gedämpftes Grün, das Gras ums Haus wie die Wiese. Vorher dataset_raw.
+source: F:/ML/train_data_gen/dataset_graded
+# Ab 08.12.2026 nach data/sdxl2 (Wabe: data/sdxl2_hex). data/sdxl und data/sdxl_hex bleiben unverändert: Daraus holen
+# gan-sdxl-001 und lora-sdxl-001 ihre Palette (Kartenserver) und ihre Referenz (Auswertung).
+output_dir: data/sdxl2
 seed: 0
 classes: [wiese, wald, feld, haus]   # Haus wieder dabei (Entscheidung vom 12.11.2026)
 crop:
@@ -13,7 +17,9 @@ crop:
   subject_sizes: [512, 640, 768, 896, 1024]   # mögliche Ausschnittgrößen, je ein Vielfaches der Spritegröße
   center: []                  # Klassen mit festem mittigem Ausschnitt (Alternative zu subject)
 sprite_size: 64               # 512 px -> 64 px über den Median je 8×8-Block (Raster-Snap)
-palette_colors: 48            # Farben je Klasse: k-Means in CIELAB über die Trainingssprites, danach Palette-Snap
+palette: shared               # shared: eine Palette für alle Klassen (jede Klasse gleich gewichtet), class: je Klasse eine
+palette_colors: 64            # Farben der Palette (shared: insgesamt, class: je Klasse): k-Means in CIELAB über die
+                              # Trainingssprites, danach Palette-Snap. Bis 07.12.2026: class mit 48 Farben je Klasse
 per_class:
   train: 600                  # 25 % davon sind 150 Sprites je Klasse, wie beim Composer
   val: 200

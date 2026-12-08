@@ -151,7 +151,7 @@ def test_default_real_sprites_are_the_validation_folder_next_to_the_training_fol
     config = yaml.safe_load((run / "config.yaml").read_text(encoding="utf-8"))
     assert config["data"]["root"] == str(world / "data")
     assert compare.default_real(run) == world / "val"
-    assert compare.default_real(world / "gibt-es-nicht") == Path("data/sdxl_hex/val")
+    assert compare.default_real(world / "gibt-es-nicht") == Path("data/sdxl2_hex/val")
 
 
 def test_comparison_uses_the_default_real_folder_when_none_is_given(world):
