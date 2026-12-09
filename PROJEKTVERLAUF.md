@@ -40,7 +40,7 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, noch nicht ausgewertet), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | Wald neu erzeugen, Lizenzen der SDXL-Erzeugung, Datenwechsel mit dem Betreuer, LoRA-Probleme auf Waben, Tuning, Experiment-Läufe (18), Nutzerstudie |
+| Offen | neuer Datensatz (voller Lauf seit 08.12., danach Kuratieren, Import, Training), Versuchsplan mit zwei Datenquellen, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, Tuning, Nutzerstudie |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -65,7 +65,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 14.11. | Umzug aller Projekte von C: nach F: (SpriteGenLM unter `F:\Projects\PycharmProjects\SpriteGenLM`, DorfGen unter `F:\Unity\Projects\DorfGen`) |
 | 18./19.11. | `gan-sdxl-001` (100 000 Schritte, 1,02 GPU-h) und `lora-sdxl-001` (4000 Schritte, 0,48 GPU-h) auf den SDXL-Waben trainiert. Der erste LoRA-Start am 18.11. brach nach 35 s ohne Meldung ab (Zugriffsverletzung in `torch_cpu.dll`, vor dem ersten Schritt), nachgestellt lief derselbe Start durch, der Neustart am 19.11. auch. **Kartenart Haus** im Spiel (DorfGen) und in `configs/game.yaml`, `cards_dir` zeigt jetzt auf den Desktop |
 | 07.12. | **Nachbarbezug im Live-Server** (nur LoRA): `POST /generate` nimmt die Bilder der belegten Nachbarzellen mit, `neighbors.py` legt sie wie im Spiel um die neue Wabe, `sample_latents` hält den Bereich außerhalb der Wabe bei jedem Schritt fest (Inpainting ohne eigenes Modell). Erster Versuch mit `lora-sdxl-001`: Füllen die Nachbarn das ganze Quadrat, malt das LoRA große rote Flächen in Wiesen (21 % rote Pixel statt 4 %). Ursache: es kennt Waben nur mit Magenta ringsum. Lösung: nur ein 4-px-Streifen der Nachbarn, weiter außen Magenta (0 % Rot, Wald und Feld nahtlos). Verworfen: kleinere Guidance, Negativprompt, RePaint-Nachrauschen. 1,2 s je Karte wie ohne Nachbarn, Aufwärmen beim Start. Dazu `GET /info`, die einfarbigen Testkarten mischen die Farbe der Nachbarn ein, README beginnt mit einem Schnellstart für beide Server |
-| 08.12. | Neuer Datensatz vorbereitet (in `train_data_gen`): Prompts mit Farbanker, Wald als Kronendach, Feld nur mit Reihen, Farbangleichung `grade_colors.py`. Die alten Rohbilder liegen im Archiv, der volle Lauf (4 × 1000 Bilder, etwa 8:20 h) steht aus. **Eigene Datenordner:** `import-images` schreibt jetzt nach `data/sdxl2`, GAN und LoRA trainieren auf `data/sdxl2_hex/train`. Im Spiel (DorfGen) der Schalter „An Nachbarn anpassen“ |
+| 08.12. | Neuer Datensatz vorbereitet (in `train_data_gen`): Prompts mit Farbanker, Wald als Kronendach, Feld nur mit Reihen, Farbangleichung `grade_colors.py`. Die alten Rohbilder liegen im Archiv, der volle Lauf (4 × 1000 Bilder, etwa 8:20 h) steht aus. **Eigene Datenordner:** `import-images` schreibt jetzt nach `data/sdxl2`, GAN und LoRA trainieren auf `data/sdxl2_hex/train`. Im Spiel (DorfGen) der Schalter „An Nachbarn anpassen“. **Lizenzen der Composer-Daten** geprüft: Alle Pack-Seiten nennen CC-BY-SA 3.0, auf OpenGameArt genügt eine der genannten Lizenzen, der LPC verlangte die Doppellizenz CC BY-SA 3.0 und GPLv3. Die Notiz vom 15.10. „einzelne Beiträge nur GPL 3.0+ oder LGPL 3“ war eine Fehldeutung. Credits für den Anhang in `docs/anhang_lizenzen_lpc.md`. Im Forschungsdesign vermerkt: zwei Datenquellen und die mögliche Verzerrung zugunsten des LoRA |
 
 ---
 
@@ -97,6 +97,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 12.11. | **Wald aussortieren** | Ergebnis der Durchsicht (16 Ähnlichkeitsgruppen): kaum ein Bild zeigt Wald von oben, sondern Birkenstämme von der Seite, Ruinen, Mauern und Steinwege oder reinen Laubboden. Der Wald wird neu erzeugt | – |
 | 07.12. | **Nachbarbezug als Option im Spiel**, nur fürs LoRA, im Spiel per Schalter zu- und abschaltbar. Im Spiel steht der Schalter zu Beginn aus (DorfGen, 08.12.) | einzelne Karten passten im Spiel nicht zu ihren Nachbarn; das GAN hat keinen Weg, Nachbarpixel vorzugeben. Die Auswertung (KID usw.) erzeugt weiter ohne Nachbarn, der Vergleich der Modelle bleibt also unberührt | teilweise „Übergänge nur Ausblick“ vom 30.10. (gilt weiter für die Auswertung) |
 | 08.12. | **Neuer Datensatz in eigene Ordner** (`data/sdxl2`, `data/sdxl2_hex`), die alten bleiben unverändert | Läufe holen Palette (Kartenserver) und Referenz (Auswertung) aus ihrem Trainingsordner. Ein Import über die alten Ordner hätte `gan-sdxl-001` und `lora-sdxl-001` still verändert | `data/sdxl`, `data/sdxl_hex` als einziger SDXL-Datensatz |
+| 08.12. | **Composer-Sprites bleiben als Vergleich** (Entscheidung von Morris, festgehalten in train_data_gen): echte LPC-Pixel-Art gegen SDXL-erzeugte Trainingsdaten, je mit cDCGAN und LoRA | die vier Läufe auf Composer-Daten (`gan-001`, `lora-001`, `gan-hex-001`, `lora-hex-001`) gibt es schon; der Vergleich zeigt, was die Datenquelle ausmacht | 12.11. „Neue Datenquelle“ nur insofern, als der Composer nicht mehr wegfällt |
 
 Noch nicht entschieden: Dorf dauerhaft raus, Unbrauchbar-Kriterium endgültig, Format der Nutzerstudie, Share-Alike
 mit dem Betreuer.
@@ -257,19 +258,26 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 
 ## Offene Punkte
 
-**Neue Datenquelle (12.11.2026)**
+**Neuer Datensatz (Stand 08.12.2026, Einzelheiten in train_data_gen)**
 
-- Wald neu erzeugen (bis dahin trainieren die Modelle mit den alten, ungefilterten Wald-Bildern), z. B. mit Prompts wie „dense forest seen from directly above, overlapping round tree crowns, dark
-  green canopy“ und Negativprompts wie „tree trunks, side view, birch trunks, ruins, stone wall, paved floor, path,
-  building“. Danach `import-images` für alle vier Klassen und `hexify --input data/sdxl --output data/sdxl_hex`.
-- Erledigt am 12.11.: `haus` in `configs/data.yaml`, `root` in `configs/gan.yaml` und `configs/lora.yaml` auf
-  `data/sdxl_hex/train`. Erledigt am 19.11.: Kartenart Haus in DorfGen und in `configs/game.yaml`. Offen: Das Notebook
-  nutzt für die Daten noch den Composer statt `import-images`.
-- Lizenzen von JuggernautXL und dem SomeTile-LoRA prüfen, sie gelten für die erzeugten Bilder.
+- Voller Lauf aller vier Klassen mit Farbanker und neuen Wald- und Feld-Prompts läuft seit 08.12. Danach
+  `grade_colors.py`, Kuratieren (`configs/import_exclude.txt`), `import-images` nach `data/sdxl2`,
+  `hexify --input data/sdxl2 --output data/sdxl2_hex`, dann `gan-sdxl-002` und `lora-sdxl-002`.
+- Kuratieren: In der Stichprobe fällt etwa jedes vierte Wiesenbild weg (Streifen, Büsche-Raster, braune Kästchen,
+  Rohre), bei Löwenzahn mehr. `import_exclude.txt` kennt nur ganze Rohbilder.
+- Haus: `import-images` braucht mindestens 800 Hausbilder (ein Ausschnitt je Haus), sonst bricht es ab
+  (`NotEnoughImages`). Fallen mehr als 200 von 1000 weg, mit `full_run.py --only haus --count …` nachlegen.
+- Wald: Die lockere Lichtung liefert Ausschnitte ganz ohne Baum. Die müssen raus, das geht bisher nur über das
+  ganze Rohbild.
+- Das Notebook nutzt für die Daten noch den Composer statt `import-images`.
 - **Methodik mit dem Betreuer klären:** Die Referenz stammt jetzt selbst von einem Diffusionsmodell. Ein Diffusions-LoRA
   lernt also Daten aus einem Diffusionsmodell, das kann den Vergleich zugunsten des LoRA verzerren. Mindestens in die
   Limitationen, das Forschungsdesign braucht einen Nachtrag.
-- 44 von 1000 Hausbildern ohne erkennbares Motiv sind herausgefallen. Einzelne Ausschnitte zeigen zwei Gebäude.
+- **Zwei Datenquellen im Vergleich:** KID-Werte verschiedener Datensätze sind nicht direkt vergleichbar, jeder Lauf
+  wird gegen seine eigenen Trainingsdaten gemessen. Je Datensatz einen Rauschboden bestimmen (`evaluate --floor
+  --reference …`) und den Abstand dazu vergleichen, nur über die gemeinsamen Klassen Wiese, Wald, Feld (der Composer
+  hat kein Haus).
+- Erledigt: Lizenzen von Juggernaut XL, SomeTile und SDXL (08.12., Nachtrag im Forschungsdesign, siehe train_data_gen).
 
 **Aus dem ersten Spieltest (04.11.2026)**
 
@@ -277,10 +285,9 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   importierten SDXL-Bildern gibt es diese Schnitte nicht mehr (12.11.). Ansatzpunkte
   sind Composer und Trainingsdaten, zum Beispiel Teile, die über die Zellgrenzen hinweg zusammenpassen, oder weniger
   sichtbare Teilgrenzen.
-- Karten sollen auf ihre Nachbarn eingehen. Im Forschungsdesign sind Übergänge bisher ausgeschlossen und nur als Ausblick
-  beschrieben (Nachtrag vom 30.10.): als einfache Vorstufe mehrere Kandidaten erzeugen und den mit dem kleinsten
-  Farbabstand an den Kanten wählen (wie beim Naht-Score), beim LoRA Inpainting mit den Rändern der Nachbarn. Ob das in
-  die Arbeit kommt, ist noch zu entscheiden.
+- Erledigt (07./08.12.): Karten gehen auf ihre Nachbarn ein, nur beim LoRA und per Schalter im Spiel (Inpainting,
+  siehe Entscheidungen). Offen: mit dem neuen LoRA prüfen, ob der 4-px-Streifen weiter passt, und im Forschungsdesign
+  nachtragen (bisher nur Ausblick, Nachtrag vom 30.10.).
 
 **LoRA verbessern**
 
@@ -293,6 +300,8 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 - Tuning mit 6 Konfigurationen je Modell, Auswahl per KID auf dem Validierungsset.
 - 18 Läufe (2 Modelle × Datenstufen 25/50/100 % × Seeds 0/1/2), etwa 18 bis 24 GPU-Stunden. Das Notebook enthält
   schon eine Versuchsplan-Schleife, ein eigenständiger Experiment-Runner fehlt noch.
+- Mit den Composer-Sprites als zweiter Datenquelle (08.12.) entscheiden: voller Versuchsplan auf beiden (36 Läufe)
+  oder auf den Composer-Daten nur 100 % mit drei Seeds (6 Läufe).
 - Datenstufen und Laufzahl nach dem Pilot anpassen (eventuell zwei statt drei Stufen).
 - Optional FD mit DINOv2 (346 MB Download).
 
@@ -303,11 +312,14 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 
 **Für die Arbeit**
 
-- Share-Alike und GPL mit dem Betreuer klären.
+- Lizenzen der Composer-Daten (08.12.): Alle Teile stehen unter CC BY-SA 3.0, reine GPL-Teile gibt es nicht (die
+  GPL- und LGPL-Vermerke in den `Attribution.txt` sind zusätzliche Möglichkeiten). Namensnennung für den Anhang in
+  [docs/anhang_lizenzen_lpc.md](docs/anhang_lizenzen_lpc.md). Mit dem Betreuer nur noch klären, ob ihm die Nennung
+  im Anhang und CC BY-SA in den Bildunterschriften reichen.
 - Nutzerstudie planen (Format, Stichprobe, Datenschutzerklärung).
 - Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
-- KID-Erklärung schreiben, Credits der Packs in den Anhang.
-- Latenz einer LoRA-Karte im Live-Server messen (Zeitlimit des Spiels: 120 s).
+- KID-Erklärung schreiben. Credits der Packs für den Anhang liegen in `docs/anhang_lizenzen_lpc.md`.
+- Erledigt: Latenz einer LoRA-Karte im Live-Server, 1,1 s ohne und 1,2 s mit Nachbarn (07.12., RTX 5070 Ti).
 
 ---
 

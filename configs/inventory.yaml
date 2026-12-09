@@ -29,7 +29,7 @@ packs:
 
   - name: lpc_terrain_repack
     source: https://opengameart.org/content/lpc-terrain-repack
-    license: CC-BY-SA 3.0 / GPL 3.0 (einzelne Beiträge GPL 3.0+ oder LGPL 3, siehe Attribution.txt)
+    license: CC-BY-SA 3.0 / GPL 3.0 (bei einzelnen Beiträgen zusätzlich GPL 3.0+ oder LGPL 3, siehe Attribution.txt)
     credits: lpc_terrain_repack/Attribution.txt
     sheets:
       - file: lpc_terrain_repack/terrain.png
@@ -39,7 +39,7 @@ packs:
 
   - name: lpc_tiled_terrains
     source: https://opengameart.org/content/tiled-terrains
-    license: CC-BY-SA 3.0 / GPL 3.0 (einzelne Beiträge GPL 3.0+ oder LGPL 3, siehe Attribution.txt)
+    license: CC-BY-SA 3.0 / GPL 3.0 (bei einzelnen Beiträgen zusätzlich GPL 3.0+ oder LGPL 3, siehe Attribution.txt)
     credits: lpc_tiled_terrains/Attribution.txt
     sheets:
       - file: lpc_tiled_terrains/terrain.png
@@ -49,7 +49,7 @@ packs:
 
   - name: lpc_tile_atlas
     source: https://opengameart.org/content/lpc-tile-atlas
-    license: CC-BY-SA 3.0 / GPL 3.0 (einzelne Beiträge GPL 3.0+ oder LGPL 3, siehe Attribution.txt)
+    license: CC-BY-SA 3.0 / GPL 3.0 (bei einzelnen Beiträgen zusätzlich GPL 3.0+ oder LGPL 3, siehe Attribution.txt)
     credits: lpc_tile_atlas/Attribution.txt
     sheets:
       - file: lpc_tile_atlas/terrain_atlas.png

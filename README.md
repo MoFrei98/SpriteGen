@@ -124,14 +124,16 @@ Beim Import von `spritegen` werden `HF_HOME` und `TORCH_HOME` dorthin gelegt, so
 
 Die Trainingsdaten stammen aus Liberated-Pixel-Cup-Packs (OpenGameArt, 32×32). Sie liegen nicht im
 Repo. Alle Packs erlauben Nutzung und Bearbeitung, verlangen aber Namensnennung (Credits-Datei des Packs
-aufbewahren) und Share-Alike. Was das für ein darauf trainiertes Modell bedeutet, ist mit dem Betreuer zu klären.
+aufbewahren) und Share-Alike. Alle stehen unter CC-BY-SA 3.0, das genügt (bei mehreren Lizenzen auf OpenGameArt reicht
+eine). Namensnennung für den Anhang und Prüfung vom 08.12.2026: [docs/anhang_lizenzen_lpc.md](docs/anhang_lizenzen_lpc.md).
+Ob ein darauf trainiertes Modell als Bearbeitung zählt, ist offen, die Modelle werden nicht veröffentlicht.
 Die genauen Lizenzen und Credits-Dateien je Pack stehen in `configs/inventory.yaml`, die Herkunft je Tile im
 `manifest.csv` der Inventur.
 
 | Pack | Lizenz |
 |---|---|
 | [LPC Base Assets](https://opengameart.org/content/liberated-pixel-cup-lpc-base-assets-sprites-map-tiles) | CC-BY-SA 3.0, GPL 3.0 (Sharm und Redshrike auch OGA-BY 3.0) |
-| [Terrain Repack](https://opengameart.org/content/lpc-terrain-repack), [Tiled Terrains](https://opengameart.org/content/tiled-terrains), [Tile Atlas](https://opengameart.org/content/lpc-tile-atlas) | CC-BY-SA 3.0, GPL 3.0 (einzelne Beiträge nur GPL 3.0+ oder LGPL 3) |
+| [Terrain Repack](https://opengameart.org/content/lpc-terrain-repack), [Tiled Terrains](https://opengameart.org/content/tiled-terrains), [Tile Atlas](https://opengameart.org/content/lpc-tile-atlas) | CC-BY-SA 3.0, GPL 3.0 (einzelne Beiträge zusätzlich GPL 3.0+ oder LGPL 3) |
 | [Forest tiles](https://opengameart.org/content/lpc-forest-tiles), [Conifers](https://opengameart.org/content/lpc-conifers) | CC-BY-SA 3.0, GPL 3.0, GPL 2.0 |
 | [Trees](https://opengameart.org/content/lpc-trees) | CC-BY-SA 3.0 (Quellen teils CC-BY 2.0/3.0, CC0) |
 | [Plant Repack](https://opengameart.org/content/lpc-plant-repack) | CC-BY-SA 3.0, GPL 3.0 (Credits laut Autor unvollständig) |
