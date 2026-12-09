@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 08.12.2026 (217 Tests grün)
+Stand: 09.12.2026 (217 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -34,13 +34,13 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 
 | Bereich | Stand |
 |---|---|
-| Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`), darauf `*-sdxl-001`. Nächster Datensatz (ab 08.12. in Arbeit): alle vier Klassen neu erzeugt mit Farbanker und neuen Wald- und Feld-Prompts, farblich angeglichen, eine Palette für alle Klassen (64 Farben), nach `data/sdxl2_hex`. Dort trainieren die nächsten Läufe |
+| Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`), darauf `*-sdxl-001`. Seit 09.12. der neue Datensatz in `data/sdxl2_hex`: alle vier Klassen neu erzeugt mit Farbanker und neuen Wald- und Feld-Prompts, farblich angeglichen, 940 von 4000 Rohbildern aussortiert, je Klasse 600 Train + 200 Val, eine Palette für alle Klassen (64 Farben). Darauf trainieren `gan-sdxl-002` und `lora-sdxl-002` |
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
 | Auswertung | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score, Aufwand, Rauschboden |
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, noch nicht ausgewertet), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | neuer Datensatz (voller Lauf seit 08.12., danach Kuratieren, Import, Training), Versuchsplan mit zwei Datenquellen, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, Tuning, Nutzerstudie |
+| Offen | Training und Auswertung der `*-sdxl-002`-Läufe, Versuchsplan mit zwei Datenquellen, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, Tuning, Nutzerstudie |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -66,6 +66,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 18./19.11. | `gan-sdxl-001` (100 000 Schritte, 1,02 GPU-h) und `lora-sdxl-001` (4000 Schritte, 0,48 GPU-h) auf den SDXL-Waben trainiert. Der erste LoRA-Start am 18.11. brach nach 35 s ohne Meldung ab (Zugriffsverletzung in `torch_cpu.dll`, vor dem ersten Schritt), nachgestellt lief derselbe Start durch, der Neustart am 19.11. auch. **Kartenart Haus** im Spiel (DorfGen) und in `configs/game.yaml`, `cards_dir` zeigt jetzt auf den Desktop |
 | 07.12. | **Nachbarbezug im Live-Server** (nur LoRA): `POST /generate` nimmt die Bilder der belegten Nachbarzellen mit, `neighbors.py` legt sie wie im Spiel um die neue Wabe, `sample_latents` hält den Bereich außerhalb der Wabe bei jedem Schritt fest (Inpainting ohne eigenes Modell). Erster Versuch mit `lora-sdxl-001`: Füllen die Nachbarn das ganze Quadrat, malt das LoRA große rote Flächen in Wiesen (21 % rote Pixel statt 4 %). Ursache: es kennt Waben nur mit Magenta ringsum. Lösung: nur ein 4-px-Streifen der Nachbarn, weiter außen Magenta (0 % Rot, Wald und Feld nahtlos). Verworfen: kleinere Guidance, Negativprompt, RePaint-Nachrauschen. 1,2 s je Karte wie ohne Nachbarn, Aufwärmen beim Start. Dazu `GET /info`, die einfarbigen Testkarten mischen die Farbe der Nachbarn ein, README beginnt mit einem Schnellstart für beide Server |
 | 08.12. | Neuer Datensatz vorbereitet (in `train_data_gen`): Prompts mit Farbanker, Wald als Kronendach, Feld nur mit Reihen, Farbangleichung `grade_colors.py`. Die alten Rohbilder liegen im Archiv, der volle Lauf (4 × 1000 Bilder, etwa 8:20 h) steht aus. **Eigene Datenordner:** `import-images` schreibt jetzt nach `data/sdxl2`, GAN und LoRA trainieren auf `data/sdxl2_hex/train`. Im Spiel (DorfGen) der Schalter „An Nachbarn anpassen“. **Lizenzen der Composer-Daten** geprüft: Alle Pack-Seiten nennen CC-BY-SA 3.0, auf OpenGameArt genügt eine der genannten Lizenzen, der LPC verlangte die Doppellizenz CC BY-SA 3.0 und GPLv3. Die Notiz vom 15.10. „einzelne Beiträge nur GPL 3.0+ oder LGPL 3“ war eine Fehldeutung. Credits für den Anhang in `docs/anhang_lizenzen_lpc.md`. Im Forschungsdesign vermerkt: zwei Datenquellen und die mögliche Verzerrung zugunsten des LoRA |
+| 09.12. | **Neuer Datensatz fertig** (in `train_data_gen`): voller Lauf 4 × 1000 Rohbilder, Farbangleichung, 940 Bilder nach Messwerten aussortiert (Streifen, braune Kästchen, Rohre, lange Stämme, Felder ohne Getreide, abgeschnittene Häuser; Liste mit Grund je Bild in `configs/import_exclude.txt`, Regeln im Projektverlauf von train_data_gen). Es bleiben Wiese 709, Wald 694, Feld 727, Haus 930 Rohbilder. `import-images` nach `data/sdxl2`, `hexify` nach `data/sdxl2_hex`: je Klasse 600 + 200, bei Wiese, Wald und Feld teils zwei Viertel eines Bildes. Geprüft: kein aussortiertes Bild im Datensatz. **Training gestartet** um 13:37, nacheinander `gan-sdxl-002` (100 000 Schritte) und `lora-sdxl-002` (4000 Schritte) |
 
 ---
 
@@ -258,17 +259,13 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 
 ## Offene Punkte
 
-**Neuer Datensatz (Stand 08.12.2026, Einzelheiten in train_data_gen)**
+**Neuer Datensatz (Stand 09.12.2026, Einzelheiten in train_data_gen)**
 
-- Voller Lauf aller vier Klassen mit Farbanker und neuen Wald- und Feld-Prompts läuft seit 08.12. Danach
-  `grade_colors.py`, Kuratieren (`configs/import_exclude.txt`), `import-images` nach `data/sdxl2`,
-  `hexify --input data/sdxl2 --output data/sdxl2_hex`, dann `gan-sdxl-002` und `lora-sdxl-002`.
-- Kuratieren: In der Stichprobe fällt etwa jedes vierte Wiesenbild weg (Streifen, Büsche-Raster, braune Kästchen,
-  Rohre), bei Löwenzahn mehr. `import_exclude.txt` kennt nur ganze Rohbilder.
-- Haus: `import-images` braucht mindestens 800 Hausbilder (ein Ausschnitt je Haus), sonst bricht es ab
-  (`NotEnoughImages`). Fallen mehr als 200 von 1000 weg, mit `full_run.py --only haus --count …` nachlegen.
-- Wald: Die lockere Lichtung liefert Ausschnitte ganz ohne Baum. Die müssen raus, das geht bisher nur über das
-  ganze Rohbild.
+- Erledigt am 09.12.: voller Lauf, Farbangleichung, Kuratieren (940 Bilder, auch Wald-Viertel ohne Baum über
+  `dunkel_min`), Import nach `data/sdxl2_hex`. Haus hat 930 Rohbilder, genug für 800 Sprites.
+- Offen: `gan-sdxl-002` und `lora-sdxl-002` auswerten und mit `*-sdxl-001` vergleichen. Danach prüfen, ob der
+  4-px-Streifen fürs Nachbar-Inpainting beim neuen LoRA weiter passt.
+- Offen: Die Skripte fürs Kuratieren liegen nur unter `F:/ML/train_data_gen/preview/20261209_kuratieren_auto/skripte/`.
 - Das Notebook nutzt für die Daten noch den Composer statt `import-images`.
 - **Methodik mit dem Betreuer klären:** Die Referenz stammt jetzt selbst von einem Diffusionsmodell. Ein Diffusions-LoRA
   lernt also Daten aus einem Diffusionsmodell, das kann den Vergleich zugunsten des LoRA verzerren. Mindestens in die

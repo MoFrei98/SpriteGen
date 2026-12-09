@@ -32,6 +32,8 @@ data/composed/*
 data/hex/*
 data/sdxl/*
 data/sdxl_hex/*
+data/sdxl2/*
+data/sdxl2_hex/*
 !data/**/.gitkeep
 outputs/**
 !outputs/**/
