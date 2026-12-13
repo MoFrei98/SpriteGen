@@ -7,8 +7,9 @@ import yaml
 from PIL import Image
 
 from spritegen.data import hexify, image_import
-from spritegen.data.image_import import crop_boxes, fit_palette, read_exclude, source_seed, subject_box
-from spritegen.evaluation.palette import unique_colors
+from spritegen.data.image_import import (compress_chroma, crop_boxes, fit_palette, read_exclude, row_pattern, source_seed,
+                                        subject_box)
+from spritegen.evaluation.palette import srgb_to_lab, unique_colors
 
 SIZE = 128          # Kantenlänge der Quellbilder im Test (echt: 1024)
 GREEN, RED = (60, 150, 50), (200, 40, 40)
@@ -194,3 +195,59 @@ def test_output_works_with_hexify(world):
     assert not list((world / "out_hex" / "palettes").glob("*.png"))  # Paletten sind keine Sprites
     assert (world / "out_hex" / "palettes" / "haus.json").read_text(encoding="utf-8") == (world / "out" / "palettes" / "haus.json").read_text(encoding="utf-8")
     assert (world / "out_hex" / "levels" / "train_l050_s0.txt").exists()
+
+
+YELLOW, OLIVE = (215, 185, 60), (120, 140, 70)
+
+
+def field(kind, rng, size=64, period=8):
+    """Feld-Ausschnitt: senkrechte oder waagerechte Reihen, Büschel im Gitter oder nur Rauschen."""
+    y, x = np.mgrid[:size, :size]
+    on = {"senkrecht": (x % period) < period // 2, "waagerecht": (y % period) < period // 2,
+          "gitter": ((x % period) < period // 2) & ((y % period) < period // 2),
+          "rauschen": rng.random((size, size)) < 0.5}[kind]
+    image = np.where(on[..., None], np.array(YELLOW), np.array(OLIVE)) + rng.integers(-8, 9, (size, size, 3))
+    return np.clip(image, 0, 255).astype(np.uint8)
+
+
+def test_row_pattern_tells_rows_from_grids_and_noise():
+    rng = np.random.default_rng(0)
+    assert row_pattern(field("senkrecht", rng))[0] == "senkrecht"
+    assert row_pattern(field("waagerecht", rng))[0] == "waagerecht"
+    assert row_pattern(field("gitter", rng))[0] == "gitter"
+    assert row_pattern(field("rauschen", rng))[0] == "unklar"
+    assert row_pattern(np.rot90(field("waagerecht", rng)))[0] == "senkrecht"
+
+
+def test_compress_chroma_damps_only_strong_colours_and_keeps_the_hue():
+    pixels = np.array([[[215, 185, 60], [128, 128, 128], [120, 135, 110]]], dtype=np.uint8)
+    before, after = srgb_to_lab(pixels), srgb_to_lab(compress_chroma(pixels, knee=30, slope=0.4))
+    chroma = lambda lab: np.hypot(lab[..., 1], lab[..., 2])
+    hue = lambda lab: np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
+    assert chroma(before)[0, 0] > 50 and abs(chroma(after)[0, 0] - (30 + (chroma(before)[0, 0] - 30) * 0.4)) < 1.5
+    assert abs(hue(after)[0, 0] - hue(before)[0, 0]) < 1.5 and abs(after[0, 0, 0] - before[0, 0, 0]) < 1.0
+    assert np.array_equal(compress_chroma(pixels, 30, 0.4)[0, 1:], pixels[0, 1:])  # unter der Schwelle unverändert
+
+
+def test_fields_keep_only_vertical_rows_and_turn_clean_horizontal_ones(tmp_path):
+    rng = np.random.default_rng(0)
+    (tmp_path / "src" / "feld").mkdir(parents=True)
+    for i in range(12):  # Viertel: oben links senkrecht, oben rechts waagerecht, unten links Gitter, unten rechts Rauschen
+        image = np.zeros((128, 128, 3), dtype=np.uint8)
+        for (y, x), kind in zip([(0, 0), (0, 64), (64, 0), (64, 64)], ["senkrecht", "waagerecht", "gitter", "rauschen"]):
+            image[y:y + 64, x:x + 64] = field(kind, rng)
+        Image.fromarray(image).save(tmp_path / "src" / "feld" / f"feld_{3000 + i:05d}.png")
+    path = config(tmp_path, classes=["feld"], sprite_size=64, per_class={"train": 8, "val": 4},
+                  crop={"size": 64, "subject": [], "center": []},
+                  adjust={"feld": {"rows": True, "chroma_knee": 30, "chroma_slope": 0.4}})
+    assert image_import.main(["--config", str(path), "--sheet", str(tmp_path / "bogen" / "k.png")]) == 0
+    rows = manifest(tmp_path)
+    assert len(rows) == 12 and {r["crop"] for r in rows} <= {"0", "1"}
+    assert all((r["turn"] == "90") == (r["crop"] == "1") for r in rows)
+    for r in rows:
+        sprite = np.asarray(Image.open(tmp_path / "out" / r["path"]).convert("RGB"))
+        assert row_pattern(sprite)[0] == "senkrecht"
+        lab = srgb_to_lab(sprite)
+        assert np.hypot(lab[..., 1], lab[..., 2]).max() < 47  # Gelb gedämpft: Chroma vorher bis etwa 68, danach bis 45
+    report = (tmp_path / "out" / "report.md").read_text(encoding="utf-8")
+    assert "nur senkrechte Reihen" in report and "Sättigung" in report

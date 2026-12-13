@@ -9,12 +9,18 @@ passen im Spiel zusammen) oder eine je Klasse (`palette: class`, bis dahin).
 Train und Val werden nach Quellbild getrennt: Ausschnitte desselben Bildes landen nie in beiden Teilen. Innerhalb eines
 Teils kommt erst ein Ausschnitt aus jedem Bild, dann ein zweiter und so weiter (möglichst viele verschiedene Bilder).
 
+Anpassungen je Klasse (`adjust` in import.yaml, seit 11.12.2026 für Feld), vor der Palette:
+- `rows: true`: nur Ausschnitte mit senkrechten Reihen. Sehr saubere waagerechte Reihen werden um 90° gedreht, Büschel im
+  Gitter und Ausschnitte ohne klares Muster fallen weg. Felder nebeneinander setzen sich dann im Spiel fort.
+- `chroma_knee`, `chroma_slope`: Sättigung (CIELAB-Chroma) oberhalb der Schwelle wird gestaucht, Helligkeit und Farbton
+  bleiben. Das Feld-Gelb war deutlich gesättigter als Gras, Wald und Haus.
+
 Aufruf:
     import-images --preview          Kontaktbogen outputs/import/kontaktbogen.png, schreibt keinen Datensatz
-    import-images                    Datensatz nach data/sdxl2 (train, val, levels, manifest.csv, report.md, palettes/)
+    import-images                    Datensatz nach data/sdxl3 (train, val, levels, manifest.csv, report.md, palettes/)
     import-images --classes wiese feld haus --train 300 --val 100
 
-Ergebnis wie beim Composer, dazu palettes/<klasse>.json, danach: hexify --input data/sdxl2 --output data/sdxl2_hex
+Ergebnis wie beim Composer, dazu palettes/<klasse>.json, danach: hexify --input data/sdxl3 --output data/sdxl3_hex
 """
 
 import argparse
@@ -34,11 +40,18 @@ from scipy import ndimage
 from scipy.cluster.vq import kmeans2
 
 from spritegen.data.composer import write_levels
-from spritegen.evaluation.palette import Palette, srgb_to_lab, unique_colors
+from spritegen.evaluation.palette import Palette, lab_to_srgb, srgb_to_lab, unique_colors
 from spritegen.generation.snap import grid_snap
 from spritegen.utils.config import load_config
 
 QUADRANTS = 4
+
+# Reihenmuster (row_pattern), abgestimmt am 11.12.2026 auf den 600 Feld-Trainingssprites von data/sdxl2_hex:
+ROWS_MIN_ENERGY = 0.15      # Anteil der Energie in der stärkeren Richtung, darunter kein klares Muster
+ROWS_RATIO = 0.25           # senkrecht: schwächere Richtung höchstens 25 % der stärkeren, darüber Büschel oder unklar
+ROWS_TURN_RATIO = 0.05      # waagerecht wird nur so sauber gedreht. Darüber stecken oft Büschel im Gitter drin
+ROWS_GRID_RATIO = 0.4       # ab hier beide Richtungen etwa gleich stark: Büschel im Gitter
+ROWS_KEEP = ("senkrecht", "waagerecht")   # waagerecht heißt: wird gedreht
 
 
 class NotEnoughImages(RuntimeError):
@@ -118,11 +131,55 @@ def split_images(images: list[Path], per_image: int, n_train: int, n_val: int, s
     return order[k:], order[:k]
 
 
-def pick_crops(images: list[Path], cls: str, count: int, boxes_of, seed: int) -> list[Crop]:
-    """`count` Ausschnitte, erst einer aus jedem Bild, dann ein zweiter usw. Welcher Ausschnitt zuerst kommt, ist zufällig."""
+def row_pattern(sprite: np.ndarray) -> tuple[str, float]:
+    """Reihenmuster eines Sprites: "senkrecht", "waagerecht", "gitter" (Büschel) oder "unklar", dazu das Verhältnis der
+    schwächeren zur stärkeren Richtung.
+
+    Gemessen wird die Helligkeit im mittleren Quadrat (bei 64 px die Pixel 12 bis 51, das liegt ganz in der Wabe), leicht
+    geglättet, damit die Körnung der Ähren nicht zählt. Im Spektrum steht die Energie von Wellen entlang x (Perioden von
+    etwa 3 bis 20 px bei 64 px) für senkrechte Reihen, entlang y für waagerechte. "waagerecht" gilt nur, wenn die Reihen
+    sehr sauber sind (ROWS_TURN_RATIO), denn nur solche Ausschnitte werden gedreht.
+    """
+    n = sprite.shape[0]
+    m = n * 3 // 16
+    light = ndimage.gaussian_filter(srgb_to_lab(sprite[m:n - m, m:n - m])[..., 0], 1.0)
+    power = np.abs(np.fft.fft2(light - light.mean())) ** 2
+    total = power.sum()
+    if total <= 0:
+        return "unklar", 1.0
+    hi = max(3, round((n - 2 * m) * 0.3))
+    along_x = power[[0, 1, -1], 2:hi].sum() / total
+    along_y = power[2:hi, [0, 1, -1]].sum() / total
+    strong, weak = max(along_x, along_y), min(along_x, along_y)
+    ratio = weak / strong if strong > 0 else 1.0
+    if strong < ROWS_MIN_ENERGY:
+        return "unklar", ratio
+    if ratio >= ROWS_GRID_RATIO:
+        return "gitter", ratio
+    if along_x > along_y and ratio < ROWS_RATIO:
+        return "senkrecht", ratio
+    if along_y > along_x and ratio < ROWS_TURN_RATIO:
+        return "waagerecht", ratio
+    return "unklar", ratio
+
+
+def compress_chroma(sprite: np.ndarray, knee: float, slope: float) -> np.ndarray:
+    """Sättigung (CIELAB-Chroma) oberhalb von `knee` wird mit `slope` gestaucht: C' = knee + (C - knee) · slope.
+    Helligkeit und Farbton bleiben, Pixel unterhalb der Schwelle ändern sich nicht."""
+    lab = srgb_to_lab(sprite)
+    chroma = np.hypot(lab[..., 1], lab[..., 2])
+    target = np.where(chroma > knee, knee + (chroma - knee) * slope, chroma)
+    scale = np.divide(target, chroma, out=np.ones_like(chroma), where=chroma > 0)
+    lab[..., 1:] *= scale[..., None]
+    return lab_to_srgb(lab)
+
+
+def pick_crops(images: list[Path], cls: str, count: int, boxes_of, seed: int, keep=None) -> list[Crop]:
+    """`count` Ausschnitte, erst einer aus jedem Bild, dann ein zweiter usw. Welcher Ausschnitt zuerst kommt, ist zufällig.
+    `keep(path, index)` kann Ausschnitte ausschließen (Reihenmuster bei Feld)."""
     per_image = {}
     for path in images:
-        boxes = list(enumerate(boxes_of(path)))
+        boxes = [(i, box) for i, box in enumerate(boxes_of(path)) if keep is None or keep(path, i)]
         random.Random(f"{seed}/{cls}/{path.name}").shuffle(boxes)
         per_image[path] = boxes
     picked, rank = [], 0
@@ -210,6 +267,30 @@ class Importer:
         self.sprite_size = int(cfg["sprite_size"])
         self.exclude = read_exclude(cfg.get("exclude"))
         self._sizes: dict[Path, tuple[int, int]] = {}
+        self.adjust = {cls: dict(values or {}) for cls, values in (cfg.get("adjust") or {}).items()}
+        self.rows = {cls for cls, values in self.adjust.items() if values.get("rows")}
+        self._rows: dict[Path, list[str]] = {}
+
+    def row_info(self, cls: str, path: Path) -> list[str]:
+        """Reihenmuster jedes Ausschnitts eines Bildes (Raster-Snap ohne Palette), einmal je Bild berechnet."""
+        if path not in self._rows:
+            with Image.open(path) as image:
+                image.load()
+                self._rows[path] = [row_pattern(make_sprite(image, Crop(cls, path, i, box), self.sprite_size))[0]
+                                    for i, box in enumerate(self.boxes(cls)(path))]
+        return self._rows[path]
+
+    def turned(self, crop: Crop) -> bool:
+        """Ausschnitt mit waagerechten Reihen, der um 90° gedreht wird."""
+        return crop.cls in self.rows and self.row_info(crop.cls, crop.source)[crop.index] == "waagerecht"
+
+    def adjusted(self, crop: Crop, sprite: np.ndarray) -> np.ndarray:
+        if self.turned(crop):
+            sprite = np.ascontiguousarray(np.rot90(sprite))
+        values = self.adjust.get(crop.cls) or {}
+        if "chroma_knee" in values:
+            sprite = compress_chroma(sprite, float(values["chroma_knee"]), float(values.get("chroma_slope", 0.5)))
+        return sprite
 
     def images(self, cls: str) -> tuple[list[Path], int]:
         folder = self.source / cls
@@ -241,17 +322,29 @@ class Importer:
 
     def select(self, cls: str, n_train: int, n_val: int) -> tuple[list[Crop], list[Crop], dict]:
         images, excluded = self.images(cls)
-        without_subject = 0
+        without_subject = without_rows = 0
         if cls in self.subject:
             with_subject = [p for p in images if self.subject_of(p)]
             without_subject, images = len(images) - len(with_subject), with_subject
+        keep, patterns = None, {}
+        if cls in self.rows:
+            for path in images:
+                for pattern in self.row_info(cls, path):
+                    patterns[pattern] = patterns.get(pattern, 0) + 1
+            with_rows = [p for p in images if any(k in ROWS_KEEP for k in self.row_info(cls, p))]
+            without_rows, images = len(images) - len(with_rows), with_rows
+            keep = lambda path, i: self.row_info(cls, path)[i] in ROWS_KEEP
         per_image = 1 if cls in self.center | self.subject else QUADRANTS
         train_images, val_images = split_images(images, per_image, n_train, n_val, self.seed, cls)
-        train = pick_crops(train_images, cls, n_train, self.boxes(cls), self.seed)
-        val = pick_crops(val_images, cls, n_val, self.boxes(cls), self.seed)
-        stats = {"quellbilder": len(images) + excluded + without_subject, "aussortiert": excluded,
-                 "ohne_motiv": without_subject, "train_bilder": len({c.source for c in train}),
+        train = pick_crops(train_images, cls, n_train, self.boxes(cls), self.seed, keep)
+        val = pick_crops(val_images, cls, n_val, self.boxes(cls), self.seed, keep)
+        stats = {"quellbilder": len(images) + excluded + without_subject + without_rows, "aussortiert": excluded,
+                 "ohne_motiv": without_subject + without_rows, "train_bilder": len({c.source for c in train}),
                  "val_bilder": len({c.source for c in val})}
+        if patterns:
+            stats["muster"] = patterns
+            stats["ohne_reihen"] = without_rows
+            stats["gedreht"] = sum(self.turned(c) for c in train + val)
         return train, val, stats
 
     def render(self, crops: list[Crop]) -> np.ndarray:
@@ -264,7 +357,7 @@ class Importer:
             with Image.open(path) as image:
                 image.load()
                 for i in indices:
-                    out[i] = make_sprite(image, crops[i], self.sprite_size)
+                    out[i] = self.adjusted(crops[i], make_sprite(image, crops[i], self.sprite_size))
         return np.stack(out)
 
 
@@ -300,7 +393,7 @@ def palette_sheet(palettes: dict, path: Path, cell: int = 16) -> None:
 
 
 def write_dataset(out_dir: Path, classes: list[str], selected: dict, sprites: dict, palettes: dict, stats: dict, cfg: dict,
-                  palette_png: Path = Path("outputs/import/paletten.png")) -> str:
+                  palette_png: Path = Path("outputs/import/paletten.png"), turned=None) -> str:
     out_dir.mkdir(parents=True, exist_ok=True)
     for sub in ("train", "val", "levels", "palettes"):
         shutil.rmtree(out_dir / sub, ignore_errors=True)
@@ -323,6 +416,7 @@ def write_dataset(out_dir: Path, classes: list[str], selected: dict, sprites: di
                     train_paths[cls].append(f"{cls}/{cls}_{number:04d}.png")
                 rows.append({"path": rel, "split": split, "class": cls, "source": f"{cls}/{crop.source.name}",
                              "seed": source_seed(crop.source), "crop": crop.index, "box": " ".join(map(str, crop.box)),
+                             "turn": 90 if turned and turned(crop) else 0,
                              "palette_colors": len(palettes[cls].colors), "digest": key})
         (out_dir / "palettes").mkdir(exist_ok=True)  # JSON statt PNG: hexify maskiert jedes PNG im Datensatz
         colors = [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in palettes[cls].colors.tolist()]
@@ -356,8 +450,24 @@ def render_report(classes, rows, stats, duplicates, palettes, sizes, cfg) -> str
                     "Sprites, und steht für jede Klasse in `palettes/<klasse>.json`. Die Spalte Farben nennt die Palette, "
                     "benutzt wird je Klasse ein Teil davon" if shared else
                     "Die Palette jeder Klasse stammt nur aus den Trainingssprites (`palettes/<klasse>.json`)")
-    lines += ["", f"Train und Val sind nach Quellbild getrennt. {palette_note} (als Bild `outputs/import/paletten.png`).",
-              "", "Erzeugung der Quellbilder:", ""]
+    lines += ["", f"Train und Val sind nach Quellbild getrennt. {palette_note} (als Bild `outputs/import/paletten.png`).", ""]
+    for cls in classes:
+        values = (cfg.get("adjust") or {}).get(cls) or {}
+        notes = []
+        if "muster" in stats[cls]:
+            m = stats[cls]["muster"]
+            notes.append(f"nur senkrechte Reihen. Ausschnitte der Quellbilder: senkrecht {m.get('senkrecht', 0)}, "
+                         f"waagerecht und sauber {m.get('waagerecht', 0)} (um 90° gedreht, Spalte `turn` in manifest.csv, "
+                         f"im Datensatz {stats[cls]['gedreht']}), Büschel im Gitter {m.get('gitter', 0)} und ohne klares "
+                         f"Muster {m.get('unklar', 0)} (beide weggelassen). {stats[cls]['ohne_reihen']} Bilder ohne "
+                         f"passenden Ausschnitt stehen in der Spalte ohne Motiv")
+        if "chroma_knee" in values:
+            notes.append(f"Sättigung (CIELAB-Chroma) über {values['chroma_knee']} gestaucht auf "
+                         f"{float(values.get('chroma_slope', 0.5)):.0%} des Überschusses, vor der Palette")
+        if notes:
+            lines.append(f"Anpassung {cls}: " + "; ".join(notes) + ".")
+            lines.append("")
+    lines += ["Erzeugung der Quellbilder:", ""]
     for info in generation_info(Path(cfg["source"])):
         lines.append("- " + ", ".join(f"{k} {v}" for k, v in info.items() if v is not None))
     lines += ["", "Lizenzen von Checkpoint und LoRA der Erzeugung gelten für die Bilder und sind noch zu prüfen.", "",
@@ -416,13 +526,17 @@ def main(argv=None) -> int:
             used = len(unique_colors(np.concatenate(list(sprites[cls].values()))))
             print(f"{cls}: {len(selected[cls]['train'])} Train, {len(selected[cls]['val'])} Val, {used} von "
                   f"{len(palettes[cls].colors)} Palettenfarben benutzt")
+            if "muster" in stats[cls]:
+                print(f"{cls}: Reihenmuster der Ausschnitte {stats[cls]['muster']}, im Datensatz {stats[cls]['gedreht']} "
+                      f"gedreht, {stats[cls]['ohne_reihen']} Bilder ohne passenden Ausschnitt")
         if mode == "shared":
             print(f"Gemeinsame Palette für alle Klassen: {len(palettes[classes[0]].colors)} Farben")
     except (NotEnoughImages, FileNotFoundError, ValueError) as error:
         print(f"FEHLER {error}", file=sys.stderr)
         return 3
     out_dir = args.out or Path(cfg["output_dir"])
-    print(write_dataset(out_dir, classes, selected, sprites, palettes, stats, cfg, args.sheet.with_name("paletten.png")))
+    print(write_dataset(out_dir, classes, selected, sprites, palettes, stats, cfg, args.sheet.with_name("paletten.png"),
+                        importer.turned))
     print(f"Datensatz: {out_dir}\nWeiter mit: hexify --input {out_dir} --output {out_dir}_hex")
     return 0
 

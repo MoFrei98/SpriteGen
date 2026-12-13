@@ -8,9 +8,11 @@ Fortsetzen: derselbe Befehl noch einmal. Der Lauf macht beim neuesten Checkpoint
 Sicherheit: Checkpoints werden regelmäßig und atomar geschrieben (nie halbe Dateien), ein Absturz kostet
             höchstens die Schritte seit dem letzten Checkpoint. Ein Sperrfile verhindert zwei gleichzeitige Läufe
             im selben Ordner. Ein Lauf, dessen Verlust nicht mehr endlich ist, speichert nichts Kaputtes und stoppt.
+Protokoll:  jede Sitzung schreibt Code-Stand, Versionen, GPU und Datenprüfsumme nach protokoll.json. Laufende Spiele
+            werden jede Minute geprüft und in train.log vermerkt, weil sie die gemessene Trainingszeit verfälschen.
 
 Ordner eines Laufs:
-    config.yaml  state.json  log.csv  train.log  PAUSE  run.lock  ckpt/  samples/  snapshots/
+    config.yaml  state.json  log.csv  train.log  protokoll.json  PAUSE  run.lock  ckpt/  samples/  snapshots/
 """
 
 import contextlib
@@ -28,6 +30,8 @@ from typing import Callable, Protocol
 
 import psutil
 import torch
+
+from spritegen.training import protocol as protocol_module
 
 CKPT_PATTERN = re.compile(r"ckpt_(\d+)\.pt$")
 
@@ -64,6 +68,7 @@ class RunSettings:
     keep_ckpts: int = 2
     snapshot_every: int = 10000
     poll_every: int = 10
+    watch_games_seconds: float = 60.0  # 0 schaltet die Beobachtung laufender Spiele ab
 
 
 @dataclass
@@ -98,6 +103,7 @@ class RunDir:
         self.state = self.path / "state.json"
         self.log = self.path / "log.csv"
         self.events = self.path / "train.log"
+        self.protocol = self.path / "protokoll.json"
         self.pause = self.path / "PAUSE"
         self.lock = self.path / "run.lock"
         self.ckpt = self.path / "ckpt"
@@ -266,8 +272,11 @@ def run_training(
     task_name: str,
     stop_after: int | None = None,
     log: Callable[[str], None] = print,
+    protocol: dict | None = None,
 ) -> str:
-    """Trainiert oder setzt fort. Gibt "fertig" oder "pausiert" zurück."""
+    """Trainiert oder setzt fort. Gibt "fertig" oder "pausiert" zurück.
+
+    `protocol` ergänzt den Protokolleintrag der Sitzung (z. B. `{"data": data_digest(...)}`)."""
     run = RunDir(run_dir)
     run.make()
 
@@ -297,6 +306,40 @@ def run_training(
         state.status, state.pid, state.step = "läuft", os.getpid(), step
         state.last_checkpoint = step if checkpoint is not None else 0
         state.save(run.state)
+
+        earlier = protocol_module.first_data_digest(run.protocol)
+        current = ((protocol or {}).get("data") or {}).get("sha256")
+        if earlier and current and earlier != current:
+            event("WARNUNG: Die Trainingsdaten unterscheiden sich von denen der ersten Sitzung (andere Prüfsumme).")
+        record = {"session": state.sessions, "started": now(), "start_step": step,
+                  **protocol_module.session_record(device, protocol), "games": [], "game_seconds": 0.0}
+        if record["git"].get("dirty"):
+            event(f"Hinweis: Code mit nicht eingecheckten Änderungen ({len(record['git']['changed'])} Dateien), Stand im Protokoll.")
+        protocol_module.save_record(run.protocol, record)
+        games: list[str] = []
+        games_checked = time.perf_counter()
+
+        def watch_games(force: bool = False) -> None:
+            """Prüft, ob Spiele laufen, und vermerkt Beginn und Ende. Zeit mit laufendem Spiel zählt als gestört."""
+            nonlocal games, games_checked
+            if not settings.watch_games_seconds:
+                return
+            elapsed = time.perf_counter() - games_checked
+            if not force and elapsed < settings.watch_games_seconds:
+                return
+            if games:
+                record["game_seconds"] += elapsed
+            games_checked = time.perf_counter()
+            found = protocol_module.game_processes()
+            if found != games:
+                if found:
+                    event(f"Spiel läuft: {', '.join(found)}. Die Trainingszeit ab hier ist gestört.")
+                else:
+                    event("Kein Spiel mehr aktiv.")
+                record["games"] = sorted(set(record["games"]) | set(found))
+            games = found
+
+        watch_games(force=True)
         if run.pause.exists():  # PAUSE wirkt nur auf einen laufenden Prozess, eine alte Datei würde das Fortsetzen blockieren
             run.pause.unlink()
             event("Alte Pause-Datei entfernt.")
@@ -360,6 +403,12 @@ def run_training(
 
             overhead(write)
 
+        def close_record(status: str) -> None:
+            watch_games(force=True)
+            record.update(ended=now(), end_step=step if status in ("fertig", "pausiert") else last_ckpt_step, status=status,
+                          train_seconds=train_seconds)
+            protocol_module.save_record(run.protocol, record)
+
         try:
             with StopController(event) as stop:
                 while step < settings.total_steps:
@@ -378,6 +427,7 @@ def run_training(
                     if step % settings.log_every == 0 or step == settings.total_steps:
                         account()
                         append_log(run.log, step, train_seconds, values_of(last_metrics))
+                        watch_games()
                         if time.monotonic() - last_state_write > 30:
                             state.train_seconds, state.vram_peak_gb = train_seconds, vram_peak
                             state.save(run.state)
@@ -400,6 +450,7 @@ def run_training(
                 overhead(lambda: task.save_samples(run.samples, step))
             state.status = "fertig" if finished else "pausiert"
             state.save(run.state)
+            close_record(state.status)
             run.pause.unlink(missing_ok=True)
             if finished:
                 event(f"Fertig nach {step} Schritten, {train_seconds / 3600:.2f} GPU-Stunden, VRAM-Peak {vram_peak:.2f} GiB.")
@@ -409,15 +460,19 @@ def run_training(
         except TrainingDiverged as error:
             state.status, state.step = "divergiert", last_ckpt_step
             state.save(run.state)
+            close_record(state.status)
             event(f"Divergiert: {error}. Letzter gültiger Checkpoint bei Schritt {last_ckpt_step}.")
             raise
         except KeyboardInterrupt:
             state.status, state.step = "abgebrochen", last_ckpt_step
             state.save(run.state)
+            close_record(state.status)
             event(f"Abgebrochen. Letzter Checkpoint bei Schritt {last_ckpt_step}, Fortsetzen macht dort weiter.")
             raise
         except BaseException:
             state.status, state.step = "abgestürzt", last_ckpt_step
             state.save(run.state)
+            with contextlib.suppress(Exception):
+                close_record(state.status)
             event(f"Abgestürzt. Letzter Checkpoint bei Schritt {last_ckpt_step}.")
             raise

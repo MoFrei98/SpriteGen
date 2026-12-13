@@ -2,7 +2,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from spritegen.evaluation.palette import Palette, load_sprites, pack, reference_palettes, srgb_to_lab, unique_colors, unpack
+from spritegen.evaluation.palette import (Palette, lab_to_srgb, load_sprites, pack, reference_palettes, srgb_to_lab,
+                                         unique_colors, unpack)
 
 
 def test_lab_conversion_matches_known_reference_values():
@@ -12,6 +13,13 @@ def test_lab_conversion_matches_known_reference_values():
     assert np.allclose(lab[3], [87.73, -86.18, 83.18], atol=0.1)
     assert np.allclose(lab[4], [32.30, 79.19, -107.86], atol=0.1)
 
+
+
+def test_lab_to_srgb_inverts_the_conversion():
+    rng = np.random.default_rng(1)
+    pixels = rng.integers(0, 256, (500, 3), dtype=np.uint8)
+    assert np.array_equal(lab_to_srgb(srgb_to_lab(pixels)), pixels)
+    assert lab_to_srgb(np.array([[50.0, 200.0, 0.0]])).dtype == np.uint8  # außerhalb von sRGB: beschnitten, kein Fehler
 
 def test_pack_unpack_roundtrip_and_unique_colors():
     rng = np.random.default_rng(0)

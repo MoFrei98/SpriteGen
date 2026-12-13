@@ -28,6 +28,7 @@ from spritegen.generation.snap import grid_snap
 from spritegen.models.diffusion import sd
 from spritegen.models.diffusion.sd import Components, load_sd15
 from spritegen.training.common import BatchSampler, pick_device, read_file_list, save_sheet
+from spritegen.training.protocol import data_digest
 from spritegen.training.runner import (
     RunDir,
     RunLocked,
@@ -253,7 +254,8 @@ def main(argv=None) -> int:
     print("Pausieren: Strg+C, oder in einem zweiten Terminal `runs pause " + args.run + "`. Derselbe Befehl setzt fort.")
     try:
         run_training(task, run.path, RunSettings(total_steps=int(cfg["train"]["total_steps"]), **cfg.get("runner", {})),
-                     task_name="lora", stop_after=args.stop_after)
+                     task_name="lora", stop_after=args.stop_after,
+                     protocol={"data": data_digest(cfg["data"]["root"], cfg["data"]["classes"], read_file_list(cfg["data"].get("file_list")))})
     except TrainingDiverged:
         return 3
     except RunLocked as error:

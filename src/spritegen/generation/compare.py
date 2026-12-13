@@ -14,7 +14,7 @@ import numpy as np
 import yaml
 from PIL import Image, ImageDraw
 
-from spritegen.utils.paths import runs_dir
+from spritegen.utils.paths import project_path, runs_dir
 
 LABEL_WIDTH = 120
 
@@ -55,9 +55,9 @@ def default_real(run_dir: Path) -> Path:
     config = run_dir / "config.yaml"
     if config.is_file():
         root = (yaml.safe_load(config.read_text(encoding="utf-8")).get("data") or {}).get("root")
-        if root and (Path(root).parent / "val").is_dir():
-            return Path(root).parent / "val"
-    return Path("data/sdxl2_hex/val")
+        if root and (project_path(root).parent / "val").is_dir():
+            return project_path(root).parent / "val"
+    return Path("data/sdxl3_hex/val")
 
 
 def main(argv=None) -> int:

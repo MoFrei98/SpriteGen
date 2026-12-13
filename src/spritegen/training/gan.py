@@ -20,6 +20,7 @@ from spritegen.data.loading import load_arrays
 from spritegen.models.gan.cdcgan import Discriminator, Generator
 from spritegen.models.gan.diffaugment import diff_augment
 from spritegen.training.common import BatchSampler, pick_device, read_file_list, save_sheet
+from spritegen.training.protocol import data_digest
 from spritegen.training.runner import (
     RunDir,
     RunLocked,
@@ -189,7 +190,8 @@ def main(argv=None) -> int:
     print(f"Lauf {run.path}\nGerät {device}, Daten {counts}")
     print("Pausieren: Strg+C, oder in einem zweiten Terminal `runs pause " + args.run + "`. Derselbe Befehl setzt fort.")
     try:
-        run_training(task, run.path, settings_from(cfg), task_name="gan", stop_after=args.stop_after)
+        run_training(task, run.path, settings_from(cfg), task_name="gan", stop_after=args.stop_after,
+                     protocol={"data": data_digest(cfg["data"]["root"], cfg["data"]["classes"], read_file_list(cfg["data"].get("file_list")))})
     except TrainingDiverged:
         return 3
     except RunLocked as error:

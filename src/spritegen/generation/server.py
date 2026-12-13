@@ -60,7 +60,7 @@ from spritegen.models.gan.cdcgan import load_generator
 from spritegen.training.common import pick_device
 from spritegen.training.lora import load_lora_snapshot
 from spritegen.training.runner import RunDir, RunState
-from spritegen.utils.paths import runs_dir
+from spritegen.utils.paths import project_path, runs_dir
 
 MAX_BODY = 32 * 1024 * 1024  # sechs Nachbarn als PNG, auch bei großen Karten weit darunter
 
@@ -80,7 +80,8 @@ class LiveModel:
         self.classes = list(snap["classes"])
         self.size = int(snap["model"].get("image_size", 64))
         self.mask = sprite_mask(data.get("shape", "square"), self.size)
-        self.palettes = reference_palettes(Path(reference or data["root"]), self.classes, self.mask)
+        self.palettes = reference_palettes(Path(reference) if reference else project_path(data["root"]),
+                                           self.classes, self.mask)
 
         if self.task == "gan":
             self.generator, _ = load_generator(snapshot, device)

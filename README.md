@@ -8,14 +8,17 @@ einen der beiden Server starten, **nie beide gleichzeitig**:
 **LoRA** (Port 8000, im Panel von DorfGen „LoRA-Diffusion“):
 
 ```bash
-card-server --run lora-sdxl-001
+card-server --run lora-sdxl-002
 ```
 
 **GAN** (Port 8001, im Panel „GAN-Baseline“):
 
 ```bash
-card-server --run gan-sdxl-001 --port 8001
+card-server --run gan-sdxl-002 --port 8001
 ```
+
+Die `-002`-Läufe sind seit 09.12.2026 aktuell (neuer Datensatz: angeglichene Farben, eine Palette, Wald als Tannen
+von oben). Die `-001`-Läufe auf den ersten SDXL-Bildern bleiben zum Vergleich erhalten.
 
 Der Server ist bereit, wenn `Bereit: http://127.0.0.1:…` im Terminal steht (LoRA nach etwa einer halben Minute).
 Strg+C beendet ihn, erst dann den anderen starten. Wer gerade läuft, zeigt <http://127.0.0.1:8000/> bzw.
@@ -65,7 +68,8 @@ Vom Pixel-Art-Pack bis zur Karte im Spiel, jeder Schritt mit seinem Abschnitt we
 | 6 | `generate --run gan-001` | 500 Sprites je Klasse aus dem neuesten Snapshot (LoRA etwa 22 min) |
 | 7 | `compare-runs --gan gan-001 --lora lora-001` | Vergleichsbogen echt, GAN, LoRA |
 | 8 | `evaluate --floor`, dann `evaluate --run gan-001` | KID-Rauschboden und Messwerte in `outputs/results/` |
-| 9 | `plot-results --results outputs/results/results.csv` | Diagramme in `outputs/figures/` |
+| 9 | `plot-results --results outputs/results/results.csv` | Diagramme und Seed-Tabelle in `outputs/figures/` |
+| – | `experiment plan`, `experiment run` | der ganze Versuchsplan (18 Läufe) mit Schritt 5, 6 und 8, fortsetzbar |
 | 10 | `export-cards --run gan-001 --out <Cards>/gan` oder `card-server --run gan-001 --port 8001` | Karten im Spiel DorfGen, vorgeneriert je Modell oder live (immer nur ein Server) |
 
 ## Notebook: der Ablauf zum Durchklicken
@@ -92,7 +96,8 @@ jupyter lab notebooks/workflow.ipynb   # im Browser; in PyCharm oder VS Code das
   Vorher Stopp drücken.
 - **Erzeugen und Auswerten** werden übersprungen, wenn es zum neuesten Snapshot schon Sprites oder Messwerte gibt.
   Neu messen geht mit `run("evaluate", "--run", NAME)`.
-- **Versuchsplan** (letzter Abschnitt, optional): Jedes Modell trainiert auf jeder Datenstufe und mit jedem Seed aus
+- **Versuchsplan** (letzter Abschnitt, optional; für die eigentlichen Messungen besser `experiment run`, siehe
+  [Versuchsplan](#versuchsplan-experiment)): Jedes Modell trainiert auf jeder Datenstufe und mit jedem Seed aus
   `configs/composer.yaml` (`levels`, `level_seeds`). Die Läufe heißen z. B. `gan-l050-s1`, danach werden sie erzeugt
   und ausgewertet. Jeder Lauf bekommt `configs/<modell>.yaml` mit der Dateiliste der Stufe und demselben Seed fürs
   Training, abgelegt unter `outputs/notebook/configs/`. Mit drei Seeds sind das etwa 10 h GAN und 8 h LoRA. Die
@@ -191,8 +196,9 @@ data/                 nicht im Repo (Lizenzen, Größe)
   composed/           quadratische Sprites des Composers (train, val, levels, manifest.csv)
   hex/                dieselben Sprites als Wabe (hexify), bis 12.11.2026 die Trainingsdaten
   sdxl/, sdxl_hex/    erste SDXL-Bilder bis 08.12.2026 (Daten von gan-sdxl-001 und lora-sdxl-001), bleiben unverändert
-  sdxl2/              Sprites aus eigenen SDXL-Bildern (import-images), farblich angeglichen, eine Palette für alle Klassen
-  sdxl2_hex/          dieselben als Wabe (hexify --input data/sdxl2 --output data/sdxl2_hex), darauf trainieren GAN und LoRA
+  sdxl2/, sdxl2_hex/  farblich angeglichene SDXL-Bilder vom 09.12.2026 (Daten der -002-Läufe), bleiben unverändert
+  sdxl3/              wie sdxl2, aber Felder nur mit senkrechten Reihen und gedämpftem Gelb (adjust in import.yaml)
+  sdxl3_hex/          dieselben als Wabe (hexify --input data/sdxl3 --output data/sdxl3_hex), darauf trainieren GAN und LoRA
 docs/
   figures/            Skripte der Abbildungen, z. B. ablauf_lora_gan.py (Ablaufdiagramm im Forschungsdesign)
 notebooks/
@@ -202,10 +208,11 @@ src/spritegen/
   data/               Dataset, Inventur, Composer, hexify, Augmentation, hexmask
   models/gan/         cDCGAN, DiffAugment
   models/diffusion/   sd.py: SD 1.5 laden, LoRA einsetzen, Prompts, Latents, Erzeugen
-  training/           runner.py (pausierbare Schleife), gan.py und lora.py (Trainer), runs.py (Läufe verwalten)
+  training/           runner.py (pausierbare Schleife), gan.py und lora.py (Trainer), runs.py (Läufe verwalten),
+                      protocol.py (Laufprotokoll), experiment.py (Versuchsplan)
   generation/         generate.py (Sprites aus Snapshots), compare.py (Vergleichsbogen), snap.py (Raster-Snap), export.py,
                       cards.py (Kartenformat, export-cards), server.py (Live-Server card-server)
-  evaluation/         evaluate.py (Auswertung eines Laufs), kid.py, metrics.py, palette.py, plots.py (Diagramme)
+  evaluation/         evaluate.py (Auswertung eines Laufs), kid.py (KID, Bootstrap, Diversität), metrics.py, palette.py, plots.py
   tools/              download_data, download_models, check_env
   utils/              Config, Seeding, Speicherorte
 tests/
@@ -271,10 +278,15 @@ Einstellungen in [`configs/import.yaml`](configs/import.yaml), aussortierte Bild
 | Befehl | Wirkung |
 |---|---|
 | `import-images --preview` | Kontaktbogen `outputs/import/kontaktbogen.png`: je Klasse Sprites roh und nach Palette-Snap, ohne Datensatz |
-| `import-images` | Datensatz nach `data/sdxl2` (train, val, levels, manifest.csv, report.md, palettes/) |
+| `import-images` | Datensatz nach `data/sdxl3` (train, val, levels, manifest.csv, report.md, palettes/) |
 | `import-images --classes wiese feld haus` | nur diese Klassen |
-| `hexify --input data/sdxl2 --output data/sdxl2_hex` | danach als Wabe, darauf wird trainiert |
+| `hexify --input data/sdxl3 --output data/sdxl3_hex` | danach als Wabe, darauf wird trainiert |
 
+- **Anpassungen je Klasse** (`adjust` in `configs/import.yaml`, seit 11.12.2026 nur Feld): `rows: true` behält nur
+  Ausschnitte mit senkrechten Reihen. Sehr saubere waagerechte Reihen werden um 90° gedreht (Spalte `turn` in
+  `manifest.csv`), Büschel im Gitter und Ausschnitte ohne klares Muster fallen weg. Gemessen wird über das Spektrum der
+  Helligkeit in der Wabenmitte. `chroma_knee` und `chroma_slope` stauchen die Sättigung (CIELAB-Chroma) oberhalb der
+  Schwelle, Helligkeit und Farbton bleiben. Beides vor der Palette, `report.md` nennt die Zahlen.
 - **Ausschnitte:** Gelände (Wiese, Wald, Feld) liefert die vier 512er-Viertel eines 1024er-Bildes. Haus liefert einen
   Ausschnitt um das Motiv: Das Haus ist der größte Bereich, der sich vom Wiesenhintergrund abhebt, der Ausschnitt
   (512 bis 1024 px) liegt mittig darauf. Bilder ohne erkennbares Motiv fallen heraus.
@@ -355,6 +367,11 @@ Fehlt nur ein einzelner Befehl (z. B. nach `git pull`, wenn ein neuer Kurzbefehl
   gelesen. Änderungen an `configs/gan.yaml` betreffen nur neue Läufe.
 - **Aufwand** für die Arbeit steht in `state.json` (GPU-Sekunden über alle Sitzungen, VRAM-Peak, Parameterzahlen) und
   in `log.csv`. Läuft gleichzeitig ein Spiel oder anderes auf der GPU, sind die GPU-Zeiten nicht vergleichbar.
+- **Laufprotokoll** (`protokoll.json`, je Sitzung ein Eintrag): Git-Commit des Codes und ob es nicht eingecheckte
+  Änderungen gab, Paketversionen, GPU und Treiber, SHA-256 der Trainingsdaten (Pfade und Inhalte der Bilder der
+  Datenstufe) und die Kommandozeile. Ändern sich die Daten zwischen zwei Sitzungen, warnt der Lauf. Jede Minute prüft
+  er, ob ein Spiel läuft (Programm unter `steamapps\common`, Epic, GOG oder Xbox), vermerkt Beginn und Ende in
+  `train.log` und zählt die gestörte Zeit. `runs status` zeigt die Kurzfassung, `evaluate` schreibt sie als `game_share`.
 
 ## LoRA auf Stable Diffusion 1.5
 
@@ -384,12 +401,14 @@ Ablauf nach dem Training: Sprites aus einem Snapshot erzeugen, ansehen, messen, 
 |---|---|
 | `generate --run gan-001` | 500 Sprites je Klasse aus dem neuesten Snapshot nach `<Lauf>/generated/step_<N>/` (`roh/`, `snap/`, `meta.json`). Das GAN braucht dafür Sekunden, das LoRA etwa 22 Minuten |
 | `generate --run lora-001 --cfg 5 --steps 30` | LoRA mit anderer Guidance-Stärke und Schrittzahl (Standard aus dem Snapshot) |
+| `generate --run lora-001 --step 1000 2000 --per-class 200` | mehrere Snapshots nacheinander (Verlauf über das Training), `--all-snapshots` für alle |
 | `compare-runs --gan gan-001 --lora lora-001` | Bogen `outputs/compare/vergleich.png`: je Klasse eine Zeile echt, GAN, LoRA |
 | `download-models --models inception` | einmalig: Inception-V3-Gewichte für KID (95,6 MB, mit Prüfsumme) nach `F:\ML\torch-cache` |
 | `evaluate --run gan-001` | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score und Aufwand nach `outputs/results/results.csv` |
 | `evaluate --run gan-001 --no-kid` | dasselbe ohne KID (braucht die Inception-Gewichte nicht) |
-| `evaluate --floor` | KID-Rauschboden der Waben: echte Validierungssprites gegen die Referenz, nach `outputs/results/kid_rauschboden_hex.csv` (`--shape square` für Quadrate). Erst damit sind KID-Werte erzeugter Sprites einzuordnen |
-| `plot-results --results outputs/results/results.csv` | Diagramme aus den Messwerten |
+| `evaluate --run lora-001 --all` | alle erzeugten Snapshots des Laufs in einem Durchgang (Inception und Referenzmerkmale nur einmal), auch `--step 1000 2000` |
+| `evaluate --floor` | KID-Rauschboden der Waben: echte Validierungssprites gegen die Referenz, nach `outputs/results/kid_rauschboden_<daten>.csv` (z. B. `_sdxl3_hex`, `--shape square` für Quadrate). Erst damit sind KID-Werte erzeugter Sprites einzuordnen |
+| `plot-results --results outputs/results/results.csv` | Diagramme aus den Messwerten, nur ein Datensatz (`--data sdxl3_hex`, Standard der neueste) |
 
 - **Zwei Stufen:** `roh/` ist die Ausgabe des Modells auf 64×64 (LoRA: nach Raster-Snap), `snap/` dasselbe nach
   Palette-Snap auf die Referenzpalette der Klasse. Gemessen wird auf `snap/`, so landen die Sprites im Spiel.
@@ -398,13 +417,48 @@ Ablauf nach dem Training: Sprites aus einem Snapshot erzeugen, ansehen, messen, 
 - **Metriken:** KID auf Inception-Features (pixelgenau 4× vergrößert, erwartungstreuer Schätzer, Mittel über 100
   Teilstichproben à 250), Referenz ist das volle Trainingsset des Laufs (Wiese mit den formerhaltenden Spiegelungen und
   Drehungen, bei Waben 4 statt 8 Varianten).
+  `kid_low`/`kid_high` sind das 95-%-Bootstrap-Intervall (1000 Ziehungen, gepoolt je Klasse geschichtet), es zeigt
+  die Unsicherheit durch die endliche Bildzahl eines Laufs, nicht die Streuung zwischen Läufen (dafür die Seeds).
+  `kid_over_floor` zieht den Rauschboden desselben Datensatzes ab; nur so sind Läufe auf verschiedenen Datensätzen
+  vergleichbar. `diversity` ist der mittlere Abstand zweier Sprites im Inception-Merkmalsraum relativ zu echten
+  Sprites derselben Klasse (1 = so vielfältig wie echt, deutlich darunter deutet auf Mode Collapse).
   `palette_dist_raw` misst die Rohausgabe (LoRA bei 512 px), `palette_dist_post` nach dem Raster-Snap vor dem
-  Palette-Snap (danach ist der Abstand per Konstruktion 0). `dup_rate` und `copy_rate` zählen exakte Duplikate unter
-  den erzeugten Sprites und exakte Kopien von Referenzsprites. `seam_score` ist der Randfarbabstand zufälliger
-  Nachbarn relativ zu echten Sprites (1 = wie echt).
+  Palette-Snap (danach ist der Abstand per Konstruktion 0). `grid_fidelity` (nur LoRA) misst, wie gut die 512-px-Ausgabe
+  dem 8×8-Pixelraster folgt: 1 minus Streuung innerhalb der Blöcke relativ zur Gesamtstreuung (1 = jeder Block
+  einfarbig). `dup_rate` und `copy_rate` zählen exakte Duplikate unter den erzeugten Sprites und exakte Kopien von
+  Referenzsprites. `seam_score` ist der Randfarbabstand zufälliger Nachbarn relativ zu echten Sprites (1 = wie echt).
+  `unusable` ist 1 bei mehr als 20 % Duplikaten (Kriterium aus dem Forschungsdesign, gepoolt: eine Klasse reicht);
+  bei Diversität unter 0,5 mahnt die Ausgabe eine Sichtprüfung auf Kollaps an.
 - **results.csv:** Langformat für `plot-results`. Ein Snapshot vor dem Trainingsende liefert Verlaufswerte (`step`
-  gefüllt), der Endstand liefert zusätzlich GPU-Stunden, VRAM-Peak, trainierte Parameter und Latenz je Sprite.
-  Eine erneute Auswertung desselben Laufs und Schritts ersetzt die alten Zeilen.
+  gefüllt), der Endstand liefert zusätzlich GPU-Stunden, VRAM-Peak, trainierte Parameter, Latenz je Sprite, Median
+  der Zeit je Trainingsschritt (`step_ms`) und den Anteil der Trainingszeit mit laufendem Spiel (`game_share`).
+  Die Spalte `data` nennt den Datensatz. Eine erneute Auswertung desselben Laufs und Schritts ersetzt die alten Zeilen.
+
+## Versuchsplan (`experiment`)
+
+[`experiment`](src/spritegen/training/experiment.py) arbeitet den Plan aus [`configs/experiment.yaml`](configs/experiment.yaml)
+ab: jedes Modell auf jeder Datenstufe mit jedem Seed (2 × 3 × 3 = 18 Läufe), je Lauf Training, Erzeugen (500 je
+Klasse) und Auswerten. Für Seed 0 kommen Verlaufspunkte über das Training dazu (200 je Klasse an festen Snapshots).
+Vor der ersten Auswertung rechnet er den Rauschboden des Datensatzes, falls er fehlt.
+
+| Befehl | Wirkung |
+|---|---|
+| `experiment plan` | Stand aller Läufe: Training, Sprites, Messwerte, Verlaufspunkte, KID, unbrauchbar, GPU-Stunden |
+| `experiment run` | alles Offene nacheinander. Derselbe Befehl setzt nach Pause oder Absturz fort |
+| `experiment run --model gan --max-runs 2` | nur GAN, höchstens zwei Läufe in dieser Sitzung |
+| `experiment run --dry-run` | zeigt die nächsten Befehle, ändert nichts |
+
+- **Laufnamen:** `<modell>-<name>-l<stufe>-s<seed>`, z. B. `gan-haupt-l025-s0`. Der Seed gilt fürs Training und für die
+  Dateiliste der Stufe (`<data>/levels/train_l025_s0.txt`), die Stufen eines Seeds sind ineinander enthalten.
+- **Tuning-Ergebnis** kommt unter `overrides` in den Plan und ergänzt `configs/gan.yaml` bzw. `configs/lora.yaml`.
+- **Reihenfolge:** Seeds außen, dann Stufen (100 zuerst), dann Modelle. Nach dem ersten Seed liegt ein vollständiger
+  Vergleich beider Modelle über alle Stufen vor.
+- **Prozesse:** jede Stufe läuft als eigener Prozess. Strg+C pausiert das Training sauber (der Plan wartet, bis
+  gespeichert ist) und hält den Plan an. Ein divergierter Lauf wird übersprungen und zählt als unbrauchbar.
+  Start, Ende und Ergebnis jeder Stufe stehen in `outputs/experiment/<name>/ablauf.log`, die Konfiguration je Lauf
+  daneben unter `configs/`.
+- **Dauer:** etwa 1,1 h je GAN-Lauf und 0,5 h Training plus 30 min Erzeugen je LoRA-Lauf, mit Verlaufspunkten für
+  Seed 0 (LoRA etwa 35 min je Lauf) zusammen etwa 21 h. Während der Läufe nicht spielen, sonst sind die GPU-Zeiten gestört (der Plan warnt).
 
 ## Karten fürs Spiel (DorfGen)
 
@@ -428,9 +482,9 @@ Kartenordner und einen eigenen Server:
 | `export-cards --run lora-001 --out <Cards>/lora --step 3000 --count 100` | LoRA, bestimmter Schritt, höchstens 100 Karten je Klasse |
 | `export-cards --input data/hex/val --name echt --out <Cards>/gan` | echte Sprites als Vergleich ins Spiel (im Ordner des Modells, unter dem sie erscheinen sollen) |
 | `export-cards --run gan-001 --out <Cards>/gan --clean` | vorher auch die Platzhalter aus den beschriebenen Ordnern löschen |
-| `card-server --run lora-sdxl-001` | LoRA-Server auf `http://127.0.0.1:8000/generate?type=wiese`, erzeugt jede Karte auf Anfrage |
-| `card-server --run gan-sdxl-001 --port 8001` | GAN-Server auf Port 8001, den das Panel fürs GAN anfragt |
-| `card-server --run lora-sdxl-001 --cfg 5 --seed 7` | LoRA mit eigener Guidance, Seeds ab 7 (jede Karte +1) |
+| `card-server --run lora-sdxl-002` | LoRA-Server auf `http://127.0.0.1:8000/generate?type=wiese`, erzeugt jede Karte auf Anfrage |
+| `card-server --run gan-sdxl-002 --port 8001` | GAN-Server auf Port 8001, den das Panel fürs GAN anfragt |
+| `card-server --run lora-sdxl-002 --cfg 5 --seed 7` | LoRA mit eigener Guidance, Seeds ab 7 (jede Karte +1) |
 | `card-server --solid` | ohne Modell und Daten: einfarbige Waben (Wiese hellgrün, Wald dunkelgrün, Feld gelb, Haus rotbraun, jede Karte etwas heller oder dunkler), zum Prüfen der Verbindung. Die Farbe jeder Karte steht im Terminal. Mit Nachbarn liegt die Farbe zwischen der eigenen und der mittleren Farbe der Nachbarn |
 
 - **Kartenformat:** Das Spiel schneidet die Wabe als Geometrie aus dem Bild und zeichnet sie mit Trilinear-Filter und
@@ -521,11 +575,15 @@ Die Ergebnistabelle ist eine CSV im Langformat, eine Zeile pro Messwert:
 | `data_level` | Datenstufe in Prozent (25, 50, 100) |
 | `seed` | Seed des Laufs |
 | `class` | Klasse oder `pooled` (über alle Klassen), optional |
-| `metric` | `kid`, `fd_dino`, `palette_dist_raw`, `palette_dist_post`, `dup_rate`, `copy_rate`, `seam_score`, `gpu_hours`, `vram_peak_gb`, `trainable_params`, `latency_ms` |
+| `metric` | `kid`, `kid_low`, `kid_high`, `kid_over_floor`, `diversity`, `fd_dino`, `palette_dist_raw`, `palette_dist_post`, `grid_fidelity`, `dup_rate`, `copy_rate`, `seam_score`, `unusable`, `gpu_hours`, `vram_peak_gb`, `trainable_params`, `latency_ms`, `step_ms`, `game_share` |
 | `value` | Messwert |
 | `step` | Trainingsschritt bei Verlaufswerten, leer beim Endwert |
 | `run`, `snapshot_step` | Lauf und Schritt des ausgewerteten Snapshots |
 | `shape` | Form der Sprites des Laufs: `hex` oder `square` |
+| `data` | Datensatz (Ordner über `train/`), z. B. `sdxl3_hex`, optional |
 
-Daraus entstehen KID-Lernkurven über die Datenstufen, die Seed-Streuung, der Trainingsverlauf, der Aufwand,
-die Paletten-Treue und der KID je Klasse.
+Daraus entstehen KID-Lernkurven über die Datenstufen (auch für `kid_over_floor` und `diversity`), die Seed-Streuung,
+der Trainingsverlauf, der Aufwand, die Paletten-Treue und der KID je Klasse. Dazu kommt `seed_tabelle.csv` mit
+Mittel, Standardabweichung, Spannweite und Zahl der Seeds je Modell, Datenstufe, Klasse und Metrik sowie der Zahl
+unbrauchbarer Läufe. Stehen mehrere Datensätze in der Tabelle, zeichnet `plot-results` nur einen (`--data`, sonst
+den zuletzt ausgewerteten), denn KID-Werte verschiedener Datensätze sind nicht direkt vergleichbar.

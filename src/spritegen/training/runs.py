@@ -16,6 +16,7 @@ import sys
 import time
 from pathlib import Path
 
+from spritegen.training import protocol
 from spritegen.training.runner import RunDir, RunState, lock_holder
 from spritegen.utils.paths import runs_dir
 
@@ -83,6 +84,18 @@ def cmd_status(root: Path, name: str) -> int:
     row = last_log_row(run)
     if row:
         print("Letzte Messwerte: " + ", ".join(f"{k} {v}" for k, v in row.items()))
+    records = protocol.load(run.protocol)
+    if records:
+        last, summary = records[-1], protocol.summarize(records)
+        git, gpu, data = last.get("git") or {}, last.get("gpu") or {}, last.get("data") or {}
+        print(f"Protokoll: Code {str(git.get('commit', '?'))[:8]}{' mit Änderungen' if git.get('dirty') else ''}, "
+              f"torch {(last.get('versions') or {}).get('torch')}, {gpu.get('name', gpu.get('device'))} "
+              f"(Treiber {gpu.get('driver')}), Daten {data.get('files', '?')} Bilder, Prüfsumme {str(data.get('sha256', '?'))[:12]}")
+        if summary["code_changed"]:
+            print("  Der Code hat sich zwischen Sitzungen geändert (Einzelheiten in protokoll.json).")
+        if summary["games"]:
+            print(f"  Spiele liefen während des Trainings: {', '.join(summary['games'])} "
+                  f"({summary['game_seconds'] / 60:.0f} min), die GPU-Zeit ist gestört.")
     print("Letzte Ereignisse:")
     for line in tail(run.events, 5):
         print("  " + line)

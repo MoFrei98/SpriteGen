@@ -1,0 +1,41 @@
+# Versuchsplan nach Forschungsdesign: jedes Modell auf jeder Datenstufe mit jedem Seed.
+# Je Lauf: Training -> Erzeugen -> Auswerten, nacheinander und fortsetzbar (`experiment run`, Stand mit `experiment plan`).
+#
+# Laufnamen: <modell>-<name>-l<stufe>-s<seed>, z. B. gan-haupt-l025-s0.
+# Der Seed gilt für das Training und für die Dateiliste der Datenstufe (<data>/levels/train_l<stufe>_s<seed>.txt),
+# die Stufen eines Seeds sind ineinander enthalten (25 % in 50 % in 100 %).
+
+name: haupt
+data: data/sdxl3_hex          # Datensatz mit train/, val/ und levels/
+models: [gan, lora]
+levels: [100, 50, 25]         # in dieser Reihenfolge, damit die volle Stufe zuerst Ergebnisse liefert
+seeds: [0, 1, 2]
+
+configs:                      # Grundkonfiguration je Modell
+  gan: configs/gan.yaml
+  lora: configs/lora.yaml
+
+# Ergebnis des Tunings je Modell (6 Konfigurationen, Auswahl nach KID auf dem Validierungsset), z. B.
+#   gan: {train: {lr_g: 1.0e-4, lr_d: 2.0e-4}}
+#   lora: {model: {rank: 16}}
+overrides:
+  gan: {}
+  lora: {}
+
+generate:
+  per_class: 500              # Richtwert im Design
+  seed: 0                     # Startrauschen beim Erzeugen, für alle Läufe gleich
+
+# Verlauf über das Training (Stabilität: KID und Duplikatrate über Checkpoints). Kostet Zeit, vor allem beim LoRA
+# (etwa 12 min je Snapshot bei 200 Sprites je Klasse), deshalb nur für die hier genannten Seeds.
+checkpoints:
+  per_class: 200
+  seeds: [0]
+  steps:
+    gan: [10000, 30000, 60000]
+    lora: [1000, 2000, 3000]
+
+evaluate:
+  bootstrap: 1000             # Ziehungen für das KID-Intervall
+
+results: outputs/results/results.csv

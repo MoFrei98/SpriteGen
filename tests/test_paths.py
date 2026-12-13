@@ -36,3 +36,11 @@ def test_configure_environment_sets_caches_but_keeps_user_values(monkeypatch, tm
 def test_runs_dir_is_below_the_ml_root(monkeypatch, tmp_path):
     monkeypatch.setenv(paths.ENV_VAR, str(tmp_path))
     assert paths.runs_dir() == tmp_path / "runs"
+
+
+def test_project_path_finds_config_paths_from_any_folder(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)  # Server aus einem fremden Ordner gestartet
+    assert paths.project_path("configs/game.yaml") == paths.PROJECT_ROOT / "configs" / "game.yaml"
+    (tmp_path / "data").mkdir()
+    assert paths.project_path("data") == paths.Path("data")  # gibt es im aktuellen Ordner: bleibt relativ dazu
+    assert paths.project_path(tmp_path / "x") == tmp_path / "x"

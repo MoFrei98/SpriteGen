@@ -50,3 +50,13 @@ def configure_environment() -> Path:
 
 def runs_dir() -> Path:
     return ml_root() / "runs"
+
+
+def project_path(path: str | Path) -> Path:
+    """Pfad aus einer Config (etwa data.root eines Laufs): relativ zum aktuellen Ordner, wenn es ihn dort gibt, sonst
+    relativ zum Projektordner. So finden Kartenserver und Auswertung die Daten auch, wenn sie aus einem anderen Ordner
+    gestartet werden (Fehler vom 13.12.2026: `card-server` aus einem fremden Ordner fand data/sdxl3_hex nicht)."""
+    path = Path(path)
+    if path.is_absolute() or path.exists():
+        return path
+    return PROJECT_ROOT / path

@@ -20,8 +20,8 @@ def test_make_report_writes_all_figures_for_the_demo(tmp_path):
 
     names = {p.name for p in written}
     assert names == {"kid_lernkurven.png", "kid_seed_streuung.png", "kid_je_klasse.png",
-                     "trainingsverlauf.png", "aufwand.png", "paletten_treue.png"}
-    assert all(p.stat().st_size > 5_000 for p in written)
+                     "trainingsverlauf.png", "aufwand.png", "paletten_treue.png", "seed_tabelle.csv"}
+    assert all(p.stat().st_size > 5_000 for p in written if p.suffix == ".png")
 
 
 def test_make_report_skips_figures_without_matching_data(tmp_path):
@@ -30,7 +30,7 @@ def test_make_report_skips_figures_without_matching_data(tmp_path):
 
     written = plots.make_report(only_kid, tmp_path)
 
-    assert {p.name for p in written} == {"kid_lernkurven.png", "kid_seed_streuung.png"}
+    assert {p.name for p in written} == {"kid_lernkurven.png", "kid_seed_streuung.png", "seed_tabelle.csv"}
 
 
 def run_log(rows=60):

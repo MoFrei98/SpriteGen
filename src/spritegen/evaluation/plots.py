@@ -7,13 +7,18 @@ Eingabe ist eine Tabelle im Langformat (CSV), eine Zeile pro Messwert:
     data_level  Datenstufe in Prozent (25, 50, 100)
     seed        Seed des Laufs
     class       Klasse oder "pooled" (über alle Klassen), Standard "pooled"
-    metric      kid, fd_dino, palette_dist_raw, palette_dist_post, dup_rate, copy_rate, seam_score,
-                gpu_hours, vram_peak_gb, trainable_params, latency_ms
+    metric      kid, kid_over_floor, diversity, fd_dino, palette_dist_raw, palette_dist_post, grid_fidelity, dup_rate,
+                copy_rate, seam_score, unusable, gpu_hours, vram_peak_gb, trainable_params, latency_ms, ...
     value       Messwert
     step        Trainingsschritt bei Verlaufswerten, leer beim Endwert des Laufs
+    data        Datensatz (optional). Stehen mehrere in der Tabelle, wird nur einer gezeichnet (--data, sonst der neueste)
+
+Neben den Diagrammen entsteht seed_tabelle.csv: Mittel, Standardabweichung, Spannweite und Zahl der Seeds je
+Modell, Datenstufe, Klasse und Metrik (Endstände), dazu wie viele Läufe nach Forschungsdesign unbrauchbar sind.
 
 Aufruf:
     plot-results --results outputs/results/results.csv     Diagramme aus echten Messungen
+    plot-results --results outputs/results/results.csv --data sdxl3_hex
     plot-results --demo                                    Diagramme aus Demodaten (mit Wasserzeichen)
     plot-results --inventory                               Klassenzahlen der Inventur
     plot-results --tiles data/processed                    Kachelbogen je Klasse
@@ -36,6 +41,10 @@ NEUTRAL_BAR = "#2a78d6"
 
 LABELS = {
     "kid": "KID (niedriger ist besser)",
+    "kid_over_floor": "KID über Rauschboden (niedriger ist besser)",
+    "diversity": "Diversität relativ zu echten Sprites (1 = gleich)",
+    "grid_fidelity": "Pixelraster-Treue der Rohausgabe (1 = sauber)",
+    "unusable": "Unbrauchbar (Duplikatrate über 20 %)",
     "fd_dino": "FD mit DINOv2 (niedriger ist besser)",
     "palette_dist_raw": "Farbabstand zur Palette, Rohausgabe (CIELAB)",
     "palette_dist_post": "Farbabstand zur Palette, nach Snap (CIELAB)",
@@ -100,6 +109,31 @@ def _legend(ax):
 def _final(df: pd.DataFrame, metric: str, cls: str = "pooled", level=None) -> pd.DataFrame:
     d = df[(df["metric"] == metric) & (df["class"] == cls) & df["step"].isna()]
     return d if level is None else d[d["data_level"] == level]
+
+
+def pick_dataset(df: pd.DataFrame, data: str | None = None) -> tuple[pd.DataFrame, str | None]:
+    """Nur die Zeilen eines Datensatzes: KID-Werte verschiedener Datensätze sind nicht direkt vergleichbar. Ohne `data`
+    der Datensatz der zuletzt angehängten Zeile. Zeilen ohne Angabe (Tabellen ohne Spalte `data`) bleiben dabei."""
+    if "data" not in df or df["data"].isna().all():
+        return df, None
+    known = df["data"].dropna()
+    data = data or known.iloc[-1]
+    if data not in set(known):
+        raise ValueError(f"Datensatz {data} nicht in der Tabelle, vorhanden: {', '.join(sorted(set(known)))}")
+    return df[df["data"] == data], data
+
+
+def seed_table(df: pd.DataFrame) -> pd.DataFrame:
+    """Endstände je Modell, Datenstufe, Klasse und Metrik über die Seeds: Mittel, Standardabweichung (n−1), Spannweite,
+    Zahl der Seeds und wie viele davon unbrauchbar sind (Forschungsdesign: Mittel und Streuung über Seeds berichten)."""
+    final = df[df["step"].isna()]
+    keys = [k for k in ("data", "model", "data_level", "class", "metric") if k in final]
+    table = final.groupby(keys, dropna=False)["value"].agg(n="count", mean="mean", sd="std", min="min", max="max").reset_index()
+    flags = final[final["metric"] == "unusable"]
+    if not flags.empty:
+        bad = flags.groupby([k for k in keys if k != "metric"], dropna=False)["value"].sum().rename("unusable_runs").reset_index()
+        table = table.merge(bad, on=[k for k in keys if k != "metric"], how="left")
+    return table
 
 
 def load_results(path) -> pd.DataFrame:
@@ -410,6 +444,9 @@ def make_report(df: pd.DataFrame, out_dir, demo: bool = False) -> list[Path]:
     if not _final(df, "kid").empty:
         save(plot_learning_curves(df, "kid", demo=demo), "kid_lernkurven.png")
         save(plot_seed_spread(df, "kid", demo=demo), "kid_seed_streuung.png")
+    for metric, name in (("kid_over_floor", "kid_ueber_rauschboden_lernkurven.png"), ("diversity", "diversitaet_lernkurven.png")):
+        if not _final(df, metric).empty:
+            save(plot_learning_curves(df, metric, demo=demo), name)
     if not df[(df["metric"] == "kid") & (df["class"] != "pooled") & df["step"].isna()].empty:
         save(plot_per_class(df, "kid", demo=demo), "kid_je_klasse.png")
     if not df[df["step"].notna()].empty:
@@ -418,6 +455,10 @@ def make_report(df: pd.DataFrame, out_dir, demo: bool = False) -> list[Path]:
         save(plot_cost(df, demo=demo), "aufwand.png")
     if not _final(df, "palette_dist_raw").empty:
         save(plot_palette(df, demo=demo), "paletten_treue.png")
+    if not df[df["step"].isna()].empty:
+        path = out_dir / "seed_tabelle.csv"
+        seed_table(df).to_csv(path, index=False)
+        written.append(path)
     return written
 
 
@@ -427,6 +468,7 @@ def main(argv=None) -> int:
     ap.add_argument("--demo", action="store_true", help="Demodaten statt echter Messwerte (mit Wasserzeichen)")
     ap.add_argument("--inventory", action="store_true", help="Klassenzahlen der Inventur (liest configs/inventory.yaml)")
     ap.add_argument("--tiles", type=Path, help="Ordner mit Klassenunterordnern, z. B. data/processed")
+    ap.add_argument("--data", help="Datensatz, der gezeichnet wird (Spalte data), Standard der neueste")
     ap.add_argument("--out", type=Path, default=Path("outputs/figures"))
     args = ap.parse_args(argv)
     sys.stdout.reconfigure(errors="replace")
@@ -436,6 +478,14 @@ def main(argv=None) -> int:
     written: list[Path] = []
     if args.results or args.demo:
         df = demo_results() if args.demo else load_results(args.results)
+        try:
+            df, data = pick_dataset(df, args.data)
+        except ValueError as error:
+            print(f"FEHLER {error}", file=sys.stderr)
+            return 2
+        if data:
+            others = sorted(set(load_results(args.results)["data"].dropna()) - {data}) if args.results else []
+            print(f"Datensatz {data}" + (f" (weitere in der Tabelle: {', '.join(others)}, Auswahl mit --data)" if others else ""))
         written += make_report(df, args.out, demo=args.demo)
     if args.inventory:
         from spritegen.data.inventory import collect, summarize

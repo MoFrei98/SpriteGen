@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 09.12.2026 (217 Tests grün)
+Stand: 13.12.2026 (249 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -34,13 +34,13 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 
 | Bereich | Stand |
 |---|---|
-| Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`), darauf `*-sdxl-001`. Seit 09.12. der neue Datensatz in `data/sdxl2_hex`: alle vier Klassen neu erzeugt mit Farbanker und neuen Wald- und Feld-Prompts, farblich angeglichen, 940 von 4000 Rohbildern aussortiert, je Klasse 600 Train + 200 Val, eine Palette für alle Klassen (64 Farben). Darauf trainieren `gan-sdxl-002` und `lora-sdxl-002` |
+| Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`), darauf `*-sdxl-001`. Seit 09.12. der neue Datensatz in `data/sdxl2_hex`: alle vier Klassen neu erzeugt mit Farbanker und neuen Wald- und Feld-Prompts, farblich angeglichen, 940 von 4000 Rohbildern aussortiert, je Klasse 600 Train + 200 Val, eine Palette für alle Klassen (64 Farben). Darauf trainierten `gan-sdxl-002` und `lora-sdxl-002`. Seit 12.12. `data/sdxl3_hex`: dieselben Bilder, aber Felder nur mit senkrechten Reihen und gedämpftem Gelb, darauf `gan-sdxl-003` und `lora-sdxl-003` |
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
-| Auswertung | KID, Paletten-Treue, Duplikat- und Kopienrate, Naht-Score, Aufwand, Rauschboden |
-| Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, noch nicht ausgewertet), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
+| Auswertung | KID mit Bootstrap-Intervall und Abstand zum Rauschboden, Diversität, Paletten-Treue, Pixelraster-Treue (LoRA), Duplikat- und Kopienrate, Naht-Score, Unbrauchbar-Kennzeichen, Aufwand, Laufprotokoll. Seit 13.12. arbeitet `experiment` den Versuchsplan (18 Läufe) fortsetzbar ab |
+| Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, nicht ausgewertet), seit 09.12. auf dem neuen Datensatz `data/sdxl2_hex` (`gan-sdxl-002`, `lora-sdxl-002`, ausgewertet), seit 12.12. auf `data/sdxl3_hex` (`gan-sdxl-003`, `lora-sdxl-003`), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | Training und Auswertung der `*-sdxl-002`-Läufe, Versuchsplan mit zwei Datenquellen, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, Tuning, Nutzerstudie |
+| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Tuning (6 Konfigurationen je Modell), dann Versuchsplan starten (`experiment run`), zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, Nutzerstudie, FD mit DINOv2 (Download) |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -66,7 +66,9 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 18./19.11. | `gan-sdxl-001` (100 000 Schritte, 1,02 GPU-h) und `lora-sdxl-001` (4000 Schritte, 0,48 GPU-h) auf den SDXL-Waben trainiert. Der erste LoRA-Start am 18.11. brach nach 35 s ohne Meldung ab (Zugriffsverletzung in `torch_cpu.dll`, vor dem ersten Schritt), nachgestellt lief derselbe Start durch, der Neustart am 19.11. auch. **Kartenart Haus** im Spiel (DorfGen) und in `configs/game.yaml`, `cards_dir` zeigt jetzt auf den Desktop |
 | 07.12. | **Nachbarbezug im Live-Server** (nur LoRA): `POST /generate` nimmt die Bilder der belegten Nachbarzellen mit, `neighbors.py` legt sie wie im Spiel um die neue Wabe, `sample_latents` hält den Bereich außerhalb der Wabe bei jedem Schritt fest (Inpainting ohne eigenes Modell). Erster Versuch mit `lora-sdxl-001`: Füllen die Nachbarn das ganze Quadrat, malt das LoRA große rote Flächen in Wiesen (21 % rote Pixel statt 4 %). Ursache: es kennt Waben nur mit Magenta ringsum. Lösung: nur ein 4-px-Streifen der Nachbarn, weiter außen Magenta (0 % Rot, Wald und Feld nahtlos). Verworfen: kleinere Guidance, Negativprompt, RePaint-Nachrauschen. 1,2 s je Karte wie ohne Nachbarn, Aufwärmen beim Start. Dazu `GET /info`, die einfarbigen Testkarten mischen die Farbe der Nachbarn ein, README beginnt mit einem Schnellstart für beide Server |
 | 08.12. | Neuer Datensatz vorbereitet (in `train_data_gen`): Prompts mit Farbanker, Wald als Kronendach, Feld nur mit Reihen, Farbangleichung `grade_colors.py`. Die alten Rohbilder liegen im Archiv, der volle Lauf (4 × 1000 Bilder, etwa 8:20 h) steht aus. **Eigene Datenordner:** `import-images` schreibt jetzt nach `data/sdxl2`, GAN und LoRA trainieren auf `data/sdxl2_hex/train`. Im Spiel (DorfGen) der Schalter „An Nachbarn anpassen“. **Lizenzen der Composer-Daten** geprüft: Alle Pack-Seiten nennen CC-BY-SA 3.0, auf OpenGameArt genügt eine der genannten Lizenzen, der LPC verlangte die Doppellizenz CC BY-SA 3.0 und GPLv3. Die Notiz vom 15.10. „einzelne Beiträge nur GPL 3.0+ oder LGPL 3“ war eine Fehldeutung. Credits für den Anhang in `docs/anhang_lizenzen_lpc.md`. Im Forschungsdesign vermerkt: zwei Datenquellen und die mögliche Verzerrung zugunsten des LoRA |
-| 09.12. | **Neuer Datensatz fertig** (in `train_data_gen`): voller Lauf 4 × 1000 Rohbilder, Farbangleichung, 940 Bilder nach Messwerten aussortiert (Streifen, braune Kästchen, Rohre, lange Stämme, Felder ohne Getreide, abgeschnittene Häuser; Liste mit Grund je Bild in `configs/import_exclude.txt`, Regeln im Projektverlauf von train_data_gen). Es bleiben Wiese 709, Wald 694, Feld 727, Haus 930 Rohbilder. `import-images` nach `data/sdxl2`, `hexify` nach `data/sdxl2_hex`: je Klasse 600 + 200, bei Wiese, Wald und Feld teils zwei Viertel eines Bildes. Geprüft: kein aussortiertes Bild im Datensatz. **Training gestartet** um 13:37, nacheinander `gan-sdxl-002` (100 000 Schritte) und `lora-sdxl-002` (4000 Schritte) |
+| 09.12. | **Neuer Datensatz fertig** (in `train_data_gen`): voller Lauf 4 × 1000 Rohbilder, Farbangleichung, 940 Bilder nach Messwerten aussortiert (Streifen, braune Kästchen, Rohre, lange Stämme, Felder ohne Getreide, abgeschnittene Häuser; Liste mit Grund je Bild in `configs/import_exclude.txt`, Regeln im Projektverlauf von train_data_gen). Es bleiben Wiese 709, Wald 694, Feld 727, Haus 930 Rohbilder. `import-images` nach `data/sdxl2`, `hexify` nach `data/sdxl2_hex`: je Klasse 600 + 200, bei Wiese, Wald und Feld teils zwei Viertel eines Bildes. Geprüft: kein aussortiertes Bild im Datensatz. **Trainiert**, nacheinander: `gan-sdxl-002` 13:37 bis 14:38 (100 000 Schritte, 1,00 GPU-h, VRAM-Peak 3,47 GiB), `lora-sdxl-002` 14:41 bis 15:14 (4000 Schritte, 0,48 GPU-h, 11,09 GiB). Erster Blick auf die Stichproben: Klassen gut zu erkennen, das Gras hat in allen Klassen dieselbe Farbe. Beim GAN sehen sich mehrere Häuser fast gleich, beim LoRA füllen 6 von 32 Rohbildern das ganze Quadrat statt der Wabe (vor Zuschnitt und Palette). **Ausgewertet** 15:52 bis 16:25 (Ergebnisse unten unter „Neuer SDXL-Datensatz“): GAN gepoolt KID 7,3, LoRA 26,6, Rauschboden etwa 0 |
+| 11./12.12. | **Erster Test der `-002`-Läufe im Spiel** (vorher liefen dort versehentlich die `-001`-Läufe, der Schnellstart der README nannte sie noch; korrigiert): Untergrund, Stil und Wald passen, Morris ist zufrieden. Nur die Felder fallen heraus. Gemessen auf den Feld-Trainingssprites: Sättigung (CIELAB-Chroma) 47,6 gegen 30,7 bis 35,9 der anderen Klassen, Reihen in jeder Karte anders (55 % senkrecht, 21 % waagerecht, Büschel im Gitter, 20 % ohne klares Muster), dazu Felder nebeneinander ohne Fortsetzung. **Import erweitert** (`adjust` in `configs/import.yaml`): nur senkrechte Reihen, sehr saubere waagerechte um 90° gedreht, Sättigung über 30 auf 40 % des Überschusses gestaucht. Neuer Datensatz `data/sdxl3_hex`: Feld-Chroma 36,9, 559 von 600 Feld-Sprites mit senkrechten Reihen, 800 Feld-Sprites aus 449 Quellbildern (vorher etwa 700), 113 davon gedreht. Wiese, Wald und Haus unverändert. **Trainiert und ausgewertet** am 12.12.: `gan-sdxl-003` 14:22 bis 15:30 (1,10 GPU-h), `lora-sdxl-003` bis 16:07 (0,50 GPU-h), Auswertung bis 16:38. Erzeugte Felder jetzt einheitlich (Ergebnisse unter „Felder vereinheitlicht“). Kartenserver und Auswertung finden die Daten jetzt auch, wenn sie aus einem anderen Ordner gestartet werden (`project_path`) |
+| 13.12. | **Messinfrastruktur fürs Forschungsdesign nachgerüstet** (Einzelheiten unter „Auswertung und Metriken“): KID-Bootstrap-Intervall, Abstand zum Rauschboden je Datensatz (Spalte `data` in `results.csv`, alte Zeilen nachgetragen), Diversität im Merkmalsraum, Pixelraster-Treue beim Erzeugen (LoRA), Unbrauchbar-Kennzeichen, mehrere Snapshots in einem Durchgang (`generate --step …`, `evaluate --all`), Laufprotokoll je Sitzung (Code-Stand, Versionen, GPU, Datenprüfsumme, laufende Spiele), Seed-Tabelle in `plot-results` (nur ein Datensatz je Zeichnung). **Versuchsplan-Runner** `experiment` mit `configs/experiment.yaml`. Rauschboden `sdxl3_hex` und beide `-003`-Läufe neu ausgewertet: GAN gepoolt 7,0 (Intervall 6,5 bis 8,1), LoRA 17,7 (17,2 bis 18,7), Diversität 0,88 und 0,92. Beim Bootstrap fiel auf: Mit fester Zahl Bilder je Klasse muss jeder Klassenblock nach Klassenanteil gewichtet werden, sonst rutscht das gepoolte Intervall weit unter die Schätzung (per Simulation geprüft und behoben) |
 
 ---
 
@@ -99,6 +101,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 07.12. | **Nachbarbezug als Option im Spiel**, nur fürs LoRA, im Spiel per Schalter zu- und abschaltbar. Im Spiel steht der Schalter zu Beginn aus (DorfGen, 08.12.) | einzelne Karten passten im Spiel nicht zu ihren Nachbarn; das GAN hat keinen Weg, Nachbarpixel vorzugeben. Die Auswertung (KID usw.) erzeugt weiter ohne Nachbarn, der Vergleich der Modelle bleibt also unberührt | teilweise „Übergänge nur Ausblick“ vom 30.10. (gilt weiter für die Auswertung) |
 | 08.12. | **Neuer Datensatz in eigene Ordner** (`data/sdxl2`, `data/sdxl2_hex`), die alten bleiben unverändert | Läufe holen Palette (Kartenserver) und Referenz (Auswertung) aus ihrem Trainingsordner. Ein Import über die alten Ordner hätte `gan-sdxl-001` und `lora-sdxl-001` still verändert | `data/sdxl`, `data/sdxl_hex` als einziger SDXL-Datensatz |
 | 08.12. | **Composer-Sprites bleiben als Vergleich** (Entscheidung von Morris, festgehalten in train_data_gen): echte LPC-Pixel-Art gegen SDXL-erzeugte Trainingsdaten, je mit cDCGAN und LoRA | die vier Läufe auf Composer-Daten (`gan-001`, `lora-001`, `gan-hex-001`, `lora-hex-001`) gibt es schon; der Vergleich zeigt, was die Datenquelle ausmacht | 12.11. „Neue Datenquelle“ nur insofern, als der Composer nicht mehr wegfällt |
+| 11.12. | **Felder vereinheitlichen: nur senkrechte Reihen, Gelb gedämpft** (Entscheidung von Morris, Weg A + B) | Im Spiel fielen die Felder als einzige Klasse heraus: zu gesättigt und mit Reihen in jede Richtung, Büscheln und Gittern. Wald und Wiese sind Texturen ohne Richtung und fügen sich deshalb nahtlos. Gelöst beim Import, ohne neue Bilder. Verworfen: Feldrain über neue SDXL-Bilder (zu teuer), Nachbearbeitung im Kartenserver (Spiel und Messwerte würden auseinanderlaufen) | `data/sdxl2_hex` als Trainingsdaten |
 
 Noch nicht entschieden: Dorf dauerhaft raus, Unbrauchbar-Kriterium endgültig, Format der Nutzerstudie, Share-Alike
 mit dem Betreuer.
@@ -164,14 +167,23 @@ innerhalb der Wabe:
 | Metrik | Umsetzung |
 |---|---|
 | **KID** (primär) | erwartungstreuer MMD²-Schätzer, Polynomkernel, Inception-V3-Features (torch-fidelity-Gewichte), Sprites identisch 4× pixelgenau vergrößert, Mittel über 100 Teilstichproben à 250. Referenz ist das volle Trainingsset, die Wiese mit ihren formerhaltenden Varianten |
-| **Rauschboden** | KID echter Validierungssprites gegen die Referenz, die Untergrenze für ein perfektes Modell |
+| **KID-Intervall** | 95-%-Perzentil-Bootstrap (1000 Ziehungen beider Mengen mit Zurücklegen, Paare aus zweimal demselben Bild zählen nicht). Gepoolt je Klasse geschichtet gezogen und jeder Klassenblock mit dem Produkt der Klassenanteile gewichtet. Beschreibt die Unsicherheit durch die endliche Bildzahl eines Laufs, nicht die Streuung zwischen Läufen. In der Simulation (gleiche Verteilung) deckt es 0 in 60 von 60 Fällen ab, ist also eher vorsichtig breit |
+| **Rauschboden** | KID echter Validierungssprites gegen die Referenz, die Untergrenze für ein perfektes Modell. Je Datensatz eine Datei, `kid_over_floor` ist der Abstand eines Laufs dazu (vergleichbar über Datensätze hinweg) |
+| **Diversität** | mittlerer euklidischer Abstand zweier Sprites einer Klasse im Inception-Merkmalsraum, geteilt durch denselben Wert echter Sprites (1 = so vielfältig wie echt). Unter 0,5 mahnt die Auswertung eine Sichtprüfung auf Kollaps an |
 | **Paletten-Treue** | mittlerer CIELAB-Abstand (CIE76) jedes Pixels zur Klassenpalette, roh (LoRA bei 512 px) und nach dem Raster-Snap |
+| **Pixelraster-Treue** | nur LoRA, auf der 512-px-Rohausgabe innerhalb der Wabe: 1 − Streuung innerhalb der 8×8-Blöcke / Gesamtstreuung, über die Farbkanäle summiert. Echte vergrößerte Pixel-Art hat 1, ein um 4 px verschobenes Raster etwa 0,25, Rauschen nahe 0. Wird beim Erzeugen gemessen, ältere Läufe haben den Wert nicht |
 | **Duplikatrate** | Anteil exakter Duplikate unter den erzeugten Sprites (Kollaps-Indikator) |
+| **Unbrauchbar** | 1 bei mehr als 20 % Duplikaten (Kriterium aus dem Forschungsdesign), gepoolt 1, wenn eine Klasse es ist. Sichtbarer Kollaps ohne exakte Duplikate bleibt Sichtprüfung |
 | **Kopienrate** | Anteil erzeugter Sprites, die einem Trainingssprite exakt entsprechen, auch gespiegelt |
 | **Naht-Score** | Farbabstand an den gemeinsamen Kanten zufälliger Nachbarn im Wabengitter, relativ zu echten Sprites (1 = wie echt) |
-| **Aufwand** | GPU-Stunden, VRAM-Peak, trainierte Parameter, Latenz je Sprite (ohne Aufwärmen) |
+| **Aufwand** | GPU-Stunden, VRAM-Peak, trainierte Parameter, Latenz je Sprite (ohne Aufwärmen), Median der Zeit je Trainingsschritt, Anteil der Trainingszeit mit laufendem Spiel |
 
-Gepoolte Werte gewichten jede Klasse gleich, wie die zufällige Ziehung im Spiel.
+Gepoolte Werte gewichten jede Klasse gleich, wie die zufällige Ziehung im Spiel. Über die Seeds berichtet
+`plot-results` Mittel, Standardabweichung und Spannweite (`seed_tabelle.csv`), Signifikanztests gibt es keine.
+
+**Laufprotokoll** (`protokoll.json` je Lauf, seit 13.12.): je Sitzung Git-Commit und nicht eingecheckte Änderungen,
+Paketversionen, GPU und Treiber, SHA-256 der Trainingsbilder der Datenstufe, Kommandozeile und laufende Spiele (jede
+Minute geprüft, Programme unter `steamapps\common`, Epic, GOG, Xbox). Bisherige Läufe haben noch kein Protokoll.
 
 ---
 
@@ -179,6 +191,80 @@ Gepoolte Werte gewichten jede Klasse gleich, wie die zufällige Ziehung im Spiel
 
 Je ein Lauf pro Modell mit ungetunten Standardwerten und willkürlichen Schrittzahlen, 500 Sprites je Klasse. **Das ist
 noch keine Aussage zu H1.**
+
+### Felder vereinheitlicht (12.12.2026)
+
+`gan-sdxl-003` und `lora-sdxl-003` auf `data/sdxl3_hex` (wie `sdxl2`, aber Felder nur mit senkrechten Reihen und
+gedämpftem Gelb). Vergleichsbogen: `outputs/compare/vergleich_sdxl3.png`.
+
+Ziel der Änderung, gemessen an den erzeugten Feldern (500 je Modell, `row_pattern` aus dem Import):
+
+| | `gan-sdxl-002` | `gan-sdxl-003` | `lora-sdxl-002` | `lora-sdxl-003` |
+|---|---|---|---|---|
+| Sättigung Feld (Chroma) | 46,9 | **36,8** | 46,7 | **34,9** |
+| Sättigung Wiese zum Vergleich | 36,0 | 35,9 | 31,6 | 29,7 |
+| senkrechte Reihen | 40 % | 70 % | 51 % | **99 %** |
+| Büschel im Gitter | 16 % | 5 % | 25 % | 0 % |
+| ohne klares Muster | 39 % | 25 % | 23 % | 1 % |
+
+Beim GAN sind die übrigen 25 % meist weiche, schwach ausgeprägte senkrechte Reihen.
+
+| KID ×1000 | Wiese | Wald | Feld | Haus | gepoolt |
+|---|---|---|---|---|---|
+| `gan-sdxl-003` | 4,3 | 17,8 | 10,7 | 42,2 | **7,0** |
+| `lora-sdxl-003` | 81,9 | 31,8 | 47,1 | 54,8 | 17,7 |
+| Rauschboden `sdxl3` | 0,2 | 0,3 | 1,0 | 0,1 | 0,0 |
+
+Palettenabstand roh: GAN 2,4, LoRA 5,6 (vorher 6,9). Naht-Score: GAN 0,84, LoRA 1,44. Duplikate und Kopien 0 %.
+GPU-Stunden 1,10 und 0,50, VRAM-Peak 3,5 und 11,1 GB, Erzeugung 0,2 ms und 860 ms je Sprite.
+
+- Die Feld-KID steigt bei beiden Modellen (GAN 4,7 → 10,7, LoRA 31,0 → 47,1). Die Referenz ist aber eine andere
+  (einheitlichere Felder), die Werte sind nicht direkt vergleichbar.
+- **Streuung zwischen Läufen:** Wiese, Wald und Haus haben dieselben Bilder wie in `sdxl2`, nur die gemeinsame Palette hat
+  sich leicht verschoben. Trotzdem ändert sich ihre KID deutlich (GAN Haus 66,2 → 42,2, LoRA Wald 47,1 → 31,8). Ein Lauf
+  je Modell reicht für Aussagen also nicht, der Versuchsplan braucht mehrere Seeds.
+- Das GAN bleibt je Klasse vorn (Faktor 1,3 bis 19).
+
+### Neuer SDXL-Datensatz (09.12.2026)
+
+`gan-sdxl-002` und `lora-sdxl-002` auf `data/sdxl2_hex` (vier Klassen, je 600 Train + 200 Val, eine Palette mit 64
+Farben). Je 500 Sprites pro Klasse, ausgewertet gegen `data/sdxl2_hex/train`. Vergleichsbogen mit allen vier Klassen:
+`outputs/compare/vergleich_sdxl2.png`.
+
+| | cDCGAN `gan-sdxl-002` | LoRA `lora-sdxl-002` |
+|---|---|---|
+| KID ×1000 gepoolt (vier Klassen) | **7,3** | 26,6 |
+| KID Wiese / Wald / Feld / Haus | 5,0 / 14,5 / 4,7 / 66,2 | 93,5 / 47,1 / 31,0 / 79,0 |
+| Farbabstand zur Palette, roh | 2,6 | 6,9 |
+| Farbabstand nach Raster-Snap | 2,6 | 6,4 |
+| Naht-Score gepoolt (1 = so glatt wie echt) | 0,84 | 1,39 |
+| Duplikat- und Kopienrate | 0 % | 0 % |
+| GPU-Stunden | 1,00 | 0,48 |
+| VRAM-Peak | 3,5 GB | 11,1 GB |
+| Erzeugung je Sprite | 0,2 ms | 913 ms |
+
+Rauschboden des neuen Datensatzes (×1000, `outputs/results/kid_rauschboden_sdxl2_hex.csv`): gepoolt 0,0, Wiese 0,3,
+Wald 0,2, Feld 0,8, Haus 0,3. Wie bei den Composer-Waben liegt er bei etwa 0, die KID-Werte sind also fast vollständig
+Abstand zu echten Sprites.
+
+Gegen die Composer-Waben (`*-hex-001`, nur Wiese, Wald, Feld; andere Daten, daher nur über den Abstand zum jeweiligen
+Rauschboden vergleichbar):
+
+- Beide Modelle liegen je Klasse näher an ihren echten Daten. GAN: Wiese 8,9 → 5,0, Wald 34,1 → 14,5, Feld 8,5 → 4,7.
+  LoRA: Wiese 138 → 93, Wald 81 → 47, Feld 83 → 31.
+- Der Farbabstand des LoRA halbiert sich (12,4 → 6,9). Die gemeinsame Palette und die angeglichenen Farben helfen.
+- Der Abstand zwischen den Modellen bleibt groß. Das GAN liegt je Klasse 1,2- bis 19-mal näher an den echten Daten.
+  Die befürchtete Verzerrung zugunsten des LoRA (Daten aus einem Diffusionsmodell) dreht das Ergebnis also nicht um.
+  Das ist ein einzelner Lauf je Modell mit Standardwerten, noch keine Aussage zu H1.
+
+Beobachtungen im Vergleichsbogen:
+
+- **GAN:** Wiese, Wald und Feld sind kaum von echten Sprites zu unterscheiden. Die Häuser sind verwaschen, Dächer und
+  Fenster lösen sich in Flecken auf, viele sehen sich ähnlich (aber keine Duplikate nach der Metrik). Haus ist mit KID
+  66 die schwächste Klasse. Naht-Score unter 1 heißt hier eher „weich“ als „besser“.
+- **LoRA:** Häuser mit klarer Struktur (Dach, Giebel, Tür, Fenster), aber zu hart im Kontrast und mit weißen
+  Sprenkeln. Wiese und Wald haben viele fast schwarze Pixel, die es in den echten Sprites nicht gibt, die Bäume sind
+  dunkler. Feld zeigt fast nur Getreide in runden Büscheln. Das erklärt den hohen Naht-Score und die hohe KID der Wiese.
 
 ### Waben (maßgeblich)
 
@@ -263,8 +349,11 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 
 - Erledigt am 09.12.: voller Lauf, Farbangleichung, Kuratieren (940 Bilder, auch Wald-Viertel ohne Baum über
   `dunkel_min`), Import nach `data/sdxl2_hex`. Haus hat 930 Rohbilder, genug für 800 Sprites.
-- Offen: `gan-sdxl-002` und `lora-sdxl-002` auswerten und mit `*-sdxl-001` vergleichen. Danach prüfen, ob der
-  4-px-Streifen fürs Nachbar-Inpainting beim neuen LoRA weiter passt.
+- Erledigt am 09.12.: `gan-sdxl-002` und `lora-sdxl-002` trainiert und ausgewertet (siehe „Neuer SDXL-Datensatz“).
+  `*-sdxl-001` liefen auf dem alten Datensatz und sind nie ausgewertet worden. Ein Vergleich ist nicht nötig.
+- Offen: Die dunklen Sprenkel und den harten Kontrast des LoRA prüfen, zuerst mit kleinerer Guidance
+  (`generate --cfg`). Beim GAN die verwaschenen Häuser.
+- Offen: prüfen, ob der 4-px-Streifen fürs Nachbar-Inpainting beim neuen LoRA weiter passt.
 - Offen: Die Skripte fürs Kuratieren liegen nur unter `F:/ML/train_data_gen/preview/20261209_kuratieren_auto/skripte/`.
 - Das Notebook nutzt für die Daten noch den Composer statt `import-images`.
 - **Methodik mit dem Betreuer klären:** Die Referenz stammt jetzt selbst von einem Diffusionsmodell. Ein Diffusions-LoRA
@@ -290,21 +379,23 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 
 - Magenta-Ausbluten auf Waben untersuchen: andere Hintergrundfarbe, mehr Schritte, Lernrate.
 - Feste Erzeugungswerte (CFG, Schritte, Negativprompt) auf dem Validierungsset bestimmen.
-- Pixelraster-Treue als Metrik ergänzen.
+- Erledigt (13.12.): Pixelraster-Treue als Metrik (`grid_fidelity`, beim Erzeugen gemessen).
 
 **Experimente**
 
-- Tuning mit 6 Konfigurationen je Modell, Auswahl per KID auf dem Validierungsset.
-- 18 Läufe (2 Modelle × Datenstufen 25/50/100 % × Seeds 0/1/2), etwa 18 bis 24 GPU-Stunden. Das Notebook enthält
-  schon eine Versuchsplan-Schleife, ein eigenständiger Experiment-Runner fehlt noch.
+- Tuning mit 6 Konfigurationen je Modell, Auswahl per KID auf dem Validierungsset. Ergebnis unter `overrides` in
+  `configs/experiment.yaml` eintragen. Offen: welche 6 Konfigurationen (Raster mit dem Betreuer abstimmen).
+- 18 Läufe (2 Modelle × Datenstufen 25/50/100 % × Seeds 0/1/2), etwa 21 Stunden mit Verlaufspunkten für Seed 0.
+  Erledigt (13.12.): Runner `experiment` (Plan, Fortsetzen, Pause, Divergenz, Rauschboden, Ablaufprotokoll). Offen:
+  Budget der Verlaufspunkte (jetzt 3 Snapshots je Modell, nur Seed 0) bestätigen.
 - Mit den Composer-Sprites als zweiter Datenquelle (08.12.) entscheiden: voller Versuchsplan auf beiden (36 Läufe)
   oder auf den Composer-Daten nur 100 % mit drei Seeds (6 Läufe).
 - Datenstufen und Laufzahl nach dem Pilot anpassen (eventuell zwei statt drei Stufen).
-- Optional FD mit DINOv2 (346 MB Download).
+- Optional FD mit DINOv2 (346 MB Download, noch nicht freigegeben).
 
 **Entscheidungen (Morris)**
 
-- Unbrauchbar-Kriterium endgültig festlegen, Dorf dauerhaft raus.
+- Unbrauchbar-Kriterium endgültig festlegen (umgesetzt ist Duplikatrate über 20 %), Dorf dauerhaft raus.
 - Wabensprites ansehen und als stimmig abhaken.
 
 **Für die Arbeit**

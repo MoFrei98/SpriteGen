@@ -3,11 +3,13 @@
 Aufruf:
     generate --run gan-001                       500 Sprites je Klasse aus dem neuesten Snapshot
     generate --run lora-001 --step 3000 --per-class 200 --cfg 5
+    generate --run lora-001 --step 1000 2000 4000 --per-class 200     mehrere Snapshots (Verlauf über das Training)
+    generate --run gan-001 --all-snapshots --per-class 200
 
 Ergebnis in `<Lauf>/generated/step_<Schritt>/`:
     roh/<klasse>/        Ausgabe des Modells auf 64×64 (LoRA: nach Raster-Snap), Farben unverändert
     snap/<klasse>/       dasselbe nach Palette-Snap auf die Referenzpalette der Klasse (so landet es im Spiel)
-    meta.json            Einstellungen, Paletten-Treue der Rohausgabe, Erzeugungszeit je Sprite
+    meta.json            Einstellungen, Paletten-Treue der Rohausgabe, Pixelraster-Treue (LoRA), Erzeugungszeit je Sprite
 
 Das Erzeugen ist reproduzierbar: das Startrauschen hängt nur von Seed und Klasse ab.
 
@@ -31,13 +33,13 @@ from tqdm import tqdm
 
 from spritegen.data.shape import cut_to_shape, scale_mask, sprite_mask
 from spritegen.evaluation.palette import Palette, reference_palettes
-from spritegen.generation.snap import grid_snap
+from spritegen.generation.snap import grid_fidelity, grid_snap
 from spritegen.models.diffusion import sd
 from spritegen.models.gan.cdcgan import load_generator
 from spritegen.training.common import pick_device
 from spritegen.training.lora import load_lora_snapshot
 from spritegen.training.runner import RunDir, RunState
-from spritegen.utils.paths import runs_dir
+from spritegen.utils.paths import project_path, runs_dir
 
 SAMPLE_BATCH = 8
 GAN_BATCH = 250
@@ -104,7 +106,8 @@ def generate_lora(snapshot: Path, per_class: int, seed: int, device: torch.devic
     vae_factor = 2 ** (len(c.vae.config.block_out_channels) - 1)
     size = int(model.get("image_size", 64))
     side = size * cell // vae_factor
-    mask = scale_mask(sprite_mask(shape, size), cell)  # die Wabe im 512-px-Bild
+    cell_mask = sprite_mask(shape, size)
+    mask = scale_mask(cell_mask, cell)  # die Wabe im 512-px-Bild
     classes = snap["classes"]
     cond_all = sd.encode_prompts(c, [snap["captions"][cls] for cls in classes], device)
     uncond = sd.encode_prompts(c, [negative], device)
@@ -115,10 +118,10 @@ def generate_lora(snapshot: Path, per_class: int, seed: int, device: torch.devic
     warm = sd.sample_latents(c.unet, c.scheduler.config, cond_all[:1], uncond, 2, cfg_scale,
                              torch.zeros(1, 4, side, side, device=device), dtype)
     sd.decode_latents(c.vae, c.scaling, warm)
-    sprites, raw_dist, seconds = {}, {}, 0.0
+    sprites, raw_dist, fidelity, seconds = {}, {}, {}, 0.0
     for index, cls in enumerate(classes):
         noise = torch.randn(per_class, 4, side, side, generator=torch.Generator().manual_seed(seed * 1_000_003 + index))
-        snapped, distances = [], []
+        snapped, distances, grid = [], [], []
         for part in tqdm(noise.split(SAMPLE_BATCH), desc=f"{cls}", unit="Batch", leave=False):
             _sync(device)
             start = time.perf_counter()
@@ -129,10 +132,11 @@ def generate_lora(snapshot: Path, per_class: int, seed: int, device: torch.devic
             seconds += time.perf_counter() - start
             for image in images:
                 distances.append(palettes[cls].distance(image, RAW_PIXELS, seed=len(distances), mask=mask))
+                grid.append(grid_fidelity(image, cell, cell_mask))
                 snapped.append(grid_snap(image, cell))
         sprites[cls] = np.stack(snapped)
-        raw_dist[cls] = float(np.mean(distances))
-    return sprites, {"palette_dist_raw": raw_dist, "seconds": seconds, "tiles": per_class * len(classes),
+        raw_dist[cls], fidelity[cls] = float(np.mean(distances)), float(np.mean(grid))
+    return sprites, {"palette_dist_raw": raw_dist, "grid_fidelity": fidelity, "seconds": seconds, "tiles": per_class * len(classes),
                      "sampling": {"steps": steps, "cfg": cfg_scale, "negative": negative}}
 
 
@@ -151,7 +155,7 @@ def generate_run(run: RunDir, step: int | None, per_class: int, seed: int, devic
     cfg = yaml.safe_load(run.config.read_text(encoding="utf-8"))
     data = cfg.get("data") or {}
     shape, background = data.get("shape", "square"), tuple(data.get("background", (255, 0, 255)))
-    reference = Path(reference or data["root"])
+    reference = Path(reference) if reference else project_path(data["root"])
     number, snapshot = pick_snapshot(run, step)
     snap = torch.load(snapshot, map_location="cpu", weights_only=True)
     classes, size = snap["classes"], int(snap["model"].get("image_size", 64))
@@ -169,7 +173,8 @@ def generate_run(run: RunDir, step: int | None, per_class: int, seed: int, devic
     write_sprites(folder / "snap", {cls: palettes[cls].snap(images, mask, background) for cls, images in raw.items()})
     meta = {"run": run.path.name, "task": state.task, "step": number, "seed": seed, "per_class": per_class,
             "classes": classes, "shape": shape, "palette_sizes": {cls: len(p) for cls, p in palettes.items()},
-            "palette_dist_raw": stats["palette_dist_raw"], "tiles": stats["tiles"], "seconds": stats["seconds"],
+            "palette_dist_raw": stats["palette_dist_raw"], "grid_fidelity": stats.get("grid_fidelity"),
+            "tiles": stats["tiles"], "seconds": stats["seconds"],
             "latency_ms": 1000 * stats["seconds"] / stats["tiles"], "sampling": stats.get("sampling"),
             "reference": str(reference), "created": datetime.now().isoformat(timespec="seconds")}
     (folder / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -179,7 +184,8 @@ def generate_run(run: RunDir, step: int | None, per_class: int, seed: int, devic
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--run", required=True, help="Name des Laufs")
-    ap.add_argument("--step", type=int, help="Snapshot-Schritt, Standard der neueste")
+    ap.add_argument("--step", type=int, nargs="+", help="Snapshot-Schritt(e), Standard der neueste")
+    ap.add_argument("--all-snapshots", action="store_true", help="alle Snapshots des Laufs nacheinander")
     ap.add_argument("--per-class", type=int, default=500, help="Sprites je Klasse (Richtwert im Design: 500)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--steps", type=int, help="LoRA: Entrauschungsschritte, Standard aus dem Snapshot")
@@ -197,17 +203,25 @@ def main(argv=None) -> int:
         print(f"Lauf {args.run} nicht gefunden in {run.path.parent}", file=sys.stderr)
         return 2
     sampling = {"steps": args.steps, "cfg_scale": args.cfg, "negative": args.negative}  # nur das LoRA nutzt sie
-    try:
-        folder = generate_run(run, args.step, args.per_class, args.seed, pick_device(args.device), args.reference, args.out,
-                              **sampling)
-    except (FileNotFoundError, RuntimeError, ValueError) as error:
-        print(f"FEHLER {error}", file=sys.stderr)
-        return 3
-    meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
-    raw = ", ".join(f"{cls} {value:.2f}" for cls, value in meta["palette_dist_raw"].items())
-    print(f"{meta['tiles']} Sprites aus Schritt {meta['step']} nach {folder}")
-    print(f"Farbabstand der Rohausgabe zur Palette (CIELAB): {raw}")
-    print(f"Erzeugungszeit {meta['latency_ms']:.1f} ms je Sprite")
+    steps = [n for n, _ in list_snapshots(run)] if args.all_snapshots else (args.step or [None])
+    if args.out and len(steps) > 1:
+        print("--out geht nur mit einem Snapshot.", file=sys.stderr)
+        return 2
+    for step in steps:
+        try:
+            folder = generate_run(run, step, args.per_class, args.seed, pick_device(args.device), args.reference, args.out,
+                                  **sampling)
+        except (FileNotFoundError, RuntimeError, ValueError) as error:
+            print(f"FEHLER {error}", file=sys.stderr)
+            return 3
+        meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+        raw = ", ".join(f"{cls} {value:.2f}" for cls, value in meta["palette_dist_raw"].items())
+        print(f"{meta['tiles']} Sprites aus Schritt {meta['step']} nach {folder}")
+        print(f"Farbabstand der Rohausgabe zur Palette (CIELAB): {raw}")
+        if meta.get("grid_fidelity"):
+            print("Pixelraster-Treue der Rohausgabe (1 = jeder Block einfarbig): "
+                  + ", ".join(f"{cls} {value:.3f}" for cls, value in meta["grid_fidelity"].items()))
+        print(f"Erzeugungszeit {meta['latency_ms']:.1f} ms je Sprite")
     return 0
 
 

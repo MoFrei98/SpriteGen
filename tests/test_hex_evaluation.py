@@ -168,16 +168,20 @@ def test_exact_copies_of_hexagons_are_counted_with_the_hex_variants(hex_world, m
     assert df[(df["class"] == "wiese") & (df["metric"] == "copy_rate")]["value"].iloc[0] >= 1 / 8  # gespiegelt zählt als Kopie
 
 
-def test_noise_floor_for_hexagons_uses_the_shape_in_the_default_file_name(hex_world, monkeypatch, capsys, tmp_path):
+def test_noise_floor_for_hexagons_is_named_after_the_dataset(hex_world, monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(kid, "load_inception", lambda device: fake_extractor)
     monkeypatch.chdir(tmp_path)
-    argv = ["--floor", "--shape", "hex", "--reference", str(hex_world / "data"), "--validation", str(hex_world / "val"),
-            "--data-config", str(hex_world / "data.yaml"), "--subsets", "5", "--device", "cpu"]
+    (hex_world / "sets" / "waben").mkdir(parents=True)
+    (hex_world / "data").rename(hex_world / "sets" / "waben" / "train")
+    argv = ["--floor", "--shape", "hex", "--reference", str(hex_world / "sets" / "waben" / "train"), "--validation",
+            str(hex_world / "val"), "--data-config", str(hex_world / "data.yaml"), "--subsets", "5", "--device", "cpu"]
     assert evaluate.main(argv) == 0
-    assert (tmp_path / "outputs" / "results" / "kid_rauschboden_hex.csv").is_file()
+    floor = pd.read_csv(tmp_path / "outputs" / "results" / "kid_rauschboden_waben.csv")  # Ordner über train/
+    assert {"kid", "kid_low", "kid_high"} <= set(floor.columns) and (floor["kid_low"] <= floor["kid_high"]).all()
     assert "Waben" in capsys.readouterr().out
-    assert evaluate.main(argv[:2] + ["square"] + argv[3:]) == 0
-    assert (tmp_path / "outputs" / "results" / "kid_rauschboden_square.csv").is_file()
+    out = tmp_path / "quadrat.csv"
+    assert evaluate.main(argv[:2] + ["square"] + argv[3:] + ["--floor-out", str(out), "--bootstrap", "0"]) == 0
+    assert out.is_file() and pd.read_csv(out)["kid_low"].isna().all()
 
 
 def test_the_comparison_sheet_shows_hexagons_without_extra_arguments(hex_world):

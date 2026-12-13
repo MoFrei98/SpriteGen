@@ -4,9 +4,10 @@
 # Seit 07.12.2026 die farblich angeglichenen Rohbilder (train_data_gen, grade_colors.py, Notebook Abschnitt 2c): gleiche
 # Helligkeit und Farbe je Klasse, gedämpftes Grün, das Gras ums Haus wie die Wiese. Vorher dataset_raw.
 source: F:/ML/train_data_gen/dataset_graded
-# Ab 08.12.2026 nach data/sdxl2 (Wabe: data/sdxl2_hex). data/sdxl und data/sdxl_hex bleiben unverändert: Daraus holen
-# gan-sdxl-001 und lora-sdxl-001 ihre Palette (Kartenserver) und ihre Referenz (Auswertung).
-output_dir: data/sdxl2
+# Ab 11.12.2026 nach data/sdxl3 (Wabe: data/sdxl3_hex), mit den Feld-Anpassungen unter adjust. Die älteren Ordner
+# bleiben unverändert, daraus holen die Läufe ihre Palette (Kartenserver) und ihre Referenz (Auswertung):
+# data/sdxl, data/sdxl_hex für gan-sdxl-001 und lora-sdxl-001, data/sdxl2, data/sdxl2_hex (08.12.) für die -002-Läufe.
+output_dir: data/sdxl3
 seed: 0
 classes: [wiese, wald, feld, haus]   # Haus wieder dabei (Entscheidung vom 12.11.2026)
 crop:
@@ -26,3 +27,9 @@ per_class:
 levels: [25, 50, 100]
 level_seeds: [0, 1, 2]
 exclude: configs/import_exclude.txt   # aussortierte Quellbilder, eine Zeile je Bild: <klasse>/<datei>
+adjust:                       # ab 11.12.2026: Anpassungen je Klasse vor der Palette (Entscheidung im Projektverlauf)
+  feld:
+    rows: true                # nur senkrechte Reihen: sehr saubere waagerechte um 90° gedreht, Büschel und Unklares
+                              # weggelassen. In data/sdxl2 liefen die Reihen in jeder Karte anders (55 % senkrecht)
+    chroma_knee: 30           # Sättigung (CIELAB-Chroma) über 30 wird gestaucht: C' = 30 + (C - 30) · 0,4.
+    chroma_slope: 0.4         # Feld hatte im Mittel Chroma 47,6, Wiese 35,9, Wald 31,2, Haus 30,7
