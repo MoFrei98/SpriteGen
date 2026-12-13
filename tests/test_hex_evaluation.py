@@ -177,7 +177,7 @@ def test_noise_floor_for_hexagons_is_named_after_the_dataset(hex_world, monkeypa
             str(hex_world / "val"), "--data-config", str(hex_world / "data.yaml"), "--subsets", "5", "--device", "cpu"]
     assert evaluate.main(argv) == 0
     floor = pd.read_csv(tmp_path / "outputs" / "results" / "kid_rauschboden_waben.csv")  # Ordner über train/
-    assert {"kid", "kid_low", "kid_high"} <= set(floor.columns) and (floor["kid_low"] <= floor["kid_high"]).all()
+    assert {"kid", "kid_low", "kid_high", "fd"} <= set(floor.columns) and (floor["kid_low"] <= floor["kid_high"]).all()
     assert "Waben" in capsys.readouterr().out
     out = tmp_path / "quadrat.csv"
     assert evaluate.main(argv[:2] + ["square"] + argv[3:] + ["--floor-out", str(out), "--bootstrap", "0"]) == 0

@@ -15,9 +15,10 @@ configs:                      # Grundkonfiguration je Modell
   gan: configs/gan.yaml
   lora: configs/lora.yaml
 
-# Ergebnis des Tunings je Modell (6 Konfigurationen, Auswahl nach KID auf dem Validierungsset), z. B.
-#   gan: {train: {lr_g: 1.0e-4, lr_d: 2.0e-4}}
-#   lora: {model: {rank: 16}}
+# Ergebnis des Tunings je Modell (configs/tuning.yaml, `experiment best --config configs/tuning.yaml` gibt den
+# Gewinner in genau dieser Form aus), z. B.
+#   gan: {train: {lr_g: 1.0e-4, lr_d: 4.0e-4}}
+#   lora: {model: {rank: 32, alpha: 32}}
 overrides:
   gan: {}
   lora: {}
@@ -27,10 +28,10 @@ generate:
   seed: 0                     # Startrauschen beim Erzeugen, für alle Läufe gleich
 
 # Verlauf über das Training (Stabilität: KID und Duplikatrate über Checkpoints). Kostet Zeit, vor allem beim LoRA
-# (etwa 12 min je Snapshot bei 200 Sprites je Klasse), deshalb nur für die hier genannten Seeds.
+# (etwa 12 min je Snapshot bei 200 Sprites je Klasse, zusammen etwa 5 h für alle drei Seeds).
 checkpoints:
   per_class: 200
-  seeds: [0]
+  seeds: [0, 1, 2]
   steps:
     gan: [10000, 30000, 60000]
     lora: [1000, 2000, 3000]

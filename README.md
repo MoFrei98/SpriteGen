@@ -120,7 +120,7 @@ Gibt es das Laufwerk nicht (zum Beispiel auf dem Laptop), nutzt `spritegen` den 
 Beim Import von `spritegen` werden `HF_HOME` und `TORCH_HOME` dorthin gelegt, sofern sie nicht schon gesetzt sind.
 
 ```
-<ml_root>/hf-cache      Hugging-Face-Cache (SD 1.5, DINOv2)
+<ml_root>/hf-cache      Hugging-Face-Cache (SD 1.5)
 <ml_root>/torch-cache   Gewichte von torch-fidelity (Inception für KID)
 <ml_root>/runs          Checkpoints, Samples und Logs der Trainingsläufe
 ```
@@ -172,7 +172,7 @@ in den Hugging-Face-Cache:
 download-models --list                        # Modelle und Cache-Status
 download-models --dry-run                     # Dateien und Größen, ohne zu laden
 download-models                               # SD 1.5, nur fp16-Dateien
-download-models --models sd15 dinov2_base     # zusätzlich DINOv2 für den FD
+download-models --models sd15 dinov2_base     # zusätzlich DINOv2 (nicht mehr gebraucht, der FD nutzt Inception)
 ```
 
 ## Struktur
@@ -420,7 +420,9 @@ Ablauf nach dem Training: Sprites aus einem Snapshot erzeugen, ansehen, messen, 
   `kid_low`/`kid_high` sind das 95-%-Bootstrap-Intervall (1000 Ziehungen, gepoolt je Klasse geschichtet), es zeigt
   die Unsicherheit durch die endliche Bildzahl eines Laufs, nicht die Streuung zwischen Läufen (dafür die Seeds).
   `kid_over_floor` zieht den Rauschboden desselben Datensatzes ab; nur so sind Läufe auf verschiedenen Datensätzen
-  vergleichbar. `diversity` ist der mittlere Abstand zweier Sprites im Inception-Merkmalsraum relativ zu echten
+  vergleichbar. `fd` ist der Fréchet-Abstand auf denselben Inception-Merkmalen (wie FID), sekundär. Er hängt stark von
+  der Bildzahl ab und wird deshalb immer bei 200 Sprites je Klasse gemessen (gepoolt 800, Mittel aus 5 Ziehungen),
+  so viele wie das Validierungsset hat; `fd_over_floor` ist der Abstand zum Rauschboden. `diversity` ist der mittlere Abstand zweier Sprites im Inception-Merkmalsraum relativ zu echten
   Sprites derselben Klasse (1 = so vielfältig wie echt, deutlich darunter deutet auf Mode Collapse).
   `palette_dist_raw` misst die Rohausgabe (LoRA bei 512 px), `palette_dist_post` nach dem Raster-Snap vor dem
   Palette-Snap (danach ist der Abstand per Konstruktion 0). `grid_fidelity` (nur LoRA) misst, wie gut die 512-px-Ausgabe
@@ -438,7 +440,8 @@ Ablauf nach dem Training: Sprites aus einem Snapshot erzeugen, ansehen, messen, 
 
 [`experiment`](src/spritegen/training/experiment.py) arbeitet den Plan aus [`configs/experiment.yaml`](configs/experiment.yaml)
 ab: jedes Modell auf jeder Datenstufe mit jedem Seed (2 × 3 × 3 = 18 Läufe), je Lauf Training, Erzeugen (500 je
-Klasse) und Auswerten. Für Seed 0 kommen Verlaufspunkte über das Training dazu (200 je Klasse an festen Snapshots).
+Klasse) und Auswerten. Für alle drei Seeds kommen Verlaufspunkte über das Training dazu (200 je Klasse an festen
+Snapshots, GAN nach 10 000, 30 000 und 60 000, LoRA nach 1000, 2000 und 3000 Schritten).
 Vor der ersten Auswertung rechnet er den Rauschboden des Datensatzes, falls er fehlt.
 
 | Befehl | Wirkung |
@@ -447,10 +450,27 @@ Vor der ersten Auswertung rechnet er den Rauschboden des Datensatzes, falls er f
 | `experiment run` | alles Offene nacheinander. Derselbe Befehl setzt nach Pause oder Absturz fort |
 | `experiment run --model gan --max-runs 2` | nur GAN, höchstens zwei Läufe in dieser Sitzung |
 | `experiment run --dry-run` | zeigt die nächsten Befehle, ändert nichts |
+| `experiment run --config configs/tuning.yaml` | Tuning: 6 Konfigurationen je Modell, siehe unten |
+| `experiment best --config configs/tuning.yaml` | Rangfolge nach KID auf dem Validierungsset und Gewinner je Modell |
 
 - **Laufnamen:** `<modell>-<name>-l<stufe>-s<seed>`, z. B. `gan-haupt-l025-s0`. Der Seed gilt fürs Training und für die
   Dateiliste der Stufe (`<data>/levels/train_l025_s0.txt`), die Stufen eines Seeds sind ineinander enthalten.
-- **Tuning-Ergebnis** kommt unter `overrides` in den Plan und ergänzt `configs/gan.yaml` bzw. `configs/lora.yaml`.
+- **Tuning** ([`configs/tuning.yaml`](configs/tuning.yaml)): je Modell 6 Varianten auf voller Datenstufe mit Seed 0,
+  200 Sprites je Klasse, gemessen gegen das Validierungsset (`evaluate: {reference: val}`, ohne Rauschboden), Ergebnisse
+  in `outputs/results/tuning.csv`. Laufnamen `<modell>-tuning-<variante>-l100-s0`. Schritte und Batchgröße bleiben fest.
+
+  | | cDCGAN: Lernrate G / D | DiffAugment-Anteil | | LoRA: Lernrate | Rang (= Alpha) |
+  |---|---|---|---|---|---|
+  | G1 | 2e-4 / 2e-4 (bisher) | 1,0 | L1 | 1e-4 (bisher) | 16 |
+  | G2 | 1e-4 / 1e-4 | 1,0 | L2 | 5e-5 | 16 |
+  | G3 | 1e-4 / 4e-4 (TTUR) | 1,0 | L3 | 2e-4 | 16 |
+  | G4 | 2e-4 / 2e-4 | 0,5 | L4 | 1e-4 | 32 |
+  | G5 | 1e-4 / 1e-4 | 0,5 | L5 | 5e-5 | 32 |
+  | G6 | 1e-4 / 4e-4 | 0,5 | L6 | 2e-4 | 32 |
+
+  `experiment best` sortiert je Modell nach gepooltem KID (mit Intervall, FD, Diversität, unbrauchbare und offene
+  Läufe hinten) und gibt den Gewinner als `overrides`-Block aus, der in `configs/experiment.yaml` kommt. Die
+  Erzeugungswerte des LoRA (Guidance, Schritte) werden danach separat auf dem Validierungsset bestimmt.
 - **Reihenfolge:** Seeds außen, dann Stufen (100 zuerst), dann Modelle. Nach dem ersten Seed liegt ein vollständiger
   Vergleich beider Modelle über alle Stufen vor.
 - **Prozesse:** jede Stufe läuft als eigener Prozess. Strg+C pausiert das Training sauber (der Plan wartet, bis
@@ -458,7 +478,8 @@ Vor der ersten Auswertung rechnet er den Rauschboden des Datensatzes, falls er f
   Start, Ende und Ergebnis jeder Stufe stehen in `outputs/experiment/<name>/ablauf.log`, die Konfiguration je Lauf
   daneben unter `configs/`.
 - **Dauer:** etwa 1,1 h je GAN-Lauf und 0,5 h Training plus 30 min Erzeugen je LoRA-Lauf, mit Verlaufspunkten für
-  Seed 0 (LoRA etwa 35 min je Lauf) zusammen etwa 21 h. Während der Läufe nicht spielen, sonst sind die GPU-Zeiten gestört (der Plan warnt).
+  alle Seeds (LoRA etwa 35 min je Lauf) zusammen etwa 25 h. Das Tuning braucht etwa 11 h (6 × 1,1 h GAN, 6 × 0,75 h
+  LoRA). Während der Läufe nicht spielen, sonst sind die GPU-Zeiten gestört (der Plan warnt).
 
 ## Karten fürs Spiel (DorfGen)
 
@@ -555,6 +576,27 @@ Content-Type: application/json
 - **Fehler:** kaputtes JSON, unbekannte Richtung, ungültiges base64 oder ein unlesbares Bild geben 400 mit einer
   Meldung fürs Panel, mehr als 32 MB 413.
 
+## Persönliche Einschätzung (`rating-sheet`)
+
+Statt einer Nutzerstudie bewertet Morris die Kacheln selbst, blind und nach festen Kriterien, als zusätzliche Tendenz
+neben den Messwerten (Entscheidung vom 13.12.2026). [`rating-sheet`](src/spritegen/evaluation/rating.py) baut dafür
+einen Bewertungsbogen:
+
+| Befehl | Wirkung |
+|---|---|
+| `rating-sheet make --runs gan-sdxl-003 lora-sdxl-003` | Bogen nach `outputs/bewertung/<Datum>/`: je Quelle und Klasse 20 zufällige Kacheln (echte aus `data/sdxl3_hex/val`, erzeugte aus dem neuesten Snapshot), gemischt und neu nummeriert |
+| `rating-sheet make --runs … --name final --per-class 20 --real none` | eigener Ordnername, andere Stichprobe, ohne echte Kacheln |
+| `rating-sheet score --sheet outputs/bewertung/final` | führt `bewertung.csv` mit dem Schlüssel zusammen: mittlere Note je Quelle und Kriterium, je Klasse in `bewertung_auswertung.csv` |
+
+- **Bogen:** `bogen.html` ist eine einzige Datei mit allen Bildern, per Doppelklick im Browser öffnen. Gezeigt werden nur
+  Nummer und Kartenart, die Herkunft steht in `schluessel.csv` (vor dem Bewerten nicht öffnen). Magenta außerhalb der
+  Wabe ist transparent.
+- **Kriterien,** je 1 (schlecht) bis 5 (sehr gut): sieht aus wie Pixel-Art, Klasse sofort erkennbar, würde ich im Spiel
+  verwenden.
+- **Bedienung:** Tasten 1–5 bewerten das markierte Kriterium und springen weiter, Pfeiltasten blättern. Der Stand bleibt
+  im Browser gespeichert. „Ergebnisse herunterladen“ schreibt `bewertung.csv`, die Datei in den Ordner des Bogens legen.
+- **Für die Arbeit:** eine Person, die das System selbst gebaut hat, also nur eine Tendenz und kein Beleg (Limitation).
+
 ## Messungen visualisieren
 
 [`plot-results`](src/spritegen/evaluation/plots.py) zeichnet die Diagramme aus dem Forschungsdesign nach `outputs/figures/`
@@ -575,14 +617,14 @@ Die Ergebnistabelle ist eine CSV im Langformat, eine Zeile pro Messwert:
 | `data_level` | Datenstufe in Prozent (25, 50, 100) |
 | `seed` | Seed des Laufs |
 | `class` | Klasse oder `pooled` (über alle Klassen), optional |
-| `metric` | `kid`, `kid_low`, `kid_high`, `kid_over_floor`, `diversity`, `fd_dino`, `palette_dist_raw`, `palette_dist_post`, `grid_fidelity`, `dup_rate`, `copy_rate`, `seam_score`, `unusable`, `gpu_hours`, `vram_peak_gb`, `trainable_params`, `latency_ms`, `step_ms`, `game_share` |
+| `metric` | `kid`, `kid_low`, `kid_high`, `kid_over_floor`, `fd`, `fd_over_floor`, `diversity`, `palette_dist_raw`, `palette_dist_post`, `grid_fidelity`, `dup_rate`, `copy_rate`, `seam_score`, `unusable`, `gpu_hours`, `vram_peak_gb`, `trainable_params`, `latency_ms`, `step_ms`, `game_share` |
 | `value` | Messwert |
 | `step` | Trainingsschritt bei Verlaufswerten, leer beim Endwert |
 | `run`, `snapshot_step` | Lauf und Schritt des ausgewerteten Snapshots |
 | `shape` | Form der Sprites des Laufs: `hex` oder `square` |
 | `data` | Datensatz (Ordner über `train/`), z. B. `sdxl3_hex`, optional |
 
-Daraus entstehen KID-Lernkurven über die Datenstufen (auch für `kid_over_floor` und `diversity`), die Seed-Streuung,
+Daraus entstehen KID-Lernkurven über die Datenstufen (auch für `kid_over_floor`, `fd` und `diversity`), die Seed-Streuung,
 der Trainingsverlauf, der Aufwand, die Paletten-Treue und der KID je Klasse. Dazu kommt `seed_tabelle.csv` mit
 Mittel, Standardabweichung, Spannweite und Zahl der Seeds je Modell, Datenstufe, Klasse und Metrik sowie der Zahl
 unbrauchbarer Läufe. Stehen mehrere Datensätze in der Tabelle, zeichnet `plot-results` nur einen (`--data`, sonst

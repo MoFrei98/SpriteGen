@@ -1,0 +1,49 @@
+# Tuning nach Forschungsdesign: 6 Konfigurationen je Modell, Auswahl per KID auf dem Validierungsset.
+# `experiment run --config configs/tuning.yaml`, danach `experiment best --config configs/tuning.yaml` und den
+# Gewinner je Modell unter `overrides` in configs/experiment.yaml eintragen.
+#
+# Fest bleiben Schritte und Batchgröße (GAN 100 000 × 64, LoRA 4000 × 8), sonst vergleicht man Rechenbudget statt
+# Einstellungen. Die Erzeugungswerte des LoRA (Guidance 7,5, 20 Schritte) werden nach dem Tuning separat auf dem
+# Validierungsset festgelegt, ohne neues Training. Je Variante ein Lauf (Seed 0, volle Datenstufe).
+
+name: tuning
+data: data/sdxl3_hex
+models: [gan, lora]
+levels: [100]
+seeds: [0]
+
+configs:
+  gan: configs/gan.yaml
+  lora: configs/lora.yaml
+
+variants:
+  # cDCGAN: Lernraten × Augmentierungsstärke. Lernraten entscheiden über Stabilität und Kollaps, TTUR (der
+  # Diskriminator lernt schneller) ist die übliche Variante dafür. Die halbe DiffAugment-Stärke prüft, ob Verschieben
+  # und Ausschneiden auf allen Bildern zu viel ist. Farb-Augmentierungen bleiben weg, sie verfälschen die Palette.
+  gan:
+    G1: {}                                                          # 2e-4 / 2e-4, Anteil 1,0 (bisher)
+    G2: {train: {lr_g: 1.0e-4, lr_d: 1.0e-4}}
+    G3: {train: {lr_g: 1.0e-4, lr_d: 4.0e-4}}                       # TTUR
+    G4: {train: {diffaug: {prob: 0.5}}}
+    G5: {train: {lr_g: 1.0e-4, lr_d: 1.0e-4, diffaug: {prob: 0.5}}}
+    G6: {train: {lr_g: 1.0e-4, lr_d: 4.0e-4, diffaug: {prob: 0.5}}}
+  # LoRA: Lernrate × Rang (Alpha = Rang, damit die Stärke vergleichbar bleibt). Die Lernrate entscheidet, ob das
+  # LoRA den Pixel-Art-Stil sauber annimmt oder übersteuert (dunkle Sprenkel, harter Kontrast), der Rang, wie viel
+  # es lernen kann.
+  lora:
+    L1: {}                                                          # 1e-4, Rang 16 (bisher)
+    L2: {train: {lr: 5.0e-5}}
+    L3: {train: {lr: 2.0e-4}}
+    L4: {model: {rank: 32, alpha: 32}}
+    L5: {train: {lr: 5.0e-5}, model: {rank: 32, alpha: 32}}
+    L6: {train: {lr: 2.0e-4}, model: {rank: 32, alpha: 32}}
+
+generate:
+  per_class: 200              # so viele wie das Validierungsset je Klasse hat
+  seed: 0
+
+evaluate:
+  reference: val              # KID gegen das Validierungsset, nicht gegen die Trainingsdaten
+  bootstrap: 1000
+
+results: outputs/results/tuning.csv

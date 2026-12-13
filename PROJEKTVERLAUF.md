@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 13.12.2026 (249 Tests grün)
+Stand: 13.12.2026 (255 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -36,11 +36,11 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 |---|---|
 | Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`), darauf `*-sdxl-001`. Seit 09.12. der neue Datensatz in `data/sdxl2_hex`: alle vier Klassen neu erzeugt mit Farbanker und neuen Wald- und Feld-Prompts, farblich angeglichen, 940 von 4000 Rohbildern aussortiert, je Klasse 600 Train + 200 Val, eine Palette für alle Klassen (64 Farben). Darauf trainierten `gan-sdxl-002` und `lora-sdxl-002`. Seit 12.12. `data/sdxl3_hex`: dieselben Bilder, aber Felder nur mit senkrechten Reihen und gedämpftem Gelb, darauf `gan-sdxl-003` und `lora-sdxl-003` |
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
-| Auswertung | KID mit Bootstrap-Intervall und Abstand zum Rauschboden, Diversität, Paletten-Treue, Pixelraster-Treue (LoRA), Duplikat- und Kopienrate, Naht-Score, Unbrauchbar-Kennzeichen, Aufwand, Laufprotokoll. Seit 13.12. arbeitet `experiment` den Versuchsplan (18 Läufe) fortsetzbar ab |
+| Auswertung | KID mit Bootstrap-Intervall und Abstand zum Rauschboden, FD auf Inception-Merkmalen, Diversität, Paletten-Treue, Pixelraster-Treue (LoRA), Duplikat- und Kopienrate, Naht-Score, Unbrauchbar-Kennzeichen, Aufwand, Laufprotokoll. Seit 13.12. arbeitet `experiment` den Versuchsplan (18 Läufe) fortsetzbar ab |
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, nicht ausgewertet), seit 09.12. auf dem neuen Datensatz `data/sdxl2_hex` (`gan-sdxl-002`, `lora-sdxl-002`, ausgewertet), seit 12.12. auf `data/sdxl3_hex` (`gan-sdxl-003`, `lora-sdxl-003`), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Tuning (6 Konfigurationen je Modell), dann Versuchsplan starten (`experiment run`), zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, Nutzerstudie, FD mit DINOv2 (Download) |
+| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Tuning starten (`experiment run --config configs/tuning.yaml`, etwa 11 h), Gewinner eintragen, dann Versuchsplan starten (`experiment run`, etwa 25 h), zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung mit `rating-sheet` (nach dem Versuchsplan) |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -102,8 +102,12 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 08.12. | **Neuer Datensatz in eigene Ordner** (`data/sdxl2`, `data/sdxl2_hex`), die alten bleiben unverändert | Läufe holen Palette (Kartenserver) und Referenz (Auswertung) aus ihrem Trainingsordner. Ein Import über die alten Ordner hätte `gan-sdxl-001` und `lora-sdxl-001` still verändert | `data/sdxl`, `data/sdxl_hex` als einziger SDXL-Datensatz |
 | 08.12. | **Composer-Sprites bleiben als Vergleich** (Entscheidung von Morris, festgehalten in train_data_gen): echte LPC-Pixel-Art gegen SDXL-erzeugte Trainingsdaten, je mit cDCGAN und LoRA | die vier Läufe auf Composer-Daten (`gan-001`, `lora-001`, `gan-hex-001`, `lora-hex-001`) gibt es schon; der Vergleich zeigt, was die Datenquelle ausmacht | 12.11. „Neue Datenquelle“ nur insofern, als der Composer nicht mehr wegfällt |
 | 11.12. | **Felder vereinheitlichen: nur senkrechte Reihen, Gelb gedämpft** (Entscheidung von Morris, Weg A + B) | Im Spiel fielen die Felder als einzige Klasse heraus: zu gesättigt und mit Reihen in jede Richtung, Büscheln und Gittern. Wald und Wiese sind Texturen ohne Richtung und fügen sich deshalb nahtlos. Gelöst beim Import, ohne neue Bilder. Verworfen: Feldrain über neue SDXL-Bilder (zu teuer), Nachbearbeitung im Kartenserver (Spiel und Messwerte würden auseinanderlaufen) | `data/sdxl2_hex` als Trainingsdaten |
+| 13.12. | **Persönliche Einschätzung statt Nutzerstudie** (Entscheidung von Morris) | Eine Befragung mit Teilnehmenden (Format, Tool, Datenschutz) ist für die Arbeit zu umfangreich. Morris bewertet die Kacheln selbst, blind (Herkunft nur im Schlüssel) nach drei Kriterien mit 1 bis 5 (`rating-sheet`), als Tendenz neben den Messwerten. Limitation: eine Person, die das System selbst gebaut hat. Im Forschungsdesign als Nachtrag vom 13.12. (nachverfolgte Änderung) | Nutzerstudie aus dem Forschungsdesign |
+| 13.12. | **FD auf Inception-Merkmalen statt mit DINOv2** (Entscheidung von Morris) | kein weiteres Modell nötig. Weil die FD stark von der Bildzahl abhängt (LoRA-Haus 67 bei 200, 57 bei 500 Bildern), wird sie immer bei 200 Sprites je Klasse gemessen; eine Hochrechnung auf unendlich viele Bilder war bei 2048 Merkmalen nicht stabil. Nachteil: gleicher Merkmalsraum wie der KID, also keine unabhängige Sicht, der Einwand von Stein et al. (2023) gegen Inception trifft beide. Im Pilot ordnen KID und FD die Modelle nicht gleich (FD: LoRA vorn bei Wald und Haus). Nachtrag im Forschungsdesign | „FD mit DINOv2-Features“ (sekundäre Metrik) |
+| 13.12. | **Tuning-Raster** (Vorschlag angenommen von Morris): cDCGAN Lernraten (2e-4/2e-4, 1e-4/1e-4, TTUR 1e-4/4e-4) × DiffAugment-Anteil (1,0, 0,5); LoRA Lernrate (5e-5, 1e-4, 2e-4) × Rang 16/32 (Alpha = Rang) | Lernraten entscheiden beim GAN über Stabilität und Kollaps, beim LoRA, ob es den Stil sauber annimmt oder übersteuert; Rang begrenzt, wie viel das LoRA lernen kann. Schritte, Batch und Erzeugungswerte bleiben fest, Farb-Augmentierungen bleiben weg (Palette) | – |
+| 13.12. | **Verlaufspunkte für alle drei Seeds** (Entscheidung von Morris) | Stabilität über das Training auch über Seeds vergleichbar (H3), kostet etwa 4 h mehr | Verlaufspunkte nur für Seed 0 |
 
-Noch nicht entschieden: Dorf dauerhaft raus, Unbrauchbar-Kriterium endgültig, Format der Nutzerstudie, Share-Alike
+Noch nicht entschieden: Dorf dauerhaft raus, Unbrauchbar-Kriterium endgültig, Share-Alike
 mit dem Betreuer.
 
 ---
@@ -169,6 +173,7 @@ innerhalb der Wabe:
 | **KID** (primär) | erwartungstreuer MMD²-Schätzer, Polynomkernel, Inception-V3-Features (torch-fidelity-Gewichte), Sprites identisch 4× pixelgenau vergrößert, Mittel über 100 Teilstichproben à 250. Referenz ist das volle Trainingsset, die Wiese mit ihren formerhaltenden Varianten |
 | **KID-Intervall** | 95-%-Perzentil-Bootstrap (1000 Ziehungen beider Mengen mit Zurücklegen, Paare aus zweimal demselben Bild zählen nicht). Gepoolt je Klasse geschichtet gezogen und jeder Klassenblock mit dem Produkt der Klassenanteile gewichtet. Beschreibt die Unsicherheit durch die endliche Bildzahl eines Laufs, nicht die Streuung zwischen Läufen. In der Simulation (gleiche Verteilung) deckt es 0 in 60 von 60 Fällen ab, ist also eher vorsichtig breit |
 | **Rauschboden** | KID echter Validierungssprites gegen die Referenz, die Untergrenze für ein perfektes Modell. Je Datensatz eine Datei, `kid_over_floor` ist der Abstand eines Laufs dazu (vergleichbar über Datensätze hinweg) |
+| **FD** (sekundär) | Fréchet-Abstand auf denselben Inception-Merkmalen (wie FID), exakt über die Singulärwerte von BᵀA statt Matrixwurzel. Immer bei 200 Sprites je Klasse (gepoolt 800, je Klasse anteilig gezogen, Mittel aus 5 Ziehungen), weil die FD stark von der Bildzahl abhängt. Auch im Rauschboden, `fd_over_floor` ist der Abstand dazu |
 | **Diversität** | mittlerer euklidischer Abstand zweier Sprites einer Klasse im Inception-Merkmalsraum, geteilt durch denselben Wert echter Sprites (1 = so vielfältig wie echt). Unter 0,5 mahnt die Auswertung eine Sichtprüfung auf Kollaps an |
 | **Paletten-Treue** | mittlerer CIELAB-Abstand (CIE76) jedes Pixels zur Klassenpalette, roh (LoRA bei 512 px) und nach dem Raster-Snap |
 | **Pixelraster-Treue** | nur LoRA, auf der 512-px-Rohausgabe innerhalb der Wabe: 1 − Streuung innerhalb der 8×8-Blöcke / Gesamtstreuung, über die Farbkanäle summiert. Echte vergrößerte Pixel-Art hat 1, ein um 4 px verschobenes Raster etwa 0,25, Rauschen nahe 0. Wird beim Erzeugen gemessen, ältere Läufe haben den Wert nicht |
@@ -383,15 +388,16 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 
 **Experimente**
 
-- Tuning mit 6 Konfigurationen je Modell, Auswahl per KID auf dem Validierungsset. Ergebnis unter `overrides` in
-  `configs/experiment.yaml` eintragen. Offen: welche 6 Konfigurationen (Raster mit dem Betreuer abstimmen).
-- 18 Läufe (2 Modelle × Datenstufen 25/50/100 % × Seeds 0/1/2), etwa 21 Stunden mit Verlaufspunkten für Seed 0.
-  Erledigt (13.12.): Runner `experiment` (Plan, Fortsetzen, Pause, Divergenz, Rauschboden, Ablaufprotokoll). Offen:
-  Budget der Verlaufspunkte (jetzt 3 Snapshots je Modell, nur Seed 0) bestätigen.
+- Tuning mit 6 Konfigurationen je Modell, Auswahl per KID auf dem Validierungsset. Erledigt (13.12.): Raster
+  festgelegt, `configs/tuning.yaml`, `experiment best`. Offen: starten (etwa 11 h), Gewinner unter `overrides` in
+  `configs/experiment.yaml` eintragen.
+- 18 Läufe (2 Modelle × Datenstufen 25/50/100 % × Seeds 0/1/2), etwa 25 Stunden mit Verlaufspunkten für alle Seeds.
+  Erledigt (13.12.): Runner `experiment` (Plan, Fortsetzen, Pause, Divergenz, Rauschboden, Ablaufprotokoll),
+  Verlaufspunkte für alle drei Seeds bestätigt.
 - Mit den Composer-Sprites als zweiter Datenquelle (08.12.) entscheiden: voller Versuchsplan auf beiden (36 Läufe)
   oder auf den Composer-Daten nur 100 % mit drei Seeds (6 Läufe).
 - Datenstufen und Laufzahl nach dem Pilot anpassen (eventuell zwei statt drei Stufen).
-- Optional FD mit DINOv2 (346 MB Download, noch nicht freigegeben).
+- Erledigt (13.12.): FD auf Inception-Merkmalen statt DINOv2 (Entscheidung von Morris), Nachtrag im Forschungsdesign.
 
 **Entscheidungen (Morris)**
 
@@ -404,7 +410,9 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   GPL- und LGPL-Vermerke in den `Attribution.txt` sind zusätzliche Möglichkeiten). Namensnennung für den Anhang in
   [docs/anhang_lizenzen_lpc.md](docs/anhang_lizenzen_lpc.md). Mit dem Betreuer nur noch klären, ob ihm die Nennung
   im Anhang und CC BY-SA in den Bildunterschriften reichen.
-- Nutzerstudie planen (Format, Stichprobe, Datenschutzerklärung).
+- Erledigt (13.12.): Nutzerstudie ersetzt durch eine persönliche Einschätzung, Werkzeug `rating-sheet` steht,
+  Nachtrag im Forschungsdesign (Word, nachverfolgte Änderung). Offen: nach dem Versuchsplan mit den finalen Läufen
+  bewerten.
 - Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
 - KID-Erklärung schreiben. Credits der Packs für den Anhang liegen in `docs/anhang_lizenzen_lpc.md`.
 - Erledigt: Latenz einer LoRA-Karte im Live-Server, 1,1 s ohne und 1,2 s mit Nachbarn (07.12., RTX 5070 Ti).

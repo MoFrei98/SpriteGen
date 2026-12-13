@@ -5,6 +5,12 @@ Aufruf:
     experiment run                           alles Offene nacheinander, fortsetzbar
     experiment run --model gan --max-runs 2  nur GAN-Läufe, höchstens zwei Läufe in dieser Sitzung
     experiment run --dry-run                 nur zeigen, was als Nächstes liefe
+    experiment run --config configs/tuning.yaml     Tuning: 6 Konfigurationen je Modell (`variants`)
+    experiment best --config configs/tuning.yaml    Rangfolge nach KID auf dem Validierungsset, Gewinner für den Plan
+
+Tuning: Ein Plan mit `variants` trainiert je Modell jede Variante (Laufname <modell>-<name>-<variante>-l…-s…) und
+misst mit `evaluate: {reference: val}` gegen das Validierungsset statt gegen die Trainingsdaten (Forschungsdesign:
+Auswahl per KID auf dem Validierungsset). Den Gewinner trägt man unter `overrides` in configs/experiment.yaml ein.
 
 Fortsetzen: derselbe Befehl. Fertige Läufe, vorhandene Sprites und vorhandene Messwerte werden übersprungen,
 ein pausierter oder abgebrochener Lauf macht beim letzten Checkpoint weiter. Strg+C pausiert das laufende Training
@@ -53,6 +59,8 @@ class PlannedRun:
     seed: int
     name: str
     checkpoints: list[int] = field(default_factory=list)
+    variant: str | None = None
+    override: dict = field(default_factory=dict)
 
 
 def deep_merge(base: dict, extra: dict) -> dict:
@@ -63,21 +71,27 @@ def deep_merge(base: dict, extra: dict) -> dict:
 
 
 def make_plan(plan: dict) -> list[PlannedRun]:
-    """Reihenfolge: Seeds außen, dann Datenstufen, dann Modelle. So liegt nach dem ersten Seed ein vollständiger
-    Vergleich beider Modelle über alle Stufen vor."""
+    """Reihenfolge: Seeds außen, dann Datenstufen, dann Modelle (und deren Varianten). So liegt nach dem ersten Seed ein
+    vollständiger Vergleich beider Modelle über alle Stufen vor."""
     checkpoints = plan.get("checkpoints") or {}
     runs = []
     for seed in plan["seeds"]:
         for level in plan["levels"]:
             for model in plan["models"]:
                 steps = (checkpoints.get("steps") or {}).get(model, []) if seed in (checkpoints.get("seeds") or []) else []
-                runs.append(PlannedRun(model, int(level), int(seed), f"{model}-{plan['name']}-l{int(level):03d}-s{seed}", list(steps)))
+                variants = ((plan.get("variants") or {}).get(model) or {None: {}}).items()
+                for variant, override in variants:
+                    middle = f"{plan['name']}-{variant.lower()}" if variant else plan["name"]
+                    runs.append(PlannedRun(model, int(level), int(seed), f"{model}-{middle}-l{int(level):03d}-s{seed}",
+                                           list(steps), variant, override or {}))
     return runs
 
 
 def run_config(plan: dict, run: PlannedRun) -> dict:
-    """Konfiguration eines Laufs: Grundkonfiguration des Modells, Tuning-Ergebnis, Datensatz, Datenstufe und Seed."""
+    """Konfiguration eines Laufs: Grundkonfiguration des Modells, Tuning-Ergebnis (`overrides`) bzw. Tuning-Variante,
+    Datensatz, Datenstufe und Seed."""
     cfg = deep_merge(load_config(project_path(plan["configs"][run.model])), (plan.get("overrides") or {}).get(run.model) or {})
+    cfg = deep_merge(cfg, run.override)
     data = Path(plan["data"]).as_posix()
     cfg["data"]["root"] = f"{data}/train"
     cfg["data"]["file_list"] = f"{data}/levels/train_l{run.level:03d}_s{run.seed}.txt"
@@ -100,6 +114,9 @@ class Experiment:
         self.results = project_path(self.plan.get("results", "outputs/results/results.csv"))
         self.runs = make_plan(self.plan)
         self.say = log
+        self.reference = (self.plan.get("evaluate") or {}).get("reference", "train")
+        if self.reference not in ("train", "val"):
+            raise ValueError(f"evaluate.reference muss train oder val sein, nicht {self.reference}")
 
     # --- Stand -------------------------------------------------------------------------------------------------
     def state(self, run: PlannedRun) -> RunState | None:
@@ -141,7 +158,8 @@ class Experiment:
             status = effective_status(RunDir(self.runs_root / run.name), state) if state else "neu"
             total = self.total_steps(run)
             kid, unusable = self.final_value(table, run, total, "kid"), self.final_value(table, run, total, "unusable")
-            rows.append({"Lauf": run.name, "Modell": run.model, "Stufe %": run.level, "Seed": run.seed,
+            rows.append({"Lauf": run.name, "Modell": run.model, **({"Variante": run.variant} if run.variant else {}),
+                         "Stufe %": run.level, "Seed": run.seed,
                          "Training": status if status != "läuft" or not state else f"läuft ({state.step}/{total})",
                          "Sprites": "ja" if self.generated(run, total, per_class) else "",
                          "Messwerte": "ja" if self.measured(run, total, table) else "",
@@ -150,6 +168,25 @@ class Experiment:
                          "unbrauchbar": "JA" if unusable else "",
                          "GPU-h": round(state.train_seconds / 3600, 2) if state and state.train_seconds else None})
         return pd.DataFrame(rows)
+
+    def ranking(self) -> pd.DataFrame:
+        """Läufe je Modell nach gepooltem KID sortiert (beim Tuning gegen das Validierungsset), mit Intervall, FD,
+        Diversität und Unbrauchbar-Kennzeichen. Unbrauchbare und unfertige Läufe stehen hinten."""
+        table, rows = self.read_results(), []
+        for run in self.runs:
+            total = self.total_steps(run)
+            value = lambda metric: self.final_value(table, run, total, metric)
+            kid = value("kid")
+            rows.append({"Modell": run.model, "Variante": run.variant or "", "Lauf": run.name,
+                         "KID ×1000": None if kid is None else kid * 1000,
+                         "von": None if value("kid_low") is None else value("kid_low") * 1000,
+                         "bis": None if value("kid_high") is None else value("kid_high") * 1000,
+                         "FD": value("fd"), "Diversität": value("diversity"), "unbrauchbar": bool(value("unusable")),
+                         "Änderung": yaml.safe_dump(run.override, default_flow_style=True, sort_keys=False).strip() if run.override else "{}"})
+        frame = pd.DataFrame(rows)
+        frame["_offen"] = frame["KID ×1000"].isna()
+        frame = frame.sort_values(["Modell", "_offen", "unbrauchbar", "KID ×1000"]).drop(columns="_offen")
+        return frame.reset_index(drop=True)
 
     def done(self, run: PlannedRun, table: pd.DataFrame | None = None) -> bool:
         state, total = self.state(run), self.total_steps(run)
@@ -177,8 +214,8 @@ class Experiment:
 
     def ensure_floor(self, dry_run: bool) -> bool:
         data = dataset_name(f"{self.plan['data']}/train")
-        if floor_file(self.results, data).is_file():
-            return True
+        if self.reference == "val" or floor_file(self.results, data).is_file():
+            return True  # beim Tuning ist das Validierungsset die Referenz, ein Rauschboden passt dann nicht
         shape = (load_config(project_path(self.plan["configs"][self.plan["models"][0]])).get("data") or {}).get("shape", "square")
         argv = ["--floor", "--reference", f"{self.plan['data']}/train", "--validation", f"{self.plan['data']}/val",
                 "--shape", shape, "--results", str(self.results), "--device", self.device,
@@ -237,6 +274,8 @@ class Experiment:
         if todo:
             argv = ["--run", run.name, "--step", *map(str, todo), "--results", str(self.results), "--bootstrap", bootstrap,
                     *self.common(), *extra]
+            if self.reference == "val":
+                argv += ["--reference", f"{Path(self.plan['data']).as_posix()}/val", "--no-floor"]
             if dry_run:
                 self.say(f"würde auswerten: evaluate {' '.join(argv)}")
                 return "pausiert"
@@ -295,7 +334,7 @@ def run_module(module: str, argv: list[str]) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", nargs="?", choices=("plan", "run"), default="plan")
+    ap.add_argument("command", nargs="?", choices=("plan", "run", "best"), default="plan")
     ap.add_argument("--config", type=Path, default=Path("configs/experiment.yaml"))
     ap.add_argument("--model", choices=("gan", "lora"), help="nur Läufe dieses Modells")
     ap.add_argument("--max-runs", type=int, help="höchstens so viele Läufe in dieser Sitzung beginnen")
@@ -308,6 +347,22 @@ def main(argv=None) -> int:
     sys.stdout.reconfigure(errors="replace", line_buffering=True)
 
     experiment = Experiment(project_path(args.config), args.runs_dir, args.data_config, args.device, args.latent_cache)
+    if args.command == "best":
+        ranking = experiment.ranking()
+        with pd.option_context("display.width", 220, "display.max_columns", 20, "display.max_colwidth", 70):
+            print(ranking.to_string(index=False, na_rep="", float_format=lambda v: f"{v:.2f}"))
+        reference = "Validierungsset" if experiment.reference == "val" else "Trainingsdaten"
+        print(f"\nSortiert nach gepooltem KID gegen das {reference}, unbrauchbare und offene Läufe hinten.")
+        winners = {model: group.iloc[0] for model, group in ranking.groupby("Modell", sort=False)
+                   if pd.notna(group.iloc[0]["KID ×1000"]) and not group.iloc[0]["unbrauchbar"]}
+        missing = [model for model in experiment.plan["models"] if model not in winners]
+        if missing:
+            print(f"Noch kein fertiger, brauchbarer Lauf für: {', '.join(missing)}")
+        if winners:
+            overrides = {model: next(r.override for r in experiment.runs if r.name == row["Lauf"]) for model, row in winners.items()}
+            print("Gewinner je Modell, für `overrides` in configs/experiment.yaml:\n")
+            print(yaml.safe_dump({"overrides": overrides}, allow_unicode=True, sort_keys=False))
+        return 0
     if args.command == "plan":
         table = experiment.status_table()
         with pd.option_context("display.width", 200, "display.max_columns", 20):

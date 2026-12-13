@@ -55,6 +55,7 @@ evaluate = "spritegen.evaluation.evaluate:main"
 export-cards = "spritegen.generation.cards:main"
 card-server = "spritegen.generation.server:main"
 runs = "spritegen.training.runs:main"
+rating-sheet = "spritegen.evaluation.rating:main"
 experiment = "spritegen.training.experiment:main"
 
 [build-system]

@@ -7,7 +7,7 @@ Eingabe ist eine Tabelle im Langformat (CSV), eine Zeile pro Messwert:
     data_level  Datenstufe in Prozent (25, 50, 100)
     seed        Seed des Laufs
     class       Klasse oder "pooled" (über alle Klassen), Standard "pooled"
-    metric      kid, kid_over_floor, diversity, fd_dino, palette_dist_raw, palette_dist_post, grid_fidelity, dup_rate,
+    metric      kid, kid_over_floor, fd, diversity, palette_dist_raw, palette_dist_post, grid_fidelity, dup_rate,
                 copy_rate, seam_score, unusable, gpu_hours, vram_peak_gb, trainable_params, latency_ms, ...
     value       Messwert
     step        Trainingsschritt bei Verlaufswerten, leer beim Endwert des Laufs
@@ -42,6 +42,8 @@ NEUTRAL_BAR = "#2a78d6"
 LABELS = {
     "kid": "KID (niedriger ist besser)",
     "kid_over_floor": "KID über Rauschboden (niedriger ist besser)",
+    "fd": "FD auf Inception-Merkmalen, 200 je Klasse (niedriger ist besser)",
+    "fd_over_floor": "FD über Rauschboden (niedriger ist besser)",
     "diversity": "Diversität relativ zu echten Sprites (1 = gleich)",
     "grid_fidelity": "Pixelraster-Treue der Rohausgabe (1 = sauber)",
     "unusable": "Unbrauchbar (Duplikatrate über 20 %)",
@@ -444,7 +446,8 @@ def make_report(df: pd.DataFrame, out_dir, demo: bool = False) -> list[Path]:
     if not _final(df, "kid").empty:
         save(plot_learning_curves(df, "kid", demo=demo), "kid_lernkurven.png")
         save(plot_seed_spread(df, "kid", demo=demo), "kid_seed_streuung.png")
-    for metric, name in (("kid_over_floor", "kid_ueber_rauschboden_lernkurven.png"), ("diversity", "diversitaet_lernkurven.png")):
+    for metric, name in (("kid_over_floor", "kid_ueber_rauschboden_lernkurven.png"), ("fd", "fd_lernkurven.png"),
+                         ("diversity", "diversitaet_lernkurven.png")):
         if not _final(df, metric).empty:
             save(plot_learning_curves(df, metric, demo=demo), name)
     if not df[(df["metric"] == "kid") & (df["class"] != "pooled") & df["step"].isna()].empty:

@@ -81,6 +81,32 @@ def test_diversity_is_one_for_real_like_and_near_zero_for_collapsed_sprites():
     assert kid.diversity(collapsed, real) < 0.05
 
 
+def test_frechet_distance_matches_the_matrix_square_root_formula():
+    from scipy import linalg
+
+    rng = np.random.default_rng(4)
+    for n, d in ((40, 12), (30, 60)):  # mehr Bilder als Merkmale und umgekehrt (wie 500 gegen 2048)
+        x, y = rng.normal(size=(n, d)), rng.normal(0.4, 1.3, size=(n + 5, d))
+        s1, s2 = np.cov(x, rowvar=False), np.cov(y, rowvar=False)
+        expected = ((x.mean(0) - y.mean(0)) ** 2).sum() + np.trace(s1 + s2 - 2 * linalg.sqrtm(s1 @ s2).real)
+        assert kid.frechet_distance(x, y) == pytest.approx(expected, rel=1e-6)
+    shifted = rng.normal(size=(50, 4))
+    assert kid.frechet_distance(shifted, shifted + 2) == pytest.approx(16)  # nur die Mittelwerte verschieden: ‖Δμ‖²
+
+
+def test_fd_is_measured_at_a_fixed_number_of_images():
+    rng = np.random.default_rng(5)
+    real = rng.normal(size=(1000, 30))
+    few, many = rng.normal(0.2, 1, size=(200, 30)), rng.normal(0.2, 1, size=(800, 30))
+    assert kid.frechet_distance(real, few) > 1.3 * kid.frechet_distance(real, many)  # roh: hängt an der Bildzahl
+    assert kid.fd_at(real, few) == pytest.approx(kid.frechet_distance(real, few))  # 200 Bilder: alle
+    assert kid.fd_at(real, many) == pytest.approx(kid.fd_at(real, few), rel=0.15)  # bei gleicher Zahl gleich groß
+    groups = np.repeat([0, 1], [600, 200])
+    picked = kid._subsample(np.random.default_rng(0), 800, 200, groups)
+    assert (groups[picked] == 0).sum() == 150 and (groups[picked] == 1).sum() == 50  # Klassenanteile bleiben
+    assert np.isfinite(kid.fd_at(real, many, groups=groups))
+
+
 # --- Pixelraster-Treue ---------------------------------------------------------------------------------------------
 
 def test_grid_fidelity_is_one_for_clean_pixel_art_and_lower_for_soft_or_shifted_grids():
@@ -205,19 +231,26 @@ def test_new_metrics_and_the_data_column_are_written(generated):
         assert low <= high and np.isfinite([low, value, high]).all()
         assert metric(df, "diversity", cls)[0] > 0 and metric(df, "unusable", cls)[0] in (0, 1)
         assert 0 <= metric(df, "grid_fidelity", cls)[0] <= 1
+        assert metric(df, "fd", cls)[0] > 0
     assert metric(df, "step_ms")[0] > 0 and metric(df, "game_share")[0] == 0
     assert not metric(df, "kid_over_floor")  # ohne Rauschboden-Datei kein Abstand
 
 
 def test_distance_to_the_noise_floor_uses_the_file_of_the_same_dataset(generated, capsys):
-    pd.DataFrame({"class": ["wiese", "wald", "pooled"], "kid": [0.001, 0.002, 0.003]}).to_csv(
+    pd.DataFrame({"class": ["wiese", "wald", "pooled"], "kid": [0.001, 0.002, 0.003], "fd": [1.0, 2.0, 3.0]}).to_csv(
         generated / "kid_rauschboden_data.csv", index=False)
     assert evaluate.main(eval_args(generated, "g", "--bootstrap", "0")) == 0
     df = table(generated)
     assert metric(df, "kid_over_floor")[0] == pytest.approx(metric(df, "kid")[0] - 0.003)
     assert metric(df, "kid_over_floor", "wald")[0] == pytest.approx(metric(df, "kid", "wald")[0] - 0.002)
+    assert metric(df, "fd_over_floor", "wald")[0] == pytest.approx(metric(df, "fd", "wald")[0] - 2.0)
     assert not metric(df, "kid_low")  # --bootstrap 0
     assert "Rauschboden aus" in capsys.readouterr().out
+    assert evaluate.main(eval_args(generated, "g", "--bootstrap", "0", "--no-floor")) == 0
+    assert not metric(table(generated), "kid_over_floor")  # z. B. im Tuning gegen das Validierungsset
+    pd.DataFrame({"class": ["pooled"], "kid": [0.001]}).to_csv(generated / "kid_rauschboden_data.csv", index=False)
+    assert evaluate.main(eval_args(generated, "g", "--bootstrap", "0")) == 0  # ältere Datei ohne FD
+    assert metric(table(generated), "kid_over_floor") and not metric(table(generated), "fd_over_floor")
 
 
 def test_runs_with_too_many_duplicates_are_flagged_unusable(generated, capsys):

@@ -166,3 +166,50 @@ def test_ctrl_c_waits_for_the_training_to_save_instead_of_killing_it(monkeypatch
 
     monkeypatch.setattr(experiment.subprocess, "Popen", Failing)
     assert experiment.run_module("spritegen.evaluation.evaluate", []) == 130
+
+
+def test_tuning_variants_are_trained_measured_against_val_and_ranked(lab, capsys, monkeypatch):
+    plan = yaml.safe_load((lab / "plan.yaml").read_text(encoding="utf-8"))
+    plan.update(name="tune", models=["gan"], levels=[100], seeds=[0], checkpoints={},
+                variants={"gan": {"G1": {}, "G2": {"train": {"lr_g": 5e-4, "diffaug": {"prob": 0.5}}}}},
+                evaluate={"reference": "val", "bootstrap": 0}, results=str(lab / "results" / "tuning.csv"))
+    (lab / "tune.yaml").write_text(yaml.safe_dump(plan), encoding="utf-8")
+    calls = []
+    exp = experiment.Experiment(lab / "tune.yaml", lab / "runs", lab / "data.yaml", "cpu", execute=in_process(calls),
+                                out_dir=lab / "out-tune", log=lambda m: None)
+    assert [r.name for r in exp.runs] == ["gan-tune-g1-l100-s0", "gan-tune-g2-l100-s0"]
+    cfg = experiment.run_config(exp.plan, exp.runs[1])
+    assert cfg["train"]["lr_g"] == 5e-4 and cfg["train"]["diffaug"] == {"policy": ["translation"], "prob": 0.5}
+    assert exp.run_all() == 0
+    evaluations = [argv for name, argv in calls if name == "evaluate"]
+    assert len(evaluations) == 2  # kein Rauschboden beim Tuning
+    assert all("--no-floor" in argv and argv[argv.index("--reference") + 1].endswith("sets/mini/val") for argv in evaluations)
+    assert not (lab / "results" / "kid_rauschboden_mini.csv").exists()
+    ranking = exp.ranking()
+    assert list(ranking["Variante"]) == sorted(ranking["Variante"], key=lambda v: ranking.set_index("Variante").loc[v, "KID ×1000"])
+    assert "Variante" in exp.status_table().columns
+
+    monkeypatch.setattr(experiment, "runs_dir", lambda: lab / "runs")
+    capsys.readouterr()
+    results = pd.read_csv(lab / "results" / "tuning.csv")
+    results.loc[results["metric"] == "unusable", "value"] = 1.0  # der winzige Test-GAN kollabiert ohnehin
+    results.to_csv(lab / "results" / "tuning.csv", index=False)
+    assert experiment.main(["best", "--config", str(lab / "tune.yaml")]) == 0
+    out = capsys.readouterr().out
+    assert "Validierungsset" in out and "Noch kein fertiger, brauchbarer Lauf für: gan" in out and "overrides:" not in out
+
+    results.loc[results["metric"] == "unusable", "value"] = 0.0
+    kid_rows = (results["metric"] == "kid") & (results["class"] == "pooled")
+    results.loc[kid_rows & (results["run"] == "gan-tune-g2-l100-s0"), "value"] = 0.0  # G2 gewinnt
+    results.to_csv(lab / "results" / "tuning.csv", index=False)
+    assert experiment.main(["best", "--config", str(lab / "tune.yaml")]) == 0
+    winner = yaml.safe_load(capsys.readouterr().out.split("für `overrides` in configs/experiment.yaml:")[1])
+    assert winner == {"overrides": {"gan": {"train": {"lr_g": 5e-4, "diffaug": {"prob": 0.5}}}}}
+
+
+def test_unknown_reference_is_refused(lab):
+    plan = yaml.safe_load((lab / "plan.yaml").read_text(encoding="utf-8"))
+    plan["evaluate"] = {"reference": "test"}
+    (lab / "bad.yaml").write_text(yaml.safe_dump(plan), encoding="utf-8")
+    with pytest.raises(ValueError, match="train oder val"):
+        make(lab, [], ).__class__(lab / "bad.yaml", lab / "runs", log=lambda m: None)

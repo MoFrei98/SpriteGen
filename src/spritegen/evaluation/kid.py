@@ -1,5 +1,6 @@
-"""KID (Kernel Inception Distance, Bińkowski et al., 2018): erwartungstreuer MMD²-Schätzer mit Polynomkernel auf
-Inception-V3-Features, gemittelt über Teilstichproben.
+"""Abstände im Inception-Merkmalsraum: KID (Kernel Inception Distance, Bińkowski et al., 2018) als erwartungstreuer
+MMD²-Schätzer mit Polynomkernel, gemittelt über Teilstichproben, mit Bootstrap-Intervall; Fréchet-Abstand (FD, wie FID)
+bei fester Bildzahl; Diversität als mittlerer Abstand innerhalb einer Menge.
 
 Real- und Generiert-Bilder werden identisch pixelgenau (Nearest) um den Faktor 4 vergrößert, 64 px werden 256 px.
 Den Rest auf die 299 px des Netzes erledigt der Extraktor von torch-fidelity bilinear. Absolute Werte gelten deshalb
@@ -165,3 +166,48 @@ def diversity(generated: np.ndarray, real: np.ndarray, max_items: int = 1000, se
     echten, deutlich darunter deutet auf Mode Collapse (Forschungsdesign: Diversität, primäre Metrik)."""
     base = mean_pairwise_distance(real, max_items, seed)
     return mean_pairwise_distance(generated, max_items, seed) / base if base > 0 else float("nan")
+
+
+def frechet_distance(real: np.ndarray, generated: np.ndarray) -> float:
+    """Fréchet-Abstand zweier Merkmalsmengen (wie FID, hier auf denselben Inception-Merkmalen wie der KID):
+    ‖μ₁ − μ₂‖² + tr(Σ₁ + Σ₂ − 2(Σ₁Σ₂)^½).
+
+    Mit weniger Bildern als Merkmalen (500 gegen 2048) sind die Kovarianzen niedrigrangig. Statt der Matrixwurzel im
+    Merkmalsraum (2048×2048, langsam und numerisch heikel) wird tr((Σ₁Σ₂)^½) exakt als Summe der Singulärwerte von BᵀA
+    berechnet, mit Σ₁ = AAᵀ und Σ₂ = BBᵀ aus den zentrierten Merkmalen.
+    """
+    a = (real - real.mean(0)) / np.sqrt(len(real) - 1)
+    b = (generated - generated.mean(0)) / np.sqrt(len(generated) - 1)
+    root_trace = np.linalg.svd(b @ a.T, compute_uv=False).sum()
+    return float(((real.mean(0) - generated.mean(0)) ** 2).sum() + (a ** 2).sum() + (b ** 2).sum() - 2 * root_trace)
+
+
+def _subsample(rng: np.random.Generator, n: int, size: int, groups: np.ndarray | None) -> np.ndarray:
+    """Zufällige Auswahl ohne Zurücklegen, bei `groups` je Klasse im selben Anteil wie in der ganzen Menge."""
+    if groups is None:
+        return rng.choice(n, size, replace=False)
+    picked = []
+    for g in np.unique(groups):
+        members = np.flatnonzero(groups == g)
+        picked.append(rng.choice(members, max(2, round(size * len(members) / n)), replace=False))
+    return np.concatenate(picked)
+
+
+FD_SIZE = 200  # Bilder je Klasse, bei denen die FD gemessen wird (so viele hat das Validierungsset je Klasse)
+
+
+def fd_at(real: np.ndarray, generated: np.ndarray, size: int = FD_SIZE, repeats: int = 5, seed: int = 0,
+          groups: np.ndarray | None = None) -> float:
+    """FD bei fester Zahl erzeugter Bilder: Mittel über `repeats` Ziehungen von `size` Bildern (bei `groups` je Klasse
+    im selben Anteil), die Referenz bleibt vollständig. Hat die Menge nicht mehr Bilder, zählt sie ganz.
+
+    Die FD hängt stark von der Bildzahl ab (LoRA-Haus: 67 bei 200, 57 bei 500 Bildern), und die Hochrechnung auf
+    unendlich viele Bilder (Chong & Forsyth, 2020) beseitigt das bei 200 bis 500 Bildern und 2048 Merkmalen nicht
+    zuverlässig (geprüft am 13.12.2026). Mit fester Bildzahl sind Tuning (200 je Klasse), Versuchsplan (500) und
+    Rauschboden (200 Validierungsbilder) direkt vergleichbar.
+    """
+    if len(generated) <= size:
+        return frechet_distance(real, generated)
+    rng = np.random.default_rng(seed)
+    return float(np.mean([frechet_distance(real, generated[_subsample(rng, len(generated), size, groups)])
+                          for _ in range(repeats)]))

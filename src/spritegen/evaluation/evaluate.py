@@ -17,6 +17,10 @@ Gemessen wird auf den palettengesnappten Sprites (`snap/`, so landen sie im Spie
     kid_low, kid_high   95-%-Bootstrap-Intervall des KID (Unsicherheit durch die endliche Zahl an Bildern dieses Laufs)
     kid_over_floor      KID minus Rauschboden desselben Datensatzes (kid_rauschboden_<daten>.csv neben results.csv);
                         nur so sind Läufe auf verschiedenen Datensätzen vergleichbar
+    fd                  Fréchet-Abstand auf denselben Inception-Merkmalen (wie FID), sekundäre Metrik. Immer bei 200
+                        erzeugten Bildern je Klasse (gepoolt 800, Mittel aus 5 Ziehungen), weil die FD stark von der
+                        Bildzahl abhängt; so sind Tuning, Versuchsplan und Rauschboden vergleichbar
+    fd_over_floor       fd minus Rauschboden, wie kid_over_floor
     diversity           mittlerer Abstand zweier Sprites im Inception-Merkmalsraum relativ zu echten (1 = so vielfältig)
     palette_dist_raw    Farbabstand der Rohausgabe zur Referenzpalette (CIELAB), LoRA bei 512 px
     palette_dist_post   dasselbe nach dem Raster-Snap auf 64 px, vor dem Palette-Snap (danach ist er per Konstruktion 0)
@@ -69,12 +73,13 @@ def floor_file(results: Path, data: str) -> Path:
     return Path(results).parent / f"kid_rauschboden_{data}.csv"
 
 
-def load_floor(path: Path) -> dict[str, float] | None:
-    """KID-Rauschboden je Klasse (und gepoolt) aus einer Datei von `evaluate --floor`, None ohne Datei."""
+def load_floor(path: Path) -> dict[str, dict[str, float]] | None:
+    """Rauschboden je Metrik (kid, fd) und Klasse aus einer Datei von `evaluate --floor`, None ohne Datei.
+    Ältere Dateien haben nur den KID."""
     if not Path(path).is_file():
         return None
     floor = pd.read_csv(path)
-    return dict(zip(floor["class"], floor["kid"].astype(float)))
+    return {metric: dict(zip(floor["class"], floor[metric].astype(float))) for metric in ("kid", "fd") if metric in floor}
 
 
 def step_timing(log: Path) -> float | None:
@@ -130,11 +135,11 @@ def balanced(by_class: dict[str, np.ndarray], seed: int = 0) -> dict[str, np.nda
 
 def evaluate_run(run: RunDir, step: int | None, reference_dir: Path | None, augment_classes: list[str], device: torch.device,
                  subsets: int = 100, subset_size: int = 250, seam_pairs: int = 2000, with_kid: bool = True,
-                 extractor: kid_module.Extractor | None = None, floor: dict[str, float] | None = None,
+                 extractor: kid_module.Extractor | None = None, floor: dict[str, dict[str, float]] | None = None,
                  bootstrap: int = 1000, cache: dict | None = None, folder: Path | None = None) -> tuple[list[dict], dict]:
     """Misst einen Snapshot. `cache` (ein leeres dict, über mehrere Aufrufe weitergereicht) hält Referenz, Paletten und
     Referenzmerkmale, damit mehrere Snapshots desselben Laufs sie nur einmal berechnen. `bootstrap` 0 lässt das
-    KID-Intervall aus, `floor` (Rauschboden je Klasse) ergibt kid_over_floor."""
+    KID-Intervall aus, `floor` (Rauschboden je Metrik und Klasse, siehe `load_floor`) ergibt kid_over_floor und fd_over_floor."""
     state = RunState.load(run.state)
     cfg = yaml.safe_load(run.config.read_text(encoding="utf-8"))
     folder = folder or newest_generated(run, step)
@@ -198,6 +203,7 @@ def evaluate_run(run: RunDir, step: int | None, reference_dir: Path | None, augm
             if bootstrap:
                 v["kid_low"], v["kid_high"] = kid_module.kid_interval(ref_features[cls], gen_features[cls], bootstrap)
             v["diversity"] = kid_module.diversity(gen_features[cls], ref_features[cls])
+            v["fd"] = kid_module.fd_at(ref_features[cls], gen_features[cls])
         real_pooled = np.concatenate(list(ref_balanced.values()))
         gen_pooled = np.concatenate(list(gen_features.values()))
         pooled["kid"], pooled["kid_std"] = kid_module.kid(real_pooled, gen_pooled, subsets, subset_size)
@@ -205,10 +211,11 @@ def evaluate_run(run: RunDir, step: int | None, reference_dir: Path | None, augm
             pooled["kid_low"], pooled["kid_high"] = kid_module.kid_interval(
                 real_pooled, gen_pooled, bootstrap, real_groups=class_groups(ref_balanced), generated_groups=class_groups(gen_features))
         pooled["diversity"] = float(np.mean([values[c]["diversity"] for c in classes]))
-        if floor:
+        pooled["fd"] = kid_module.fd_at(real_pooled, gen_pooled, kid_module.FD_SIZE * len(classes), groups=class_groups(gen_features))
+        for metric, by_class in (floor or {}).items():
             for cls in [*classes, POOLED]:
-                if cls in floor:
-                    values[cls]["kid_over_floor"] = values[cls]["kid"] - floor[cls]
+                if cls in by_class:
+                    values[cls][f"{metric}_over_floor"] = values[cls][metric] - by_class[cls]
 
     model, level, seed = state.task, data_level(cfg), int(cfg["train"]["seed"])
     rows = []
@@ -260,14 +267,16 @@ def evaluate_floor(reference_dir: Path, val_dir: Path, classes: list[str], augme
     for cls in classes:
         value, spread = kid_module.kid(ref_features[cls], val_features[cls], subsets, subset_size)
         low, high = kid_module.kid_interval(ref_features[cls], val_features[cls], bootstrap) if bootstrap else (np.nan, np.nan)
-        rows.append({"class": cls, "kid": value, "kid_std": spread, "kid_low": low, "kid_high": high,
+        fd = kid_module.fd_at(ref_features[cls], val_features[cls])
+        rows.append({"class": cls, "kid": value, "kid_std": spread, "kid_low": low, "kid_high": high, "fd": fd,
                      "reference": len(reference[cls]), "validation": len(validation[cls])})
     ref_balanced, val_balanced = balanced(ref_features), balanced(val_features)
     real, val = np.concatenate(list(ref_balanced.values())), np.concatenate(list(val_balanced.values()))
     value, spread = kid_module.kid(real, val, subsets, subset_size)
     low, high = (kid_module.kid_interval(real, val, bootstrap, real_groups=class_groups(ref_balanced),
                                          generated_groups=class_groups(val_balanced)) if bootstrap else (np.nan, np.nan))
-    rows.append({"class": POOLED, "kid": value, "kid_std": spread, "kid_low": low, "kid_high": high,
+    fd = kid_module.fd_at(real, val, kid_module.FD_SIZE * len(classes), groups=class_groups(val_balanced))
+    rows.append({"class": POOLED, "kid": value, "kid_std": spread, "kid_low": low, "kid_high": high, "fd": fd,
                  "reference": sum(len(v) for v in reference.values()), "validation": sum(len(v) for v in validation.values())})
     return pd.DataFrame(rows)
 
@@ -292,7 +301,8 @@ def render_summary(summary: dict) -> str:
     names = [*classes, POOLED]
     values = summary["values"]
     shown = (("kid", "KID (×1000)", 1000), ("kid_low", "  95-%-Intervall unten", 1000), ("kid_high", "  95-%-Intervall oben", 1000),
-             ("kid_over_floor", "KID über Rauschboden (×1000)", 1000), ("diversity", "Diversität (1 = wie echt)", 1),
+             ("kid_over_floor", "KID über Rauschboden (×1000)", 1000), ("fd", "FD (200 je Klasse)", 1),
+             ("fd_over_floor", "FD über Rauschboden", 1), ("diversity", "Diversität (1 = wie echt)", 1),
              ("palette_dist_raw", "Palettenabstand roh", 1), ("palette_dist_post", "Palettenabstand nach Raster-Snap", 1),
              ("grid_fidelity", "Pixelraster-Treue roh", 1), ("dup_rate", "Duplikatrate (%)", 100), ("copy_rate", "Kopienrate (%)", 100),
              ("seam_score", "Naht-Score", 1))
@@ -308,7 +318,7 @@ def render_summary(summary: dict) -> str:
     lines.append(f"{'Palettengröße':<34}" + "".join(f"{summary['palette_sizes'].get(n, ''):>10}" for n in names))
     if "kid" in values[POOLED] and not summary.get("floor"):
         lines.append(f"Kein Rauschboden für {summary.get('data')}: `evaluate --floor --reference data/{summary.get('data')}/train` "
-                     "rechnen, dann erneut auswerten (für kid_over_floor).")
+                     "rechnen, dann erneut auswerten (für kid_over_floor und fd_over_floor).")
     bad = [n for n in classes if values[n].get("unusable")]
     if bad:
         lines.append(f"UNBRAUCHBAR nach Forschungsdesign (Duplikatrate über {UNUSABLE_DUP_RATE:.0%}): {', '.join(bad)}")
@@ -345,6 +355,7 @@ def main(argv=None) -> int:
     ap.add_argument("--subset-size", type=int, default=250, help="Größe einer Teilstichprobe für KID")
     ap.add_argument("--bootstrap", type=int, default=1000, help="Ziehungen für das KID-Intervall, 0 lässt es aus")
     ap.add_argument("--floor-file", type=Path, help="Rauschboden für kid_over_floor, Standard kid_rauschboden_<daten>.csv neben --results")
+    ap.add_argument("--no-floor", action="store_true", help="ohne Abstand zum Rauschboden (z. B. bei Referenz val im Tuning)")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--runs-dir", type=Path)
     args = ap.parse_args(argv)
@@ -365,7 +376,8 @@ def main(argv=None) -> int:
         floor_out.parent.mkdir(parents=True, exist_ok=True)
         floor.to_csv(floor_out, index=False)
         shown = floor.assign(**{c: floor[c] * 1000 for c in ("kid", "kid_std", "kid_low", "kid_high")})
-        print(f"KID-Rauschboden (×1000, {'Waben' if args.shape == 'hex' else 'Quadrate'}), echte Validierungssprites gegen die Referenz:")
+        print(f"Rauschboden ({'Waben' if args.shape == 'hex' else 'Quadrate'}), echte Validierungssprites gegen die Referenz. "
+              "KID ×1000, FD bei 200 Bildern je Klasse:")
         print(shown.to_string(index=False, float_format=lambda v: f"{v:.2f}"))
         print(f"Datei: {floor_out}")
         return 0
@@ -379,7 +391,7 @@ def main(argv=None) -> int:
     augment = list(load_config(args.data_config).get("augment_classes", []))
     cfg = yaml.safe_load(run.config.read_text(encoding="utf-8"))
     floor_path = args.floor_file or floor_file(args.results, dataset_name(cfg["data"]["root"]))
-    floor = load_floor(floor_path)
+    floor = None if args.no_floor else load_floor(floor_path)
     try:
         if args.all:
             folders = generated_folders(run)
