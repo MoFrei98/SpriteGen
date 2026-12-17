@@ -213,3 +213,119 @@ def test_unknown_reference_is_refused(lab):
     (lab / "bad.yaml").write_text(yaml.safe_dump(plan), encoding="utf-8")
     with pytest.raises(ValueError, match="train oder val"):
         make(lab, [], ).__class__(lab / "bad.yaml", lab / "runs", log=lambda m: None)
+
+
+def test_sampling_values_of_the_lora_winner_are_compared_on_val(lab, capsys, monkeypatch):
+    plan = yaml.safe_load((lab / "plan.yaml").read_text(encoding="utf-8"))
+    plan.update(name="tune", models=["lora"], levels=[100], seeds=[0], checkpoints={}, overrides={},
+                variants={"lora": {"L1": {}, "L4": {"model": {"rank": 8, "alpha": 8}}}},
+                evaluate={"reference": "val", "bootstrap": 0}, results=str(lab / "results" / "tuning.csv"),
+                sampling={"cfg": [2.0, 4.0], "steps": [2, 3], "per_class": 3, "results": str(lab / "results" / "sampling.csv")})
+    (lab / "tune.yaml").write_text(yaml.safe_dump(plan), encoding="utf-8")
+    calls = []
+    exp = experiment.Experiment(lab / "tune.yaml", lab / "runs", lab / "data.yaml", "cpu", lab / "cache",
+                                execute=in_process(calls), out_dir=lab / "out-tune", log=lambda m: None)
+    assert exp.run_sampling(exp.runs[0], exp.sampling_settings()) == 2  # noch nicht trainiert
+    assert exp.run_all() == 0
+    tuning = pd.read_csv(lab / "results" / "tuning.csv")
+    tuning.loc[tuning["metric"] == "unusable", "value"] = 0.0
+    tuning.loc[(tuning["metric"] == "kid") & (tuning["class"] == "pooled") & (tuning["run"] == "lora-tune-l4-l100-s0"), "value"] = -1.0
+    tuning.to_csv(lab / "results" / "tuning.csv", index=False)
+    winner = exp.lora_winner()
+    assert winner.name == "lora-tune-l4-l100-s0" and winner.override == {"model": {"rank": 8, "alpha": 8}}
+
+    calls.clear()
+    settings = exp.sampling_settings()
+    assert exp.sampling_combos(settings) == [(2.0, 2), (4.0, 2), (2.0, 3), (4.0, 3)]
+    assert exp.sampling_estimate(winner, settings) > 0
+    assert exp.run_sampling(winner, settings) == 0
+    generates = [argv for name, argv in calls if name == "generate"]
+    evaluations = [argv for name, argv in calls if name == "evaluate"]
+    assert len(generates) == len(evaluations) == 4
+    assert generates[1][generates[1].index("--cfg") + 1] == "4" and generates[1][generates[1].index("--steps") + 1] == "2"
+    assert all("--no-floor" in a and a[a.index("--reference") + 1].endswith("sets/mini/val") for a in evaluations)
+    folder = exp.sampling_folder(winner.name, 4.0, 3)
+    meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
+    assert meta["sampling"]["cfg"] == 4.0 and meta["sampling"]["steps"] == 3 and meta["per_class"] == 3
+    assert not (lab / "runs" / winner.name / "generated" / "step_00000012" / "sampling").exists()  # eigener Ordner
+    results = pd.read_csv(lab / "results" / "sampling.csv")
+    assert set(results["run"]) == {f"{winner.name}@cfg{c:g}-steps{s}" for c, s in exp.sampling_combos(settings)}
+    table = exp.sampling_table(winner, settings)
+    assert table["KID ×1000"].notna().all() and {"Rastertreue", "ms je Sprite"} <= set(table.columns)
+
+    calls.clear()
+    assert exp.run_sampling(winner, settings) == 0 and not calls  # alles da: nichts neu
+
+    results.loc[results["metric"] == "unusable", "value"] = 0.0
+    best = (results["metric"] == "kid") & (results["class"] == "pooled") & (results["run"] == f"{winner.name}@cfg2-steps3")
+    results.loc[best, "value"] = -1.0
+    results.to_csv(lab / "results" / "sampling.csv", index=False)
+    monkeypatch.setattr(experiment, "runs_dir", lambda: lab / "runs")
+    monkeypatch.setattr(experiment, "PROJECT_ROOT", lab)  # ablauf.log nicht ins Projekt
+    capsys.readouterr()
+    assert experiment.main(["sampling", "--config", str(lab / "tune.yaml")]) == 0
+    block = yaml.safe_load(capsys.readouterr().out.split("(Tuning-Gewinner plus Erzeugungswerte):")[1])
+    assert block == {"overrides": {"lora": {"model": {"rank": 8, "alpha": 8}, "sample": {"cfg": 2.0, "steps": 3}}}}
+    assert experiment.main(["sampling", "--config", str(lab / "tune.yaml"), "--run", "gan-gibt-es-nicht", "--dry-run"]) == 2
+    assert not (lab / "outputs" / "experiment" / "tune" / "ablauf.log").exists()  # nur angezeigt, nichts zu tun
+
+
+def test_evaluate_can_store_a_generated_folder_under_its_own_name(lab, capsys):
+    from spritegen.evaluation import evaluate
+    assert evaluate.main(["--run", "x", "--folder", "a", "--step", "1"]) == 2
+    assert "--folder geht nicht" in capsys.readouterr().err
+
+
+def test_pipeline_tunes_enters_the_winners_and_runs_the_main_plan(lab, monkeypatch):
+    from spritegen.evaluation import evaluate
+    monkeypatch.setattr(evaluate, "UNUSABLE_DUP_RATE", 1.1)  # der winzige Test-GAN kollabiert sonst
+    tune = yaml.safe_load((lab / "plan.yaml").read_text(encoding="utf-8"))
+    tune.update(name="tune", levels=[100], seeds=[0], checkpoints={}, overrides={},
+                variants={"gan": {"G1": {}, "G2": {"train": {"lr_g": 5e-4}}}, "lora": {"L1": {}, "L2": {"train": {"lr": 5e-4}}}},
+                evaluate={"reference": "val", "bootstrap": 0}, results=str(lab / "results" / "tuning.csv"),
+                sampling={"cfg": [2.0, 4.0], "steps": [2], "per_class": 3, "results": str(lab / "results" / "sampling.csv")})
+    (lab / "tune.yaml").write_text(yaml.safe_dump(tune), encoding="utf-8")
+    main_path = lab / "plan.yaml"
+    main_path.write_text("# Hauptplan, der Kommentar bleibt\n" + main_path.read_text(encoding="utf-8"), encoding="utf-8")
+    calls = []
+    kw = dict(runs_root=lab / "runs", data_config=lab / "data.yaml", device="cpu", latent_cache=lab / "cache",
+              execute=in_process(calls), log=lambda m: None, out_root=lab / "out")
+
+    assert experiment.run_pipeline(lab / "tune.yaml", main_path, dry_run=True, **kw) == 0 and not calls
+    # im Hauptplan stehen schon andere overrides: Tuning läuft, eingetragen wird nichts, Hauptplan startet nicht
+    assert experiment.run_pipeline(lab / "tune.yaml", main_path, **kw) == 1
+    assert "lr_g: 0.001" in main_path.read_text(encoding="utf-8")
+    assert not any("-t-" in argv[argv.index("--run") + 1] for name, argv in calls if "--run" in argv)
+    assert "andere overrides" in (lab / "out" / "tune" / "ablauf.log").read_text(encoding="utf-8")
+
+    text = main_path.read_text(encoding="utf-8")
+    plan = yaml.safe_load(text)
+    plan["overrides"] = {"gan": {}, "lora": {}}
+    main_path.write_text("# Hauptplan, der Kommentar bleibt\n" + yaml.safe_dump(plan, sort_keys=False), encoding="utf-8")
+    calls.clear()
+    assert experiment.run_pipeline(lab / "tune.yaml", main_path, **kw) == 0
+    tuned = experiment.Experiment(lab / "tune.yaml", lab / "runs", log=lambda m: None)
+    gan_winner = tuned.ranking().query("Modell == 'gan'").iloc[0]["Variante"]
+    entered = yaml.safe_load(main_path.read_text(encoding="utf-8"))["overrides"]
+    assert entered["gan"] == ({} if gan_winner == "G1" else {"train": {"lr_g": 5e-4}})
+    assert set(entered["lora"]["sample"]) == {"cfg", "steps"} and entered["lora"]["sample"]["steps"] == 2
+    assert main_path.read_text(encoding="utf-8").startswith("# Hauptplan, der Kommentar bleibt")
+    assert "eingetragen von `experiment pipeline`" in main_path.read_text(encoding="utf-8")
+    trained = [argv[argv.index("--run") + 1] for name, argv in calls if name in ("gan", "lora")]
+    assert trained == ["gan-t-l100-s0", "lora-t-l100-s0", "gan-t-l050-s0", "lora-t-l050-s0"]  # nur noch der Hauptplan
+    lora_cfg = yaml.safe_load((lab / "out" / "t" / "configs" / "lora-t-l100-s0.yaml").read_text(encoding="utf-8"))
+    assert lora_cfg["sample"]["cfg"] == entered["lora"]["sample"]["cfg"] and lora_cfg["sample"]["steps"] == 2
+
+    calls.clear()
+    assert experiment.run_pipeline(lab / "tune.yaml", main_path, **kw) == 0 and not calls  # alles fertig
+
+
+def test_overrides_block_is_replaced_without_touching_the_rest(tmp_path):
+    path = tmp_path / "p.yaml"
+    path.write_text("name: x\n# Kommentar\noverrides:\n  gan: {}\n  lora: {}\n\ngenerate:  # bleibt\n  per_class: 5\n", encoding="utf-8")
+    experiment.write_overrides(path, {"gan": {"train": {"lr_d": 4e-4}}, "lora": {"sample": {"cfg": 5.0, "steps": 30}}}, "Test")
+    text = path.read_text(encoding="utf-8")
+    assert text.startswith("name: x\n# Kommentar\noverrides:") and text.endswith("\ngenerate:  # bleibt\n  per_class: 5\n")
+    plan = yaml.safe_load(text)
+    assert plan["overrides"]["gan"] == {"train": {"lr_d": 4e-4}} and plan["generate"] == {"per_class": 5}
+    assert experiment.keep_awake(False) in (True, False)

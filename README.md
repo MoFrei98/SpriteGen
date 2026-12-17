@@ -452,6 +452,8 @@ Vor der ersten Auswertung rechnet er den Rauschboden des Datensatzes, falls er f
 | `experiment run --dry-run` | zeigt die nächsten Befehle, ändert nichts |
 | `experiment run --config configs/tuning.yaml` | Tuning: 6 Konfigurationen je Modell, siehe unten |
 | `experiment best --config configs/tuning.yaml` | Rangfolge nach KID auf dem Validierungsset und Gewinner je Modell |
+| `experiment pipeline` | alles am Stück: Tuning, Gewinner, Erzeugungswerte, Eintragen unter `overrides`, Hauptlauf (siehe unten) |
+| `experiment sampling --config configs/tuning.yaml` | Erzeugungswerte des LoRA-Gewinners (Guidance × Schritte) auf dem Validierungsset, `--dry-run` zeigt Befehle und Dauer, `--run NAME` für einen anderen LoRA-Lauf |
 
 - **Laufnamen:** `<modell>-<name>-l<stufe>-s<seed>`, z. B. `gan-haupt-l025-s0`. Der Seed gilt fürs Training und für die
   Dateiliste der Stufe (`<data>/levels/train_l025_s0.txt`), die Stufen eines Seeds sind ineinander enthalten.
@@ -469,8 +471,23 @@ Vor der ersten Auswertung rechnet er den Rauschboden des Datensatzes, falls er f
   | G6 | 1e-4 / 4e-4 | 0,5 | L6 | 2e-4 | 32 |
 
   `experiment best` sortiert je Modell nach gepooltem KID (mit Intervall, FD, Diversität, unbrauchbare und offene
-  Läufe hinten) und gibt den Gewinner als `overrides`-Block aus, der in `configs/experiment.yaml` kommt. Die
-  Erzeugungswerte des LoRA (Guidance, Schritte) werden danach separat auf dem Validierungsset bestimmt.
+  Läufe hinten) und gibt den Gewinner als `overrides`-Block aus, der in `configs/experiment.yaml` kommt.
+- **Erzeugungswerte des LoRA** (`experiment sampling`, Abschnitt `sampling` in `configs/tuning.yaml`): Der fertige
+  LoRA-Gewinner erzeugt ohne neues Training für jede Kombination aus Guidance 3, 5, 7,5, 10 und 20 oder 30 Schritten
+  200 Sprites je Klasse aus demselben Startrauschen (nach `<lauf>/generated/sampling/cfg<wert>_steps<zahl>/`).
+  Gemessen wird wie im Tuning gegen das Validierungsset (`outputs/results/sampling.csv`, in der Spalte `run` als
+  `<lauf>@cfg<wert>-steps<zahl>`). Die Rangfolge zeigt KID mit Intervall, FD, Diversität, Rastertreue, Farbabstand der
+  Rohausgabe und ms je Sprite; am Ende steht der vollständige `overrides`-Block fürs LoRA (Tuning-Gewinner plus
+  `sample: {cfg, steps}`). Überlappen die Intervalle, ist der schnellere Wert genauso gut. 8 Kombinationen, etwa 2 h.
+  Das muss vor dem Hauptlauf passieren, sonst müssten alle LoRA-Läufe neu erzeugt werden.
+- **Pipeline** (`experiment pipeline`, seit 17.12.): arbeitet `configs/tuning.yaml` ab, nimmt je Modell den Gewinner
+  (niedrigster gepoolter KID auf dem Validierungsset, brauchbar), bestimmt die Erzeugungswerte des LoRA-Gewinners,
+  trägt beides unter `overrides` in `configs/experiment.yaml` ein (nur dieser Block wird ersetzt, mit Datum und
+  Gewinnern als Kommentar) und startet den Hauptplan. Sie hält an, statt zu raten: ohne brauchbaren Gewinner, wenn
+  dort schon andere `overrides` stehen oder schon Hauptläufe ohne Tuning-Ergebnis begonnen haben. Derselbe Befehl setzt
+  an jeder Stelle fort, insgesamt etwa 38 h.
+- **Wach halten:** Solange `run`, `sampling` oder `pipeline` arbeiten, schläft Windows im Leerlauf nicht ein, der
+  Bildschirm darf ausgehen. „Energie sparen“ von Hand oder ein zugeklappter Deckel halten den Plan trotzdem an.
 - **Reihenfolge:** Seeds außen, dann Stufen (100 zuerst), dann Modelle. Nach dem ersten Seed liegt ein vollständiger
   Vergleich beider Modelle über alle Stufen vor.
 - **Prozesse:** jede Stufe läuft als eigener Prozess. Strg+C pausiert das Training sauber (der Plan wartet, bis
@@ -479,7 +496,7 @@ Vor der ersten Auswertung rechnet er den Rauschboden des Datensatzes, falls er f
   daneben unter `configs/`.
 - **Dauer:** etwa 1,1 h je GAN-Lauf und 0,5 h Training plus 30 min Erzeugen je LoRA-Lauf, mit Verlaufspunkten für
   alle Seeds (LoRA etwa 35 min je Lauf) zusammen etwa 25 h. Das Tuning braucht etwa 11 h (6 × 1,1 h GAN, 6 × 0,75 h
-  LoRA). Während der Läufe nicht spielen, sonst sind die GPU-Zeiten gestört (der Plan warnt).
+  LoRA), die Erzeugungswerte etwa 2 h. Während der Läufe nicht spielen, sonst sind die GPU-Zeiten gestört (der Plan warnt).
 
 ## Karten fürs Spiel (DorfGen)
 

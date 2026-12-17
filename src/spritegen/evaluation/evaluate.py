@@ -347,6 +347,9 @@ def main(argv=None) -> int:
     ap.add_argument("--floor-out", type=Path, help="Zieldatei für --floor, Standard outputs/results/kid_rauschboden_<Form>.csv")
     ap.add_argument("--step", type=int, nargs="+", help="Snapshot-Schritt(e) der erzeugten Sprites, Standard der neueste")
     ap.add_argument("--all", action="store_true", help="alle erzeugten Snapshots des Laufs")
+    ap.add_argument("--folder", type=Path, help="Ordner erzeugter Sprites (von `generate --out`) statt --step")
+    ap.add_argument("--label", help="Name in der Spalte run statt des Laufnamens, z. B. für Erzeugungsvarianten "
+                                    "desselben Snapshots (Zeilen mit demselben Namen und Schritt werden ersetzt)")
     ap.add_argument("--reference", type=Path, help="Referenzsprites je Klasse, Standard der Trainingsordner des Laufs")
     ap.add_argument("--data-config", type=Path, default=Path("configs/data.yaml"))
     ap.add_argument("--results", type=Path, default=Path("outputs/results/results.csv"))
@@ -384,6 +387,9 @@ def main(argv=None) -> int:
     if not args.run:
         print("--run NAME angeben (oder --floor).", file=sys.stderr)
         return 2
+    if args.folder and (args.step or args.all):
+        print("--folder geht nicht zusammen mit --step oder --all.", file=sys.stderr)
+        return 2
     run = RunDir((args.runs_dir or runs_dir()) / args.run)
     if not run.state.exists():
         print(f"Lauf {args.run} nicht gefunden in {run.path.parent}", file=sys.stderr)
@@ -393,7 +399,11 @@ def main(argv=None) -> int:
     floor_path = args.floor_file or floor_file(args.results, dataset_name(cfg["data"]["root"]))
     floor = None if args.no_floor else load_floor(floor_path)
     try:
-        if args.all:
+        if args.folder:
+            folders = [project_path(args.folder)]
+            if not (folders[0] / "meta.json").is_file():
+                raise FileNotFoundError(f"{folders[0]} enthält keine erzeugten Sprites (meta.json fehlt)")
+        elif args.all:
             folders = generated_folders(run)
             if not folders:
                 raise FileNotFoundError(f"{run.path.name} hat keine erzeugten Sprites, zuerst `generate --run {run.path.name}` ausführen")
@@ -404,6 +414,9 @@ def main(argv=None) -> int:
             rows, summary = evaluate_run(run, None, args.reference, augment, device, args.subsets, args.subset_size,
                                          with_kid=not args.no_kid, floor=floor, bootstrap=args.bootstrap, cache=cache,
                                          folder=folder)
+            if args.label:
+                rows = [dict(row, run=args.label) for row in rows]
+                summary["run"] = args.label
             append_results(args.results, rows)
             written += len(rows)
             print(render_summary(summary) + "\n")
