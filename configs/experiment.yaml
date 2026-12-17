@@ -19,9 +19,9 @@ configs:                      # Grundkonfiguration je Modell
 # Gewinner in genau dieser Form aus), z. B.
 #   gan: {train: {lr_g: 1.0e-4, lr_d: 4.0e-4}}
 #   lora: {model: {rank: 32, alpha: 32}}
-overrides:
-  gan: {}
-  lora: {}
+overrides:                    # eingetragen von `experiment pipeline` am 17.12.2026: gan G3, lora L3, Guidance 5, 30 Schritte
+  gan: {train: {lr_d: 0.0004, lr_g: 0.0001}}
+  lora: {sample: {cfg: 5.0, steps: 30}, train: {lr: 0.0002}}
 
 generate:
   per_class: 500              # Richtwert im Design
