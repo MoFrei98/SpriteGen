@@ -1,0 +1,40 @@
+# Nachträgliche Prüfung (festgelegt am 20.12.2026, NACH Auswertung des Hauptplans): Wird das LoRA mit doppelt so vielen
+# Schritten besser? Nicht Teil des ursprünglichen Versuchsplans, in der Arbeit als nachträglich kennzeichnen.
+#
+# Anlass: Im Hauptplan war das GAN nach 100 000 Schritten weitgehend gesättigt (KID ×1000 im Mittel 8,0 -> 7,1 ab
+# Schritt 60 000), das LoRA fiel am Ende noch (30,0 -> 23,1 von Schritt 3000 auf 4000) und schwankte stark zwischen den
+# Zwischenständen. 8000 Schritte entsprechen etwa 1 GPU-Stunde und damit etwa dem Aufwand eines GAN-Laufs.
+#
+# Vorab festgelegt: Es zählt der Endstand bei Schritt 8000 (500 Sprites je Klasse, gegen die Trainingsdaten wie im
+# Hauptplan), nicht der beste Zwischenstand. Verglichen wird mit lora-haupt-l100-s* (4000 Schritte) und
+# gan-haupt-l100-s*. Bis auf die Schrittzahl ist alles gleich wie im Hauptplan (configs/experiment.yaml). Die Lernrate ist
+# nach dem Aufwärmen konstant, hängt also nicht von der Gesamtzahl der Schritte ab.
+#
+# Aufruf: experiment run --config configs/nachpruefung.yaml   (Stand: experiment plan --config ...)
+
+name: nachpruefung
+data: data/sdxl3_hex
+models: [lora]
+levels: [100]
+seeds: [0, 1, 2]
+
+configs:
+  lora: configs/lora.yaml
+
+overrides:                    # wie im Hauptplan (Tuning-Gewinner L3, Guidance 5, 30 Schritte), dazu die Schrittzahl
+  lora: {sample: {cfg: 5.0, steps: 30}, train: {lr: 0.0002, total_steps: 8000}}
+
+generate:
+  per_class: 500
+  seed: 0
+
+checkpoints:                  # Verlauf hinter Schritt 4000, 1000 bis 4000 liegen aus dem Hauptplan vor
+  per_class: 200
+  seeds: [0, 1, 2]
+  steps:
+    lora: [5000, 6000, 7000]
+
+evaluate:
+  bootstrap: 1000
+
+results: outputs/results/nachpruefung.csv   # eigene Datei, die Ergebnisse des Hauptplans bleiben unverändert
