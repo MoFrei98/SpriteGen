@@ -1,0 +1,44 @@
+# Gegenprobe auf der zweiten Datenquelle (festgelegt am 21.12.2026, NACH Auswertung des Hauptplans): Hält der Abstand
+# zwischen cDCGAN und LoRA auch auf echter Pixel-Art (Composer-Waben aus LPC-Teilen, data/hex) statt auf SDXL-Daten?
+# Nicht Teil des ursprünglichen Versuchsplans, in der Arbeit als nachträglich kennzeichnen (Abschnitt 5.6).
+#
+# Vorab festgelegt: 100 % der Daten, Seeds 0 bis 2, beide Modelle mit den Tuning-Gewinnern und Erzeugungswerten aus dem
+# Hauptplan (auf den SDXL-Daten getunt, hier nicht neu getunt: Einschränkung). Es zählt der Endstand (500 Sprites je
+# Klasse, gegen die Trainingsdaten wie im Hauptplan). Die Composer-Daten haben nur Wiese, Wald und Feld, kein Haus.
+# Verlaufspunkte nur beim GAN (kosten dort Sekunden), beim LoRA nicht (je etwa 13 min).
+#
+# Vergleichbar mit dem Hauptplan nur über den Abstand zwischen den Modellen und zum jeweiligen Rauschboden, nicht über
+# die KID-Werte selbst (andere Daten, drei statt vier Klassen).
+#
+# Aufruf: experiment run --config configs/gegenprobe.yaml   (Stand: experiment plan --config ...)
+
+name: gegenprobe
+data: data/hex
+models: [gan, lora]
+levels: [100]
+seeds: [0, 1, 2]
+
+configs:
+  gan: configs/gan.yaml
+  lora: configs/lora.yaml
+
+overrides:                    # wie im Hauptplan (G3, L3, Guidance 5, 30 Schritte), dazu die drei Klassen der Composer-Daten
+  gan: {data: {classes: [wiese, wald, feld]}, train: {lr_d: 0.0004, lr_g: 0.0001}}
+  lora: {data: {classes: [wiese, wald, feld]}, sample: {cfg: 5.0, steps: 30}, train: {lr: 0.0002}}
+
+generate:
+  per_class: 500
+  seed: 0
+
+checkpoints:
+  per_class: 200
+  seeds: [0, 1, 2]
+  steps:
+    gan: [10000, 30000, 60000]
+
+evaluate:
+  bootstrap: 1000
+
+# eigener Ordner: Der alte Rauschboden der Composer-Waben (outputs/results/kid_rauschboden_hex.csv, 28.10.) hat noch
+# kein FD und kein Intervall, hier wird er mit dem aktuellen Stand neu berechnet
+results: outputs/results/gegenprobe/results.csv
