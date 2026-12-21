@@ -28,7 +28,8 @@ oder wenn dort schon Läufe mit den alten Einstellungen begonnen haben. Derselbe
 
 Fortsetzen: derselbe Befehl. Fertige Läufe, vorhandene Sprites und vorhandene Messwerte werden übersprungen,
 ein pausierter oder abgebrochener Lauf macht beim letzten Checkpoint weiter. Strg+C pausiert das laufende Training
-(wie bei train-gan/train-lora) und beendet den Plan danach.
+(wie bei train-gan/train-lora) und beendet den Plan danach. Beim Erzeugen oder Auswerten ist Strg+C ebenfalls eine
+Pause (Code 130), die angefangene Stufe läuft beim Fortsetzen von vorn.
 
 Jede Stufe läuft als eigener Prozess (train-gan/train-lora, generate, evaluate), so bleibt kein Speicher eines
 Laufs im nächsten hängen und ein Absturz trifft nur die Stufe. Die Konfiguration je Lauf liegt unter
@@ -350,10 +351,19 @@ class Experiment:
         self.note(f"{label} beendet mit Code {code} nach {(time.perf_counter() - start) / 60:.1f} min")
         return code
 
-    def ensure_floor(self, dry_run: bool) -> bool:
+    def stopped(self, run: PlannedRun, label: str, code: int) -> str:
+        """Ergebnis eines Laufs nach einer Stufe, die nicht mit 0 endete. Code 130 heißt Strg+C, also Pause: Erzeugen und
+        Auswerten speichern nichts Halbes, die Stufe läuft beim Fortsetzen von vorn."""
+        if code == 130:
+            self.note(f"{run.name}: {label} unterbrochen (Strg+C), läuft beim Fortsetzen von vorn")
+            return "pausiert"
+        return "fehler"
+
+    def ensure_floor(self, dry_run: bool) -> int:
+        """Rechnet den Rauschboden des Datensatzes, falls er fehlt. Gibt den Code der Stufe zurück (0: vorhanden)."""
         data = dataset_name(f"{self.plan['data']}/train")
         if self.reference == "val" or floor_file(self.results, data).is_file():
-            return True  # beim Tuning ist das Validierungsset die Referenz, ein Rauschboden passt dann nicht
+            return 0  # beim Tuning ist das Validierungsset die Referenz, ein Rauschboden passt dann nicht
         shape = (load_config(project_path(self.plan["configs"][self.plan["models"][0]])).get("data") or {}).get("shape", "square")
         argv = ["--floor", "--reference", f"{self.plan['data']}/train", "--validation", f"{self.plan['data']}/val",
                 "--shape", shape, "--results", str(self.results), "--device", self.device,
@@ -362,8 +372,8 @@ class Experiment:
             argv += ["--data-config", str(self.data_config)]
         if dry_run:
             self.say(f"würde Rauschboden rechnen: evaluate {' '.join(argv)}")
-            return True
-        return self.stage(f"Rauschboden {data}", MODULES["evaluate"], argv) == 0
+            return 0
+        return self.stage(f"Rauschboden {data}", MODULES["evaluate"], argv)
 
     def run_one(self, run: PlannedRun, dry_run: bool = False) -> str:
         """Trainiert, erzeugt und wertet einen Lauf aus, soweit noch offen. Gibt "fertig", "pausiert",
@@ -405,8 +415,9 @@ class Experiment:
                 if dry_run:
                     self.say(f"würde erzeugen: generate {' '.join(argv)}")
                     continue
-                if self.stage(f"{run.name}: Erzeugen Schritt {step}", MODULES["generate"], argv) != 0:
-                    return "fehler"
+                code = self.stage(f"{run.name}: Erzeugen Schritt {step}", MODULES["generate"], argv)
+                if code != 0:
+                    return self.stopped(run, f"Erzeugen Schritt {step}", code)
         table = self.read_results()
         todo = [step for step, _ in work if not self.measured(run, step, table)]
         if todo:
@@ -417,10 +428,12 @@ class Experiment:
             if dry_run:
                 self.say(f"würde auswerten: evaluate {' '.join(argv)}")
                 return "pausiert"
-            if not self.ensure_floor(dry_run):
-                return "fehler"
-            if self.stage(f"{run.name}: Auswertung {', '.join(map(str, todo))}", MODULES["evaluate"], argv) != 0:
-                return "fehler"
+            code = self.ensure_floor(dry_run)
+            if code != 0:
+                return self.stopped(run, "Rauschboden", code)
+            code = self.stage(f"{run.name}: Auswertung {', '.join(map(str, todo))}", MODULES["evaluate"], argv)
+            if code != 0:
+                return self.stopped(run, "Auswertung", code)
         return "fertig"
 
     def run_all(self, model: str | None = None, max_runs: int | None = None, dry_run: bool = False) -> int:

@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 21.12.2026 (259 Tests grün)
+Stand: 21.12.2026 (263 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -79,7 +79,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 17.12. | **Pipeline gestartet**: `experiment pipeline` verbindet Tuning, Gewinner, Erzeugungswerte, Eintragen unter `overrides` in `configs/experiment.yaml` und Hauptplan und hält an, statt zu raten (kein brauchbarer Gewinner, abweichende `overrides`, schon begonnene Hauptläufe). Solange der Plan arbeitet, verhindert er das Einschlafen im Leerlauf (Windows). Das Tuning startete um 03:52 mit `gan-tuning-g1-l100-s0`, wurde bei Schritt 4020 pausiert und von der Pipeline exakt fortgesetzt. Tuning fertig um 14:32, Erzeugungswerte des LoRA bis 16:27. Dann trug die Pipeline die Gewinner ein (G3, L3, Guidance 5, 30 Schritte) und startete den Hauptplan |
 | 17. bis 20.12. | **Hauptplan**, 18 Läufe. Unterbrochen: am 17.12. um 18:37 pausiert (weiter am 18.12. um 01:58), am 18.12. von 18:22 bis 18:40 pausiert, beide Male mit Strg+C beim Erzeugen, der angefangene Teil begann neu. Am 19.12. um 03:40 brach `lora-haupt-l025-s2` bei Schritt 120 ab: Die Claude-App hatte sich im Leerlauf aktualisiert und dabei ihre Terminals geschlossen. Neu gestartet am 20.12. um 02:13 in einem eigenen PowerShell-Fenster, mit Herunterfahren bei vollständigem Plan. Plan vollständig am 20.12. um 04:22, der Rechner fuhr herunter |
 | 20.12. | **Hauptplan ausgewertet**, Abbildungen und Tabellen für die Arbeit (`outputs/figures/haupt/`). Dabei aufgefallen: Das cDCGAN wiederholt wenige, fast pixelgleiche Motive, die Duplikatrate zählt nur exakte Kopien. **Nachprüfung** des LoRA mit 8000 Schritten (`configs/nachpruefung.yaml`) gestartet um 13:20, außerhalb der Claude-App |
-| 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet |
+| 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet. Bewertungsbogen `outputs/bewertung/final` erstellt (280 Kacheln). Gegenprobe auf den Composer-Daten (`configs/gegenprobe.yaml`) als geplante Aufgabe für den 22.12. um 04:00 eingerichtet, danach Projektverlauf nachtragen und herunterfahren. Zwei irreführende Meldungen korrigiert |
 
 ---
 
@@ -449,7 +449,7 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | GAN-Server startete nicht (`WinError 1455`, Auslagerungsdatei zu klein), weil der LoRA-Server noch lief | zuerst den laufenden Server beenden; es läuft immer nur ein Server |
 | Die Claude-App aktualisiert sich im Leerlauf und schließt dabei alle ihre Terminals; so brach am 19.12. `lora-haupt-l025-s2` ab | lange Läufe in einem eigenen PowerShell-Fenster aus dem Startmenü starten, nicht im Terminal der App |
 | Herunterfahren nach dem Plan klappte am 18./19.12. nicht: Der Wächter hing an der Prozessnummer und endete, als der Plan pausiert und neu gestartet wurde | im selben Fenster anhängen: `<Befehl>; if ($LASTEXITCODE -eq 0) { shutdown /s /t 0 }`, fährt nur bei vollständigem Plan herunter (am 20.12. bestätigt) |
-| Strg+C beim Erzeugen meldet „Fehler, Plan angehalten“ | ist eine Pause (Code 130), derselbe Befehl setzt fort, das angefangene Erzeugen beginnt neu. Meldung noch irreführend (offen) |
+| Strg+C beim Erzeugen meldet „Fehler, Plan angehalten“ | ist eine Pause (Code 130), derselbe Befehl setzt fort, das angefangene Erzeugen beginnt neu. Seit 21.12. meldet der Runner bei Code 130 im Erzeugen, Auswerten und Rauschboden „unterbrochen (Strg+C), läuft beim Fortsetzen von vorn“ und „pausiert“ |
 | Die Duplikatrate übersieht fast gleiche Sprites (GAN mit 11 bis 20 Motiven je Klasse bei 0 % Duplikaten) | nachträgliche Zählung mit `outputs/figures/haupt/beinahe_duplikate.py`, siehe Ergebnisse |
 
 ---
@@ -507,8 +507,8 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   oder auf den Composer-Daten nur 100 % mit drei Seeds (6 Läufe).
 - Erledigt: drei Datenstufen beibehalten, so ist der Hauptplan gelaufen.
 - Erledigt (13.12.): FD auf Inception-Merkmalen statt DINOv2 (Entscheidung von Morris), Nachtrag im Forschungsdesign.
-- Offen: zwei irreführende Meldungen korrigieren. `evaluate --no-floor` meldet trotzdem „Kein Rauschboden“, Strg+C beim
-  Erzeugen meldet „Fehler, Plan angehalten“ statt einer Pause.
+- Erledigt (21.12.): zwei irreführende Meldungen korrigiert. `evaluate --no-floor` meldet keinen fehlenden Rauschboden
+  mehr, Strg+C beim Erzeugen oder Auswerten gilt im Runner als Pause statt als Fehler (Code 130).
 - Offen: Die Skripte für die Abbildungen liegen nur in `outputs/figures/haupt/` (nicht im Repo), eventuell nach
   `plots.py` übernehmen.
 

@@ -52,6 +52,13 @@ def test_all_metrics_are_written_per_class_and_pooled_in_the_results_format(gene
     assert "KID" in out and "wiese" in out and "pooled" in out and "Palettengröße" in out
 
 
+def test_the_missing_noise_floor_is_only_mentioned_when_it_is_wanted(generated, capsys):
+    assert evaluate.main(eval_args(generated, "g")) == 0
+    assert "Kein Rauschboden" in capsys.readouterr().out
+    assert evaluate.main(eval_args(generated, "g", "--no-floor")) == 0  # z. B. Tuning gegen das Validierungsset
+    assert "Kein Rauschboden" not in capsys.readouterr().out
+
+
 def test_lora_run_is_evaluated_the_same_way(generated):
     assert evaluate.main(eval_args(generated, "l")) == 0
     df = table(generated)

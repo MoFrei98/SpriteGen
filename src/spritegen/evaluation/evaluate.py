@@ -296,7 +296,8 @@ def append_results(path: Path, rows: list[dict]) -> None:
     new.to_csv(path, index=False)
 
 
-def render_summary(summary: dict) -> str:
+def render_summary(summary: dict, floor_wanted: bool = True) -> str:
+    """Kurzbericht einer Auswertung. floor_wanted=False (--no-floor): kein Hinweis auf einen fehlenden Rauschboden."""
     classes = summary["classes"]
     names = [*classes, POOLED]
     values = summary["values"]
@@ -316,7 +317,7 @@ def render_summary(summary: dict) -> str:
         cells = (f"{values[n][key] * factor:>10.2f}" if key in values[n] else f"{'':>10}" for n in names)
         lines.append(f"{label:<34}" + "".join(cells))
     lines.append(f"{'Palettengröße':<34}" + "".join(f"{summary['palette_sizes'].get(n, ''):>10}" for n in names))
-    if "kid" in values[POOLED] and not summary.get("floor"):
+    if floor_wanted and "kid" in values[POOLED] and not summary.get("floor"):
         lines.append(f"Kein Rauschboden für {summary.get('data')}: `evaluate --floor --reference data/{summary.get('data')}/train` "
                      "rechnen, dann erneut auswerten (für kid_over_floor und fd_over_floor).")
     bad = [n for n in classes if values[n].get("unusable")]
@@ -419,7 +420,7 @@ def main(argv=None) -> int:
                 summary["run"] = args.label
             append_results(args.results, rows)
             written += len(rows)
-            print(render_summary(summary) + "\n")
+            print(render_summary(summary, floor_wanted=not args.no_floor) + "\n")
     except (FileNotFoundError, kid_module.InceptionNotAvailable) as error:
         print(f"FEHLER {error}", file=sys.stderr)
         return 3

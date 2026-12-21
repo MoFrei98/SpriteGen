@@ -111,6 +111,36 @@ def test_a_paused_training_stops_the_plan_and_the_same_command_resumes(lab):
     assert "gan-t-l050-s0" not in {argv[1] for name, argv in calls if name == "gan"}  # --max-runs 1
 
 
+@pytest.mark.parametrize("stage", ["generate", "evaluate"])
+def test_ctrl_c_while_generating_or_evaluating_is_a_pause_not_an_error(lab, stage):
+    calls = []
+    exp = make(lab, calls)
+    running = in_process(calls)
+    hit = []
+
+    def interrupt_once(module, argv):  # Strg+C: run_module meldet 130, die Stufe hat nichts Fertiges geschrieben
+        if module.endswith("." + stage) and not hit:
+            hit.append(argv)
+            return 130
+        return running(module, argv)
+
+    exp.execute = interrupt_once
+    assert exp.run_all(model="gan") == 130
+    log = (lab / "out" / "ablauf.log").read_text(encoding="utf-8")
+    assert "Fehler" not in log and "unterbrochen (Strg+C), läuft beim Fortsetzen von vorn" in log
+    assert "gan-t-l100-s0: pausiert, Plan angehalten. Derselbe Befehl setzt fort." in log
+    exp.execute = in_process(calls)
+    assert exp.run_all(model="gan") == 0  # derselbe Befehl setzt fort
+
+
+def test_a_failing_stage_is_still_an_error(lab):
+    exp = make(lab, [])
+    running = in_process([])
+    exp.execute = lambda module, argv: 1 if module.endswith(".generate") else running(module, argv)
+    assert exp.run_all(model="gan") == 1
+    assert "gan-t-l100-s0: Fehler, Plan angehalten." in (lab / "out" / "ablauf.log").read_text(encoding="utf-8")
+
+
 def test_a_diverged_run_is_skipped_and_the_plan_goes_on(lab):
     run = RunDir(lab / "runs" / "gan-t-l100-s0")
     run.make()
