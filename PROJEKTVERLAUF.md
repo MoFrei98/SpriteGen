@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 17.12.2026 (259 Tests grün)
+Stand: 21.12.2026 (259 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -13,6 +13,10 @@ Hypothesen laut Forschungsdesign: H1 LoRA erreicht einen niedrigeren KID als das
 weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das Forschungsdesign (Word-Dokument, siehe
 [Wo liegt was](#wo-liegt-was)); bei Widerspruch gelten dessen Nachträge.
 
+**Ergebnis (20./21.12.2026):** Keine der drei Hypothesen ist gestützt. Das cDCGAN erreicht in allen neun Seed-Paaren den
+niedrigeren KID, auch gegen ein doppelt so lang trainiertes LoRA. Es wiederholt dabei aber wenige Motive. Einzelheiten
+unter [Ergebnisse des Versuchsplans](#ergebnisse-des-versuchsplans).
+
 ---
 
 ## Inhalt
@@ -23,10 +27,11 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 4. [Pipeline](#pipeline)
 5. [Modelle und Training](#modelle-und-training)
 6. [Auswertung und Metriken](#auswertung-und-metriken)
-7. [Ergebnisse der Pilotläufe](#ergebnisse-der-pilotläufe)
-8. [Erkenntnisse und behobene Probleme](#erkenntnisse-und-behobene-probleme)
-9. [Offene Punkte](#offene-punkte)
-10. [Wo liegt was](#wo-liegt-was)
+7. [Ergebnisse des Versuchsplans](#ergebnisse-des-versuchsplans)
+8. [Ergebnisse der Pilotläufe](#ergebnisse-der-pilotläufe)
+9. [Erkenntnisse und behobene Probleme](#erkenntnisse-und-behobene-probleme)
+10. [Offene Punkte](#offene-punkte)
+11. [Wo liegt was](#wo-liegt-was)
 
 ---
 
@@ -37,10 +42,11 @@ weniger Daten, H3 das GAN streut stärker über die Seeds. Maßgeblich ist das F
 | Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`), darauf `*-sdxl-001`. Seit 09.12. der neue Datensatz in `data/sdxl2_hex`: alle vier Klassen neu erzeugt mit Farbanker und neuen Wald- und Feld-Prompts, farblich angeglichen, 940 von 4000 Rohbildern aussortiert, je Klasse 600 Train + 200 Val, eine Palette für alle Klassen (64 Farben). Darauf trainierten `gan-sdxl-002` und `lora-sdxl-002`. Seit 12.12. `data/sdxl3_hex`: dieselben Bilder, aber Felder nur mit senkrechten Reihen und gedämpftem Gelb, darauf `gan-sdxl-003` und `lora-sdxl-003` |
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
 | Auswertung | KID mit Bootstrap-Intervall und Abstand zum Rauschboden, FD auf Inception-Merkmalen, Diversität, Paletten-Treue, Pixelraster-Treue (LoRA), Duplikat- und Kopienrate, Naht-Score, Unbrauchbar-Kennzeichen, Aufwand, Laufprotokoll. Seit 13.12. arbeitet `experiment` den Versuchsplan (18 Läufe) fortsetzbar ab |
+| Versuchsplan | fertig: Tuning (12 Läufe, 17.12.), Hauptplan (18 Läufe, 17. bis 20.12.), Nachprüfung des LoRA mit 8000 Schritten (3 Läufe, 20./21.12.), alle ausgewertet. cDCGAN beim KID überall vorn, keine Hypothese gestützt. Abbildungen und Tabellen in `outputs/figures/haupt/` |
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, nicht ausgewertet), seit 09.12. auf dem neuen Datensatz `data/sdxl2_hex` (`gan-sdxl-002`, `lora-sdxl-002`, ausgewertet), seit 12.12. auf `data/sdxl3_hex` (`gan-sdxl-003`, `lora-sdxl-003`), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), `experiment pipeline` läuft seit 17.12. (Tuning etwa 11 h, Erzeugungswerte des LoRA etwa 2 h, Eintragen, Hauptplan etwa 25 h), danach Ergebnisse prüfen, zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung mit `rating-sheet` (nach dem Versuchsplan) |
+| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen und im Forschungsdesign nachtragen (Nachprüfung, Beinahe-Duplikate), zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung mit `rating-sheet` (jetzt möglich) |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -70,7 +76,10 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 11./12.12. | **Erster Test der `-002`-Läufe im Spiel** (vorher liefen dort versehentlich die `-001`-Läufe, der Schnellstart der README nannte sie noch; korrigiert): Untergrund, Stil und Wald passen, Morris ist zufrieden. Nur die Felder fallen heraus. Gemessen auf den Feld-Trainingssprites: Sättigung (CIELAB-Chroma) 47,6 gegen 30,7 bis 35,9 der anderen Klassen, Reihen in jeder Karte anders (55 % senkrecht, 21 % waagerecht, Büschel im Gitter, 20 % ohne klares Muster), dazu Felder nebeneinander ohne Fortsetzung. **Import erweitert** (`adjust` in `configs/import.yaml`): nur senkrechte Reihen, sehr saubere waagerechte um 90° gedreht, Sättigung über 30 auf 40 % des Überschusses gestaucht. Neuer Datensatz `data/sdxl3_hex`: Feld-Chroma 36,9, 559 von 600 Feld-Sprites mit senkrechten Reihen, 800 Feld-Sprites aus 449 Quellbildern (vorher etwa 700), 113 davon gedreht. Wiese, Wald und Haus unverändert. **Trainiert und ausgewertet** am 12.12.: `gan-sdxl-003` 14:22 bis 15:30 (1,10 GPU-h), `lora-sdxl-003` bis 16:07 (0,50 GPU-h), Auswertung bis 16:38. Erzeugte Felder jetzt einheitlich (Ergebnisse unter „Felder vereinheitlicht“). Kartenserver und Auswertung finden die Daten jetzt auch, wenn sie aus einem anderen Ordner gestartet werden (`project_path`) |
 | 13.12. | **Messinfrastruktur fürs Forschungsdesign nachgerüstet** (Einzelheiten unter „Auswertung und Metriken“): KID-Bootstrap-Intervall, Abstand zum Rauschboden je Datensatz (Spalte `data` in `results.csv`, alte Zeilen nachgetragen), Diversität im Merkmalsraum, Pixelraster-Treue beim Erzeugen (LoRA), Unbrauchbar-Kennzeichen, mehrere Snapshots in einem Durchgang (`generate --step …`, `evaluate --all`), Laufprotokoll je Sitzung (Code-Stand, Versionen, GPU, Datenprüfsumme, laufende Spiele), Seed-Tabelle in `plot-results` (nur ein Datensatz je Zeichnung). **Versuchsplan-Runner** `experiment` mit `configs/experiment.yaml`. Rauschboden `sdxl3_hex` und beide `-003`-Läufe neu ausgewertet: GAN gepoolt 7,0 (Intervall 6,5 bis 8,1), LoRA 17,7 (17,2 bis 18,7), Diversität 0,88 und 0,92. Beim Bootstrap fiel auf: Mit fester Zahl Bilder je Klasse muss jeder Klassenblock nach Klassenanteil gewichtet werden, sonst rutscht das gepoolte Intervall weit unter die Schätzung (per Simulation geprüft und behoben) |
 | 15.12. | **Erzeugungswerte des LoRA**: `experiment sampling` vergleicht für den Tuning-Gewinner Guidance 3, 5, 7,5 und 10 mit 20 und 30 Schritten auf dem Validierungsset, ohne neues Training, und gibt den fertigen `overrides`-Block aus. `evaluate` misst dafür beliebige Erzeugungsordner (`--folder`) unter eigenem Namen (`--label`). Vorher geprüft: Daten, Stufenlisten, Rauschboden mit FD, Snapshots, Platz und GPU sind bereit fürs Tuning |
-| 17.12. | **Pipeline gestartet**: `experiment pipeline` verbindet Tuning, Gewinner, Erzeugungswerte, Eintragen unter `overrides` in `configs/experiment.yaml` und Hauptplan und hält an, statt zu raten (kein brauchbarer Gewinner, abweichende `overrides`, schon begonnene Hauptläufe). Solange der Plan arbeitet, verhindert er das Einschlafen im Leerlauf (Windows). Das Tuning startete um 03:52 mit `gan-tuning-g1-l100-s0`, wurde bei Schritt 4020 pausiert und von der Pipeline exakt fortgesetzt |
+| 17.12. | **Pipeline gestartet**: `experiment pipeline` verbindet Tuning, Gewinner, Erzeugungswerte, Eintragen unter `overrides` in `configs/experiment.yaml` und Hauptplan und hält an, statt zu raten (kein brauchbarer Gewinner, abweichende `overrides`, schon begonnene Hauptläufe). Solange der Plan arbeitet, verhindert er das Einschlafen im Leerlauf (Windows). Das Tuning startete um 03:52 mit `gan-tuning-g1-l100-s0`, wurde bei Schritt 4020 pausiert und von der Pipeline exakt fortgesetzt. Tuning fertig um 14:32, Erzeugungswerte des LoRA bis 16:27. Dann trug die Pipeline die Gewinner ein (G3, L3, Guidance 5, 30 Schritte) und startete den Hauptplan |
+| 17. bis 20.12. | **Hauptplan**, 18 Läufe. Unterbrochen: am 17.12. um 18:37 pausiert (weiter am 18.12. um 01:58), am 18.12. von 18:22 bis 18:40 pausiert, beide Male mit Strg+C beim Erzeugen, der angefangene Teil begann neu. Am 19.12. um 03:40 brach `lora-haupt-l025-s2` bei Schritt 120 ab: Die Claude-App hatte sich im Leerlauf aktualisiert und dabei ihre Terminals geschlossen. Neu gestartet am 20.12. um 02:13 in einem eigenen PowerShell-Fenster, mit Herunterfahren bei vollständigem Plan. Plan vollständig am 20.12. um 04:22, der Rechner fuhr herunter |
+| 20.12. | **Hauptplan ausgewertet**, Abbildungen und Tabellen für die Arbeit (`outputs/figures/haupt/`). Dabei aufgefallen: Das cDCGAN wiederholt wenige, fast pixelgleiche Motive, die Duplikatrate zählt nur exakte Kopien. **Nachprüfung** des LoRA mit 8000 Schritten (`configs/nachpruefung.yaml`) gestartet um 13:20, außerhalb der Claude-App |
+| 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet |
 
 ---
 
@@ -108,9 +117,12 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 13.12. | **FD auf Inception-Merkmalen statt mit DINOv2** (Entscheidung von Morris) | kein weiteres Modell nötig. Weil die FD stark von der Bildzahl abhängt (LoRA-Haus 67 bei 200, 57 bei 500 Bildern), wird sie immer bei 200 Sprites je Klasse gemessen; eine Hochrechnung auf unendlich viele Bilder war bei 2048 Merkmalen nicht stabil. Nachteil: gleicher Merkmalsraum wie der KID, also keine unabhängige Sicht, der Einwand von Stein et al. (2023) gegen Inception trifft beide. Im Pilot ordnen KID und FD die Modelle nicht gleich (FD: LoRA vorn bei Wald und Haus). Nachtrag im Forschungsdesign | „FD mit DINOv2-Features“ (sekundäre Metrik) |
 | 13.12. | **Tuning-Raster** (Vorschlag angenommen von Morris): cDCGAN Lernraten (2e-4/2e-4, 1e-4/1e-4, TTUR 1e-4/4e-4) × DiffAugment-Anteil (1,0, 0,5); LoRA Lernrate (5e-5, 1e-4, 2e-4) × Rang 16/32 (Alpha = Rang) | Lernraten entscheiden beim GAN über Stabilität und Kollaps, beim LoRA, ob es den Stil sauber annimmt oder übersteuert; Rang begrenzt, wie viel das LoRA lernen kann. Schritte, Batch und Erzeugungswerte bleiben fest, Farb-Augmentierungen bleiben weg (Palette) | – |
 | 13.12. | **Verlaufspunkte für alle drei Seeds** (Entscheidung von Morris) | Stabilität über das Training auch über Seeds vergleichbar (H3), kostet etwa 4 h mehr | Verlaufspunkte nur für Seed 0 |
+| 17.12. | **Tuning-Gewinner** G3 (TTUR, Generator 1e-4, Diskriminator 4e-4) und L3 (Lernrate 2e-4, Rang 16), das LoRA erzeugt mit Guidance 5 und 30 Schritten. Von der Pipeline nach der vorab festgelegten Regel eingetragen (niedrigster KID auf dem Validierungsset unter den brauchbaren Läufen), Commit `520330c` | G2 und L1 lagen nur knapp dahinter (7,5 gegen 7,4 und 19,5 gegen 19,3, je ein Lauf). Guidance 5 war bei 20 und 30 Schritten am besten, 30 Schritte etwas besser (16,1 gegen 16,7) bei 1,23 statt 0,84 s je Sprite | bisherige Standardwerte (G1, L1, Guidance und Schritte aus `configs/lora.yaml`) |
+| 20.12. | **Nachprüfung: LoRA mit 8000 Schritten** (Vorschlag angenommen von Morris), 100 % der Daten, Seeds 0 bis 2, sonst wie der Hauptplan. Vorab festgelegt: Es zählt der Endstand bei 8000, nicht der beste Zwischenstand. In der Arbeit als nachträglich kennzeichnen | Der LoRA-Verlauf fiel bei 4000 Schritten noch deutlich, ohne Prüfung bliebe offen, ob das LoRA nur zu kurz trainiert war | – |
+| 20.12. | **cDCGAN gilt nicht als unbrauchbar** (Einschätzung von Morris nach der Sichtprüfung: einzelne Sprites gut) | Die Wiederholung von 11 bis 20 Motiven je Klasse wird als Einschränkung berichtet (partieller Mode Collapse). Kein Motiv dominiert (höchstens 39 von 500), das GAN hat den besseren KID; das Kriterium soll ein unbrauchbares GAN aus dem Vergleich nehmen, das trifft hier nicht zu | – |
 
-Noch nicht entschieden: Dorf dauerhaft raus, Unbrauchbar-Kriterium endgültig, Share-Alike
-mit dem Betreuer.
+Noch nicht entschieden: Dorf dauerhaft raus, Share-Alike mit dem Betreuer. Das Unbrauchbar-Kriterium (Duplikatrate
+über 20 % oder Kollaps in der Sichtprüfung) wurde am 20.12. angewandt, kein Lauf ist betroffen.
 
 ---
 
@@ -191,6 +203,94 @@ Gepoolte Werte gewichten jede Klasse gleich, wie die zufällige Ziehung im Spiel
 **Laufprotokoll** (`protokoll.json` je Lauf, seit 13.12.): je Sitzung Git-Commit und nicht eingecheckte Änderungen,
 Paketversionen, GPU und Treiber, SHA-256 der Trainingsbilder der Datenstufe, Kommandozeile und laufende Spiele (jede
 Minute geprüft, Programme unter `steamapps\common`, Epic, GOG, Xbox). Bisherige Läufe haben noch kein Protokoll.
+
+---
+
+## Ergebnisse des Versuchsplans
+
+Endstände mit 500 Sprites je Klasse, gemessen gegen den vollen Trainingsdatensatz, gepoolt, Mittel ± Standardabweichung
+über drei Seeds. KID ×1000, niedriger ist besser. Abbildungen, Tabellen (öffnen sich in Excel) und Bildunterschriften
+liegen in `outputs/figures/haupt/`, erzeugt mit den Skripten `abbildungen.py`, `beinahe_duplikate.py` und
+`motive_haus.py` im selben Ordner.
+
+### Tuning (17.12.2026)
+
+Je Variante ein Lauf (100 % der Daten, Seed 0), KID gegen das Validierungsset, 200 Sprites je Klasse:
+
+| cDCGAN | KID | LoRA | KID |
+|---|---|---|---|
+| **G3** TTUR 1e-4/4e-4 | **7,4** | **L3** Lernrate 2e-4 | **19,3** |
+| G2 1e-4/1e-4 | 7,5 | L1 1e-4 (bisher) | 19,5 |
+| G1 2e-4/2e-4 (bisher) | 8,7 | L2 5e-5 | 21,0 |
+| G6 TTUR, DiffAugment 0,5 | 37,9 | L6 2e-4, Rang 32 | 22,1 |
+| G4 DiffAugment 0,5 | 109 | L5 5e-5, Rang 32 | 28,2 |
+| G5 1e-4/1e-4, DiffAugment 0,5 | 136 | L4 Rang 32 | 28,8 |
+
+DiffAugment mit Anteil 0,5 schadet dem GAN stark, Rang 32 hilft dem LoRA nicht. Erzeugungswerte für L3: Guidance 5 am
+besten, mit 30 Schritten 16,1, mit 20 Schritten 16,7.
+
+### Hauptplan (17. bis 20.12.2026, 18 Läufe)
+
+| | 25 % | 50 % | 100 % |
+|---|---|---|---|
+| KID cDCGAN | 6,5 ± 3,0 | 6,1 ± 3,1 | 8,7 ± 1,3 |
+| KID LoRA | 19,3 ± 8,5 | 25,3 ± 5,7 | 24,8 ± 8,0 |
+| Abstand LoRA − GAN | 12,8 | 19,2 | 16,2 |
+| FD cDCGAN | 29,1 ± 8,7 | 30,5 ± 9,5 | 36,3 ± 1,9 |
+| FD LoRA | 38,3 ± 8,3 | 43,9 ± 4,5 | 44,4 ± 6,6 |
+
+KID je Seed (0/1/2): GAN 25 % 9,1/3,2/7,2, 50 % 8,6/2,6/7,1, 100 % 9,9/7,4/8,8; LoRA 25 % 10,8/19,3/27,8,
+50 % 18,9/29,8/27,2, 100 % 15,6/29,7/29,2. Abstand je Seed: 25 % 1,6/16,1/20,6, 50 % 10,3/27,2/20,1,
+100 % 5,7/22,3/20,5. Der KID-Rauschboden liegt bei etwa 0, der FD-Rauschboden bei 11,6.
+
+- **H1** (LoRA niedrigerer KID): nicht gestützt. Das GAN liegt in 9 von 9 Seed-Paaren vorn, die 95-%-Intervalle
+  überlappen nie. Bei der FD liegt es in 8 von 9 vorn (Ausnahme 25 %, Seed 0).
+- **H2** (Abstand wächst bei weniger Daten): nicht gestützt, 16,2, 19,2 und 12,8 bei 100, 50 und 25 %.
+- **H3** (GAN streut stärker): nicht gestützt. Das LoRA streut absolut mehr. Relativ zum Mittel ist es gemischt: bei
+  100 % streut das LoRA mehr (32 gegen 15 %), bei 50 % das GAN (51 gegen 23 %), bei 25 % beide gleich (44 und 46 %).
+- **Trainingsverlauf** (Mittel der 9 Läufe, Zwischenstände mit 200 Sprites je Klasse): GAN 30,7, 14,0, 8,0, 7,1 bei
+  10 000, 30 000, 60 000 und 100 000 Schritten, weitgehend gesättigt. LoRA 32,1, 30,4, 30,0, 23,1 bei 1000 bis 4000
+  Schritten, fällt noch und springt stark.
+- **Je Klasse** (100 %): GAN Wiese 8, Wald 15, Feld 12, Haus 57; LoRA 86, 46, 44, 64. Das Haus ist für beide am
+  schwersten. Die Wiesen des LoRA sind oft verrauscht oder braun-weiß gestreift.
+- **Weitere Werte** (100 %, GAN / LoRA): Diversität 0,86 / 0,93, Palettenabstand roh 2,3 / 5,7, Naht-Score 0,77 / 1,39,
+  Pixelraster-Treue (nur LoRA) 0,93. Duplikat- und Kopienrate 0 % in allen Läufen, kein Lauf unbrauchbar.
+- **Aufwand** (Median über 9 Läufe, GAN / LoRA): 1,01 / 0,47 GPU-Stunden, 36 / 425 ms je Trainingsschritt, VRAM-Peak
+  3,37 / 10,96 GiB, 26,38 / 3,19 Mio. trainierte Parameter, 0,13 / 1229 ms Erzeugung je Sprite. Während keines Laufs
+  lief ein Spiel. Reaper und ein Video bremsten zwei Läufe leicht (`gan-haupt-l025-s1`, `lora-haupt-l050-s1`, höchstens
+  etwa 3 bis 5 %).
+
+### Beinahe-Duplikate beim cDCGAN (nachträglich, 20.12.2026)
+
+Die Duplikatrate zählt nur pixelgleiche Sprites. `beinahe_duplikate.py` zählt zusätzlich fast gleiche (mittlerer
+CIELAB-Abstand je Pixel unter 10) und daraus die verschiedenen Motive unter 500 Sprites:
+
+| 100 % der Daten, Mittel der Seeds | Wiese | Wald | Feld | Haus |
+|---|---|---|---|---|
+| cDCGAN | 11 | 11 | 13 | 20 |
+| LoRA | 500 | 500 | 500 | 500 |
+| echte Sprites | 445 | 497 | 473 | 500 |
+
+Die genaue Zahl hängt von der Schwelle ab, der Abstand zum LoRA nicht. Mit weniger Daten erzeugt das GAN etwas mehr
+Motive (Haus bei 25 %: 83). Das häufigste Haus-Motiv kommt auf 39 von 500 (Seed 2). Kein Fehler beim Erzeugen, jedes
+Sprite hat eigenes Startrauschen. KID, FD und Diversität zeigen die Wiederholung nicht. Die erste Fassung der Zählung
+nahm je Klasse eine eigene Schwelle (beim Haus 19) und zählte so nur 7 Häuser; sie fasste sichtbar verschiedene Häuser
+zusammen und ist verworfen. Bewertung siehe Entscheidungen (20.12.).
+
+### Nachprüfung: LoRA mit 8000 Schritten (20./21.12.2026)
+
+Drei neue Läufe (keine fortgesetzten) mit 8000 statt 4000 Schritten, 100 % der Daten, sonst wie der Hauptplan:
+
+| KID ×1000 | Seed 0 | Seed 1 | Seed 2 | Mittel ± SD |
+|---|---|---|---|---|
+| LoRA, 4000 Schritte | 15,6 | 29,7 | 29,2 | 24,8 ± 8,0 |
+| **LoRA, 8000 Schritte** | 21,9 | 15,5 | 18,8 | **18,7 ± 3,2** |
+| cDCGAN | 9,9 | 7,4 | 8,8 | 8,7 ± 1,3 |
+
+Zwischenstände (Mittel): 21,0, 21,6 und 19,4 bei 5000, 6000 und 7000 Schritten, ab 5000 also kaum noch Gewinn. FD
+44,4 → 38,8 (GAN 36,3, bei Seed 1 liegt das LoRA mit 32,4 gegen 34,2 vorn). Je Klasse gewinnt vor allem die Wiese
+(86 → 54), Feld 44 → 35, Wald 46 → 52, Haus 64 → 62. Der Abstand zum GAN schrumpft von 16,2 auf 10,0, das GAN bleibt
+in allen drei Paaren vorn. Folgerung: Die 4000 Schritte haben das LoRA etwas benachteiligt, H1 bleibt nicht gestützt.
 
 ---
 
@@ -347,6 +447,10 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | GPU teilt sich mit Spielen (z. B. Enshrouded) | vor Läufen kein Spiel starten, sonst sind GPU-Zeiten unbrauchbar |
 | Unity-Filter mischte Magenta in die Kartenränder | Karten bekommen außerhalb der Wabe die Farbe des nächsten Innenpixels und werden pixelgenau auf 512 px vergrößert |
 | GAN-Server startete nicht (`WinError 1455`, Auslagerungsdatei zu klein), weil der LoRA-Server noch lief | zuerst den laufenden Server beenden; es läuft immer nur ein Server |
+| Die Claude-App aktualisiert sich im Leerlauf und schließt dabei alle ihre Terminals; so brach am 19.12. `lora-haupt-l025-s2` ab | lange Läufe in einem eigenen PowerShell-Fenster aus dem Startmenü starten, nicht im Terminal der App |
+| Herunterfahren nach dem Plan klappte am 18./19.12. nicht: Der Wächter hing an der Prozessnummer und endete, als der Plan pausiert und neu gestartet wurde | im selben Fenster anhängen: `<Befehl>; if ($LASTEXITCODE -eq 0) { shutdown /s /t 0 }`, fährt nur bei vollständigem Plan herunter (am 20.12. bestätigt) |
+| Strg+C beim Erzeugen meldet „Fehler, Plan angehalten“ | ist eine Pause (Code 130), derselbe Befehl setzt fort, das angefangene Erzeugen beginnt neu. Meldung noch irreführend (offen) |
+| Die Duplikatrate übersieht fast gleiche Sprites (GAN mit 11 bis 20 Motiven je Klasse bei 0 % Duplikaten) | nachträgliche Zählung mit `outputs/figures/haupt/beinahe_duplikate.py`, siehe Ergebnisse |
 
 ---
 
@@ -386,26 +490,32 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 
 - Magenta-Ausbluten auf Waben untersuchen: andere Hintergrundfarbe, mehr Schritte, Lernrate.
 - Feste Erzeugungswerte (CFG, Schritte) auf dem Validierungsset bestimmen. Erledigt (15.12.): Befehl
-  `experiment sampling` (Guidance 3/5/7,5/10 × 20/30 Schritte, Gewinner des Tunings, gleiches Startrauschen). Offen:
-  nach dem Tuning laufen lassen, vor dem Hauptlauf. Negativprompt bleibt leer.
+  `experiment sampling` (Guidance 3/5/7,5/10 × 20/30 Schritte, Gewinner des Tunings, gleiches Startrauschen). Erledigt
+  (17.12.): Guidance 5 und 30 Schritte für den Hauptplan. Negativprompt bleibt leer.
 - Erledigt (13.12.): Pixelraster-Treue als Metrik (`grid_fidelity`, beim Erzeugen gemessen).
 
 **Experimente**
 
 - Tuning mit 6 Konfigurationen je Modell, Auswahl per KID auf dem Validierungsset. Erledigt (13.12.): Raster
-  festgelegt, `configs/tuning.yaml`, `experiment best`. Offen: starten (etwa 11 h), Gewinner unter `overrides` in
-  `configs/experiment.yaml` eintragen.
+  festgelegt, `configs/tuning.yaml`, `experiment best`. Erledigt (17.12.): Tuning gelaufen, Gewinner G3 und L3
+  unter `overrides` in `configs/experiment.yaml`.
 - 18 Läufe (2 Modelle × Datenstufen 25/50/100 % × Seeds 0/1/2), etwa 25 Stunden mit Verlaufspunkten für alle Seeds.
   Erledigt (13.12.): Runner `experiment` (Plan, Fortsetzen, Pause, Divergenz, Rauschboden, Ablaufprotokoll),
-  Verlaufspunkte für alle drei Seeds bestätigt.
+  Verlaufspunkte für alle drei Seeds bestätigt. Erledigt (20.12.): alle 18 Läufe gelaufen und ausgewertet, dazu
+  die Nachprüfung des LoRA mit 8000 Schritten (21.12.).
 - Mit den Composer-Sprites als zweiter Datenquelle (08.12.) entscheiden: voller Versuchsplan auf beiden (36 Läufe)
   oder auf den Composer-Daten nur 100 % mit drei Seeds (6 Läufe).
-- Datenstufen und Laufzahl nach dem Pilot anpassen (eventuell zwei statt drei Stufen).
+- Erledigt: drei Datenstufen beibehalten, so ist der Hauptplan gelaufen.
 - Erledigt (13.12.): FD auf Inception-Merkmalen statt DINOv2 (Entscheidung von Morris), Nachtrag im Forschungsdesign.
+- Offen: zwei irreführende Meldungen korrigieren. `evaluate --no-floor` meldet trotzdem „Kein Rauschboden“, Strg+C beim
+  Erzeugen meldet „Fehler, Plan angehalten“ statt einer Pause.
+- Offen: Die Skripte für die Abbildungen liegen nur in `outputs/figures/haupt/` (nicht im Repo), eventuell nach
+  `plots.py` übernehmen.
 
 **Entscheidungen (Morris)**
 
-- Unbrauchbar-Kriterium endgültig festlegen (umgesetzt ist Duplikatrate über 20 %), Dorf dauerhaft raus.
+- Unbrauchbar-Kriterium: am 20.12. angewandt, kein Lauf unbrauchbar, das GAN gilt trotz wiederholter Motive nicht als
+  kollabiert (Einschätzung von Morris). Offen: Dorf dauerhaft raus.
 - Wabensprites ansehen und als stimmig abhaken.
 
 **Für die Arbeit**
@@ -415,8 +525,10 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   [docs/anhang_lizenzen_lpc.md](docs/anhang_lizenzen_lpc.md). Mit dem Betreuer nur noch klären, ob ihm die Nennung
   im Anhang und CC BY-SA in den Bildunterschriften reichen.
 - Erledigt (13.12.): Nutzerstudie ersetzt durch eine persönliche Einschätzung, Werkzeug `rating-sheet` steht,
-  Nachtrag im Forschungsdesign (Word, nachverfolgte Änderung). Offen: nach dem Versuchsplan mit den finalen Läufen
-  bewerten.
+  Nachtrag im Forschungsdesign (Word, nachverfolgte Änderung). Offen: jetzt mit den finalen Läufen
+  bewerten, der Versuchsplan ist fertig.
+- Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/`. Im
+  Forschungsdesign nachtragen: Nachprüfung mit 8000 Schritten und Zählung der Beinahe-Duplikate, beide nachträglich.
 - Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
 - KID-Erklärung schreiben. Credits der Packs für den Anhang liegen in `docs/anhang_lizenzen_lpc.md`.
 - Erledigt: Latenz einer LoRA-Karte im Live-Server, 1,1 s ohne und 1,2 s mit Nachbarn (07.12., RTX 5070 Ti).
@@ -430,9 +542,10 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | Code, Konfiguration, Tests | dieses Repo (`src/spritegen/`, `configs/`, `tests/`), GitHub `MoFrei98/SpriteGenLM` |
 | Anleitung zu allen Befehlen | [README.md](README.md) |
 | Ablauf zum Durchklicken | [notebooks/workflow.ipynb](notebooks/workflow.ipynb) |
-| Daten | `data/` (nicht im Repo): `raw/`, `processed/`, `composed/`, `hex/` (LPC), `sdxl/`, `sdxl_hex/` (erste SDXL-Bilder, Daten von `*-sdxl-001`), `sdxl2/`, `sdxl2_hex/` (neuer Datensatz ab 08.12.); Quellbilder unter `F:\ML\train_data_gen\dataset_raw`, angeglichen in `dataset_graded`, die alten Rohbilder in `_archiv\` |
+| Daten | `data/` (nicht im Repo): `raw/`, `processed/`, `composed/`, `hex/` (LPC), `sdxl/`, `sdxl_hex/` (erste SDXL-Bilder, Daten von `*-sdxl-001`), `sdxl2/`, `sdxl2_hex/` (neuer Datensatz ab 08.12.), `sdxl3/`, `sdxl3_hex/` (Felder vereinheitlicht, Daten des Versuchsplans); Quellbilder unter `F:\ML\train_data_gen\dataset_raw`, angeglichen in `dataset_graded`, die alten Rohbilder in `_archiv\` |
 | Läufe, Caches | `F:\ML\runs\`, `F:\ML\hf-cache\` (SD 1.5), `F:\ML\torch-cache\` (Inception), `F:\ML\latent-cache\` |
-| Messwerte, Bögen, Diagramme | `outputs/results/`, `outputs/compare/`, `outputs/figures/` (nicht im Repo) |
+| Messwerte, Bögen, Diagramme | `outputs/results/` (`tuning.csv`, `sampling.csv`, `results.csv` mit dem Hauptplan, `nachpruefung.csv`), `outputs/compare/`, `outputs/figures/`, Abbildungen zum Hauptplan in `outputs/figures/haupt/` (alles nicht im Repo) |
+| Ablauf der Versuchspläne | `outputs/experiment/<Plan>/ablauf.log` (`tuning`, `haupt`, `nachpruefung`) |
 | Forschungsdesign | `C:\Users\morri\OneDrive\Documents\Uni\!BACHELOR!\DorfGen\Forschungsdesign Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites.docx`, Nachträge vom 16.10., 28.10., 30.10. und 04.11. |
 | Abhakbare Checkliste | https://claude.ai/artifact/CS4BXV4kUx3xfobr7byKk6 |
 | Spiel DorfGen | Desktop: `F:\Unity\Projects\DorfGen`, Karten unter `Assets/StreamingAssets/Cards/lora/<art>/` und `Cards/gan/<art>/`. `cards_dir` in `configs/game.yaml` zeigt seit dem 19.11. auf den Desktop, auf dem Laptop `DORFGEN_CARDS_DIR` setzen |
