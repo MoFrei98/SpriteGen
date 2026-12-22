@@ -42,11 +42,11 @@ unter [Ergebnisse des Versuchsplans](#ergebnisse-des-versuchsplans).
 | Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`), darauf `*-sdxl-001`. Seit 09.12. der neue Datensatz in `data/sdxl2_hex`: alle vier Klassen neu erzeugt mit Farbanker und neuen Wald- und Feld-Prompts, farblich angeglichen, 940 von 4000 Rohbildern aussortiert, je Klasse 600 Train + 200 Val, eine Palette für alle Klassen (64 Farben). Darauf trainierten `gan-sdxl-002` und `lora-sdxl-002`. Seit 12.12. `data/sdxl3_hex`: dieselben Bilder, aber Felder nur mit senkrechten Reihen und gedämpftem Gelb, darauf `gan-sdxl-003` und `lora-sdxl-003` |
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
 | Auswertung | KID mit Bootstrap-Intervall und Abstand zum Rauschboden, FD auf Inception-Merkmalen, Diversität, Paletten-Treue, Pixelraster-Treue (LoRA), Duplikat- und Kopienrate, Naht-Score, Unbrauchbar-Kennzeichen, Aufwand, Laufprotokoll. Seit 13.12. arbeitet `experiment` den Versuchsplan (18 Läufe) fortsetzbar ab |
-| Versuchsplan | fertig: Tuning (12 Läufe, 17.12.), Hauptplan (18 Läufe, 17. bis 20.12.), Nachprüfung des LoRA mit 8000 Schritten (3 Läufe, 20./21.12.), alle ausgewertet. cDCGAN beim KID überall vorn, keine Hypothese gestützt. Abbildungen und Tabellen in `outputs/figures/haupt/`. Persönliche Einschätzung (22.12.): gesamt kein klarer Sieger, je Klasse das cDCGAN bei Wiese und Haus vorn, das LoRA beim Wald |
+| Versuchsplan | fertig: Tuning (12 Läufe, 17.12.), Hauptplan (18 Läufe, 17. bis 20.12.), Nachprüfung des LoRA mit 8000 Schritten (3 Läufe, 20./21.12.), Gegenprobe auf den Composer-Daten (6 Läufe, 22.12.), alle ausgewertet. cDCGAN beim KID überall vorn, auch auf echter Pixel-Art, keine Hypothese gestützt. Abbildungen und Tabellen in `outputs/figures/haupt/`. Persönliche Einschätzung (22.12.): gesamt kein klarer Sieger, je Klasse das cDCGAN bei Wiese und Haus vorn, das LoRA beim Wald |
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, nicht ausgewertet), seit 09.12. auf dem neuen Datensatz `data/sdxl2_hex` (`gan-sdxl-002`, `lora-sdxl-002`, ausgewertet), seit 12.12. auf `data/sdxl3_hex` (`gan-sdxl-003`, `lora-sdxl-003`), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen und im Forschungsdesign nachtragen (Nachprüfung, Beinahe-Duplikate), zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung in den Text übernehmen |
+| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen und im Forschungsdesign nachtragen (Nachprüfung, Beinahe-Duplikate, Gegenprobe), Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung in den Text übernehmen |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -80,8 +80,8 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 17. bis 20.12. | **Hauptplan**, 18 Läufe. Unterbrochen: am 17.12. um 18:37 pausiert (weiter am 18.12. um 01:58), am 18.12. von 18:22 bis 18:40 pausiert, beide Male mit Strg+C beim Erzeugen, der angefangene Teil begann neu. Am 19.12. um 03:40 brach `lora-haupt-l025-s2` bei Schritt 120 ab: Die Claude-App hatte sich im Leerlauf aktualisiert und dabei ihre Terminals geschlossen. Neu gestartet am 20.12. um 02:13 in einem eigenen PowerShell-Fenster, mit Herunterfahren bei vollständigem Plan. Plan vollständig am 20.12. um 04:22, der Rechner fuhr herunter |
 | 20.12. | **Hauptplan ausgewertet**, Abbildungen und Tabellen für die Arbeit (`outputs/figures/haupt/`). Dabei aufgefallen: Das cDCGAN wiederholt wenige, fast pixelgleiche Motive, die Duplikatrate zählt nur exakte Kopien. **Nachprüfung** des LoRA mit 8000 Schritten (`configs/nachpruefung.yaml`) gestartet um 13:20, außerhalb der Claude-App |
 | 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet. Bewertungsbogen `outputs/bewertung/final` erstellt (280 Kacheln). Gegenprobe auf den Composer-Daten (`configs/gegenprobe.yaml`) als geplante Aufgabe für den 22.12. um 04:00 eingerichtet, danach Projektverlauf nachtragen und herunterfahren. Zwei irreführende Meldungen korrigiert |
-| 22.12. | **Gegenprobe auf den Composer-Daten** (`configs/gegenprobe.yaml`, 6 Läufe, geplante Aufgabe um 04:00, außerhalb der Claude-App): Start 22.12. 04:00, letzte Meldung 22.12. 05:04. nicht vollständig, 0 von 6 Läufen ausgewertet, `experiment` endete mit Code 1. Automatisch nachgetragen vor dem Herunterfahren, Deutung steht aus |
-| 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen GPU-Zeit kann leicht erhöht sein. Paarvergleich um 12:36 ausgefüllt, vor dem Notenbogen (andere Reihenfolge als festgelegt), Notenbogen um 13:40, beides ausgewertet (siehe Ergebnisse, „Persönliche Einschätzung“) |
+| 22.12. | **Gegenprobe auf den Composer-Daten** (`configs/gegenprobe.yaml`, 6 Läufe, geplante Aufgabe, außerhalb der Claude-App): Start 22.12. 04:00, neu gestartet 22.12. 12:12, letzte Meldung 22.12. 17:44. GAN 7,3 ± 0,3, LoRA 31,8 ± 4,7 (KID ×1000), GAN in 3 von 3 Paaren vorn. Automatisch nachgetragen nach dem Lauf, Deutung siehe Ergebnisse |
+| 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen Training dauerte 34,2 statt 33,9 und 33,8 min wie bei Seed 1 und 2, also nur etwa 1 % länger. Paarvergleich um 12:36 ausgefüllt, vor dem Notenbogen (andere Reihenfolge als festgelegt), Notenbogen um 13:40, beides ausgewertet (siehe Ergebnisse, „Persönliche Einschätzung“) |
 
 ---
 
@@ -360,18 +360,45 @@ Sechs neue Läufe auf den Composer-Waben (`data/hex`, echte LPC-Pixel-Art, nur W
 Daten, Seeds 0 bis 2, beide Modelle mit den Tuning-Gewinnern und Erzeugungswerten aus dem Hauptplan (auf den
 SDXL-Daten getunt, hier nicht neu getunt). Konfiguration `configs/gegenprobe.yaml`, Messwerte in
 `outputs/results/gegenprobe/results.csv`, gemessen gegen die Trainingsdaten wie im Hauptplan.
-Stand: nicht vollständig, 0 von 6 Läufen ausgewertet, `experiment` endete mit Code 1. Automatisch nachgetragen am 22.12.2026 um 05:04 von
-`outputs/experiment/gegenprobe/projektverlauf_nachtragen.py`, **noch ohne Deutung**.
+Stand: vollständig, `experiment` endete mit Code 0. Automatisch nachgetragen am 22.12.2026 um 17:44 von
+`outputs/experiment/gegenprobe/projektverlauf_nachtragen.py`, Deutung von Hand ergänzt am 22.12.2026.
 
 | KID ×1000 | Seed 0 | Seed 1 | Seed 2 | Mittel ± SD |
 |---|---|---|---|---|
-| cDCGAN | – | – | – | **–** |
-| LoRA | – | – | – | **–** |
-| FD cDCGAN | – | – | – | – |
-| FD LoRA | – | – | – | – |
+| cDCGAN | 7,7 | 7,1 | 7,2 | **7,3 ± 0,3** |
+| LoRA | 36,3 | 32,3 | 26,9 | **31,8 ± 4,7** |
+| FD cDCGAN | 26,0 | 26,9 | 26,7 | 26,5 ± 0,5 |
+| FD LoRA | 58,0 | 53,1 | 53,5 | 54,9 ± 2,8 |
 
-- **Je Klasse** (KID ×1000, Mittel der Seeds, Wiese / Wald / Feld): cDCGAN – / – / –; LoRA – / – / –.
+- **Abstand** LoRA minus GAN: 28,6, 25,2, 19,7 (Mittel 24,5), das GAN liegt in 3 von 3 Paaren vorn.
+- **Je Klasse** (KID ×1000, Mittel der Seeds, Wiese / Wald / Feld): cDCGAN 12,8 / 24,2 / 9,6; LoRA 90,8 / 47,3 / 55,1.
+- **Rauschboden** (KID ×1000): gepoolt −0,1, Wiese 0,6, Wald 0,1, Feld −0,0; FD gepoolt 12,3 (`outputs/results/gegenprobe/kid_rauschboden_hex.csv`).
+- **Aufwand und Prüfungen:** cDCGAN 1,02 GPU-h (Median), Duplikatrate höchstens 0,0 %, unbrauchbar markiert: 0; LoRA 0,48 GPU-h (Median), Duplikatrate höchstens 0,0 %, unbrauchbar markiert: 0.
 - **Zum Vergleich:** Hauptplan 100 % auf den SDXL-Daten (vier Klassen) GAN 8,7 ± 1,3, LoRA 24,8 ± 8,0; Pilot auf den Composer-Waben (ein Lauf, ungetunt) GAN 7,2, LoRA 53,3. Die KID-Werte selbst sind zwischen den Datensätzen nicht vergleichbar, nur die Abstände.
+- **KID-Intervalle** (95 %, je Seed): cDCGAN 7,0 bis 8,4, 6,3 bis 7,8, 6,6 bis 8,0; LoRA 34,7 bis 38,4, 30,8 bis 33,9,
+  25,2 bis 28,5. Sie überlappen nie.
+- **Weitere Werte** (Mittel, GAN / LoRA): Diversität 0,98 / 0,97, Palettenabstand roh 2,3 / 9,3, Naht-Score 1,00 /
+  1,13. Während keines Laufs lief ein Spiel. Die Tests während des Trainings von `lora-gegenprobe-l100-s0` kosteten
+  etwa 1 % (34,2 statt 33,9 min).
+- **H1 auch auf echter Pixel-Art nicht gestützt:** Das cDCGAN liegt in allen drei Seed-Paaren vorn, die Intervalle
+  überlappen nie, die FD zeigt dasselbe (26,5 gegen 54,9 bei einem Rauschboden von 12,3).
+- **Der Abstand hängt nicht an den SDXL-Daten:** Auf den Composer-Daten ist er größer als auf den SDXL-Daten
+  (24,5 gegen 16,2 bei 100 %). Der Vorsprung des cDCGAN ist also kein Effekt der KI-erzeugten Trainingsdaten. Eine
+  mögliche Erklärung, nicht geprüft: Die Composer-Sprites sind aus wenigen Einzelteilen zusammengesetzt und sehr
+  einheitlich. Das liegt dem cDCGAN, das wenige Motive gut trifft (siehe Beinahe-Duplikate), mehr als dem LoRA, das
+  vom Bildwissen von SD 1.5 ausgeht.
+- **Tuning hilft dem LoRA auch hier:** Gegenüber dem ungetunten Pilot (ein Lauf) fällt sein KID von 53,3 auf 31,8,
+  das cDCGAN bleibt bei etwa 7. Der Abstand bleibt trotzdem groß.
+- **H3 wieder nicht gestützt:** Das LoRA streut zwischen den Seeds stärker, absolut (4,7 gegen 0,3) und relativ zum
+  Mittel (15 gegen 4 %), wie bei 100 % im Hauptplan.
+- **Je Klasse dasselbe Muster wie im Hauptplan:** Unter den drei gemeinsamen Klassen ist der Wald für das cDCGAN die schwerste (24 gegen 13 und
+  10, Hauptplan 15 gegen 8 und 12), die Wiese für das LoRA (91, Hauptplan 86). Das spricht dafür, dass die
+  Schwächen an den Modellen liegen und nicht am Datensatz.
+- **Palette:** Das LoRA trifft die Palette vor dem Snap auf den Composer-Daten noch schlechter als auf den SDXL-Daten
+  (9,3 gegen 5,7), das cDCGAN gleich gut (2,3). Nach dem Snap gilt die Palette für beide.
+- **Grenzen:** Die Einstellungen sind auf den SDXL-Daten getunt und hier nicht neu getunt, es gibt nur drei Klassen
+  und keine persönliche Einschätzung auf diesen Daten. Die Duplikatrate von 0 % erfasst wiederholte Motive nicht,
+  die Beinahe-Duplikate sind hier nicht gezählt.
 
 ---
 
@@ -586,8 +613,8 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   Erledigt (13.12.): Runner `experiment` (Plan, Fortsetzen, Pause, Divergenz, Rauschboden, Ablaufprotokoll),
   Verlaufspunkte für alle drei Seeds bestätigt. Erledigt (20.12.): alle 18 Läufe gelaufen und ausgewertet, dazu
   die Nachprüfung des LoRA mit 8000 Schritten (21.12.).
-- Mit den Composer-Sprites als zweiter Datenquelle (08.12.) entscheiden: voller Versuchsplan auf beiden (36 Läufe)
-  oder auf den Composer-Daten nur 100 % mit drei Seeds (6 Läufe).
+- Erledigt (22.12.): Composer-Sprites als zweite Datenquelle (08.12.) nur mit 100 % und drei Seeds (6 Läufe) als
+  Gegenprobe, siehe Ergebnisse. Offen: im Forschungsdesign nachtragen, eventuell Beinahe-Duplikate zählen.
 - Erledigt: drei Datenstufen beibehalten, so ist der Hauptplan gelaufen.
 - Erledigt (13.12.): FD auf Inception-Merkmalen statt DINOv2 (Entscheidung von Morris), Nachtrag im Forschungsdesign.
 - Erledigt (21.12.): zwei irreführende Meldungen korrigiert. `evaluate --no-floor` meldet keinen fehlenden Rauschboden
@@ -614,7 +641,8 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   Forschungsdesign nachgetragen. Offen: Ergebnisse in den Text übernehmen, in der Methodik die Abweichungen und die
   nachträglich gewählten Tests nennen, eventuell eine Abbildung je Klasse.
 - Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/`. Im
-  Forschungsdesign nachtragen: Nachprüfung mit 8000 Schritten und Zählung der Beinahe-Duplikate, beide nachträglich.
+  Forschungsdesign nachtragen: Nachprüfung mit 8000 Schritten, Zählung der Beinahe-Duplikate und Gegenprobe auf den
+  Composer-Daten, alle nachträglich.
 - Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
 - Forschungsdesign liegt in mehreren Fassungen: Die Hauptdatei ist vom 13.12., die Nachträge vom 14., 18. und 22.12. stehen jeweils in einer neuen Kopie (`Forschungsdesign (mit Nachtrag <Datum>).docx`), die neueste enthält alle. Offen: in Word die Änderungen prüfen, annehmen und die neueste Fassung zur Hauptdatei machen.
 - KID-Erklärung schreiben. Credits der Packs für den Anhang liegen in `docs/anhang_lizenzen_lpc.md`.
