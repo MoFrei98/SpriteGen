@@ -42,11 +42,11 @@ unter [Ergebnisse des Versuchsplans](#ergebnisse-des-versuchsplans).
 | Daten | bisher: 3 Klassen aus LPC-Teilen (Composer). Ab 12.11.: eigene SDXL-Bilder, importiert mit `import-images` (Wiese, Wald, Feld, Haus je 600 Train + 200 Val, 48 Farben je Klasse, als Wabe in `data/sdxl_hex`), darauf `*-sdxl-001`. Seit 09.12. der neue Datensatz in `data/sdxl2_hex`: alle vier Klassen neu erzeugt mit Farbanker und neuen Wald- und Feld-Prompts, farblich angeglichen, 940 von 4000 Rohbildern aussortiert, je Klasse 600 Train + 200 Val, eine Palette für alle Klassen (64 Farben). Darauf trainierten `gan-sdxl-002` und `lora-sdxl-002`. Seit 12.12. `data/sdxl3_hex`: dieselben Bilder, aber Felder nur mit senkrechten Reihen und gedämpftem Gelb, darauf `gan-sdxl-003` und `lora-sdxl-003` |
 | Modelle | cDCGAN und LoRA implementiert, pausier- und fortsetzbar trainierbar |
 | Auswertung | KID mit Bootstrap-Intervall und Abstand zum Rauschboden, FD auf Inception-Merkmalen, Diversität, Paletten-Treue, Pixelraster-Treue (LoRA), Duplikat- und Kopienrate, Naht-Score, Unbrauchbar-Kennzeichen, Aufwand, Laufprotokoll. Seit 13.12. arbeitet `experiment` den Versuchsplan (18 Läufe) fortsetzbar ab |
-| Versuchsplan | fertig: Tuning (12 Läufe, 17.12.), Hauptplan (18 Läufe, 17. bis 20.12.), Nachprüfung des LoRA mit 8000 Schritten (3 Läufe, 20./21.12.), alle ausgewertet. cDCGAN beim KID überall vorn, keine Hypothese gestützt. Abbildungen und Tabellen in `outputs/figures/haupt/` |
+| Versuchsplan | fertig: Tuning (12 Läufe, 17.12.), Hauptplan (18 Läufe, 17. bis 20.12.), Nachprüfung des LoRA mit 8000 Schritten (3 Läufe, 20./21.12.), alle ausgewertet. cDCGAN beim KID überall vorn, keine Hypothese gestützt. Abbildungen und Tabellen in `outputs/figures/haupt/`. Persönliche Einschätzung (22.12.): gesamt kein klarer Sieger, je Klasse das cDCGAN bei Wiese und Haus vorn, das LoRA beim Wald |
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, nicht ausgewertet), seit 09.12. auf dem neuen Datensatz `data/sdxl2_hex` (`gan-sdxl-002`, `lora-sdxl-002`, ausgewertet), seit 12.12. auf `data/sdxl3_hex` (`gan-sdxl-003`, `lora-sdxl-003`), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen und im Forschungsdesign nachtragen (Nachprüfung, Beinahe-Duplikate), zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung: Notenbogen und Paarvergleich ausfüllen (`outputs/bewertung/final/`) |
+| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen und im Forschungsdesign nachtragen (Nachprüfung, Beinahe-Duplikate), zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung in den Text übernehmen |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -81,7 +81,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 20.12. | **Hauptplan ausgewertet**, Abbildungen und Tabellen für die Arbeit (`outputs/figures/haupt/`). Dabei aufgefallen: Das cDCGAN wiederholt wenige, fast pixelgleiche Motive, die Duplikatrate zählt nur exakte Kopien. **Nachprüfung** des LoRA mit 8000 Schritten (`configs/nachpruefung.yaml`) gestartet um 13:20, außerhalb der Claude-App |
 | 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet. Bewertungsbogen `outputs/bewertung/final` erstellt (280 Kacheln). Gegenprobe auf den Composer-Daten (`configs/gegenprobe.yaml`) als geplante Aufgabe für den 22.12. um 04:00 eingerichtet, danach Projektverlauf nachtragen und herunterfahren. Zwei irreführende Meldungen korrigiert |
 | 22.12. | **Gegenprobe auf den Composer-Daten** (`configs/gegenprobe.yaml`, 6 Läufe, geplante Aufgabe um 04:00, außerhalb der Claude-App): Start 22.12. 04:00, letzte Meldung 22.12. 05:04. nicht vollständig, 0 von 6 Läufen ausgewertet, `experiment` endete mit Code 1. Automatisch nachgetragen vor dem Herunterfahren, Deutung steht aus |
-| 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen GPU-Zeit kann leicht erhöht sein. Paarvergleich um 12:36 ausgefüllt, vor dem Notenbogen (andere Reihenfolge als festgelegt) |
+| 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen GPU-Zeit kann leicht erhöht sein. Paarvergleich um 12:36 ausgefüllt, vor dem Notenbogen (andere Reihenfolge als festgelegt), Notenbogen um 13:40, beides ausgewertet (siehe Ergebnisse, „Persönliche Einschätzung“) |
 
 ---
 
@@ -295,6 +295,65 @@ Zwischenstände (Mittel): 21,0, 21,6 und 19,4 bei 5000, 6000 und 7000 Schritten,
 (86 → 54), Feld 44 → 35, Wald 46 → 52, Haus 64 → 62. Der Abstand zum GAN schrumpft von 16,2 auf 10,0, das GAN bleibt
 in allen drei Paaren vorn. Folgerung: Die 4000 Schritte haben das LoRA etwas benachteiligt, H1 bleibt nicht gestützt.
 
+### Persönliche Einschätzung (22.12.2026)
+
+Blinde Selbstbewertung durch Morris mit Kacheln aus den sechs Läufen mit 100 % der Daten (Seeds 0 bis 2).
+Notenbogen: 280 Kacheln (je Lauf und Klasse 10, dazu je Klasse 10 echte aus dem Validierungsset), drei Kriterien von
+1 (schlecht) bis 5 (sehr gut). Paarvergleich: 60 Paare cDCGAN gegen LoRA, 15 je Klasse, mit anderen Kacheln als im
+Notenbogen. Ausgefüllt am 22.12., die Paare um 12:36, die Noten um 13:40, also in umgekehrter Reihenfolge als
+festgelegt. Eine Note fehlt (Nr. 7, LoRA-Wiese, „erkennbar“). Rohdaten und Auswertung in `outputs/bewertung/final/`
+(`bewertung_auswertung.csv`, `paarvergleich_auswertung.csv`), erzeugt mit `rating-sheet score`.
+
+| Mittel ± SD | echt (n = 40) | cDCGAN (n = 120) | LoRA (n = 120) | GAN − LoRA | p je Kachel | p je Lauf |
+|---|---|---|---|---|---|---|
+| Saubere Pixel-Art | 4,50 ± 0,75 | 3,99 ± 1,10 | 4,03 ± 0,93 | −0,04 | 0,82 | 0,79 |
+| Klasse erkennbar | 4,75 ± 0,63 | 4,30 ± 1,11 | 4,46 ± 1,00 | −0,16 | 0,14 | 0,46 |
+| Würde ich im Spiel verwenden | 4,10 ± 1,10 | 3,94 ± 1,30 | 3,62 ± 1,26 | +0,33 | 0,02 | 0,15 |
+
+p je Kachel: Mann-Whitney-U, zweiseitig. p je Lauf: Welch-t auf den Mittelwerten der Läufe (3 gegen 3). Beide Tests
+sind nachträglich gewählt, festgelegt waren nur Mittelwert und Streuung (Noten) sowie Wilson-Intervall und
+Binomialtest (Paare).
+
+| Je Klasse | „im Spiel“ echt | cDCGAN | LoRA | p je Kachel | Paare: GAN gewinnt | p (Binomialtest) |
+|---|---|---|---|---|---|---|
+| Wiese | 4,6 | 4,07 | 3,07 | 0,001 | 13 von 15 | 0,007 |
+| Wald | 3,2 | 2,83 | 4,10 | 0,003 | 4 von 15 | 0,12 |
+| Feld | 4,6 | 4,77 | 4,33 | 0,45 | 7 von 15 | 1,00 |
+| Haus | 4,0 | 4,10 | 2,97 | < 0,001 | 12 von 15 | 0,035 |
+| alle | 4,10 | 3,94 | 3,62 | 0,02 | 36 von 60 (60 %, 95-%-Intervall 47 bis 71 %) | 0,16 |
+
+- **Der Anker trägt:** Die echten Kacheln liegen bei allen drei Kriterien vorn, die Skala trennt also.
+- **Gesamt kein klarer Sieger:** Bei Sauberkeit und Erkennbarkeit liegen die Modelle gleichauf. Beim Gesamturteil
+  „im Spiel verwenden“ liegt das cDCGAN vorn (3,94 gegen 3,62, Note 4 oder 5 bei 72 gegen 57 % der Kacheln) und fast
+  gleichauf mit den echten Kacheln. Im Paarvergleich gewinnt es 60 % der Paare, das Intervall schließt 50 % aber ein.
+  Je Lauf ist auch der Notenabstand nicht gesichert: Die Seeds streuen so stark wie die Modelle auseinanderliegen
+  (Mittel je Lauf GAN 4,03/4,12/3,68, LoRA 3,65/3,80/3,40). Der Test je Kachel überschätzt die Sicherheit, weil
+  Kacheln aus demselben Lauf nicht unabhängig sind.
+- **Die Klasse entscheidet:** Je Klasse kippt das Bild, und Noten und Paare zeigen in dieselbe Richtung, obwohl sie
+  verschiedene Kacheln enthalten. Das cDCGAN ist bei Wiese und Haus klar besser (in den Paaren zusammen 25 von 30),
+  das LoRA beim Wald (bei allen drei Kriterien), beim Feld sind beide gleichauf. In der Summe heben sich die Vorteile
+  fast auf. Bei Wald und Haus liegen alle drei Läufe des besseren Modells über allen drei des anderen („im Spiel“,
+  Wald LoRA 3,8 bis 4,3 gegen GAN 2,3 bis 3,5, Haus GAN 3,8 bis 4,3 gegen LoRA 2,2 bis 3,6), die Richtung hängt also
+  nicht an einem Seed. Bei der Wiese überschneiden sich die Läufe (GAN 3,4 bis 4,8, LoRA 2,3 bis 3,9).
+- **Wald:** die schwächste Klasse des cDCGAN (10 der 30 Waldkacheln mit Note 1 bei „im Spiel“, saubere Pixel-Art
+  3,0). Die Wälder des LoRA werden sogar besser bewertet als die echten (4,10 gegen 3,2), die Trainingsdaten selbst
+  sind beim Wald am schwächsten bewertet.
+- **Haus:** Die Häuser des LoRA sind gut erkennbar (4,83), aber kaum spieltauglich (2,97). Die Häuser des cDCGAN
+  liegen gleichauf mit den echten (4,10 gegen 4,0). Die „verwaschenen Häuser“ beim cDCGAN aus den Pilotläufen zeigen
+  sich hier nicht.
+- **Abgleich mit dem KID:** Der KID je Klasse sieht das cDCGAN überall vorn (Wiese 8 gegen 86, Wald 15 gegen 46, Feld
+  12 gegen 44, Haus 57 gegen 64). Bei der Wiese stimmen Urteil und KID überein. Beim Wald widerspricht das Urteil:
+  Die Wälder des LoRA liegen weiter von den Trainingsdaten entfernt, gefallen aber besser. Beim Haus ist es
+  umgekehrt: KID fast gleich (FD sogar beim LoRA besser, 74 gegen 90), das Urteil klar für das cDCGAN. Der KID misst
+  die Nähe zur Verteilung der Trainingsdaten, nicht die wahrgenommene Güte, und beides fällt je Klasse auseinander.
+  An H1 ändert das nichts (H1 ist über den KID formuliert), es gehört aber in die Diskussion.
+- **Die Kriterien hängen zusammen** (Spearman 0,59 bis 0,77), „im Spiel“ am stärksten mit „saubere Pixel-Art“
+  (0,77). Es sind keine unabhängigen Messungen.
+- **Keine Seitenvorliebe:** In genau 50 % der Paare wurde links gewählt.
+- **Grenzen:** Es bewertet eine Person, die das System gebaut hat. Die Paare wurden vor den Noten ausgefüllt, die
+  Noten sind dadurch weniger blind. Das erste Kriterium wurde erst unmittelbar vor dem Bewerten präzisiert. Je Modell
+  gibt es nur drei Läufe. In der Arbeit als Tendenz berichten, nicht als Beleg.
+
 ### Gegenprobe auf den Composer-Daten (nachträglich, 22.12.2026)
 
 Sechs neue Läufe auf den Composer-Waben (`data/hex`, echte LPC-Pixel-Art, nur Wiese, Wald und Feld), 100 % der
@@ -474,6 +533,7 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | Strg+C beim Erzeugen meldet „Fehler, Plan angehalten“ | ist eine Pause (Code 130), derselbe Befehl setzt fort, das angefangene Erzeugen beginnt neu. Seit 21.12. meldet der Runner bei Code 130 im Erzeugen, Auswerten und Rauschboden „unterbrochen (Strg+C), läuft beim Fortsetzen von vorn“ und „pausiert“ |
 | Die Duplikatrate übersieht fast gleiche Sprites (GAN mit 11 bis 20 Motiven je Klasse bei 0 % Duplikaten) | nachträgliche Zählung mit `outputs/figures/haupt/beinahe_duplikate.py`, siehe Ergebnisse |
 | Gegenprobe brach am 22.12. um 05:04 nach dem ersten GAN-Lauf ab: Der Rauschboden nahm die Klassen aus `configs/data.yaml` (mit Haus), die Composer-Daten haben keinen Haus-Ordner (Code 3). Der Trockenlauf rechnet den Rauschboden nicht und zeigte es deshalb nicht | seit 22.12. gibt der Runner die Klassen des Plans (`overrides`) mit `--classes` an `evaluate --floor` weiter. Training und Sprites von `gan-gegenprobe-l100-s0` bleiben gültig, derselbe Befehl setzt fort |
+| Notenkriterium „Sieht aus wie Pixel-Art“ trennt kaum, weil nach Raster- und Paletten-Snap technisch jede Kachel Pixel-Art ist (Einwand von Morris, 22.12.) | vor dem Ausfüllen präzisiert zu „Saubere Pixel-Art“ mit Ankern für 5, 3 und 1, Kacheln und Nummern blieben gleich |
 
 ---
 
@@ -549,14 +609,10 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   im Anhang und CC BY-SA in den Bildunterschriften reichen.
 - Erledigt (13.12.): Nutzerstudie ersetzt durch eine persönliche Einschätzung, Werkzeug `rating-sheet` steht,
   Nachtrag im Forschungsdesign (Word, nachverfolgte Änderung). Erledigt (21./22.12.): Notenbogen (280 Kacheln) und
-  Paarvergleich (60 Paare) in `outputs/bewertung/final/`, Paarvergleich im Forschungsdesign nachgetragen. Offen:
-  Paarvergleich am 22.12. ausgefüllt (60 von 60, `paarvergleich.csv` um 12:36), und zwar vor dem Notenbogen, also
-  anders als festgelegt: Die Noten sind dadurch weniger blind (Limitation, im Forschungsdesign noch nachzutragen).
-  Kriterium „Sieht aus wie Pixel-Art“ am 22.12. vor dem Notenbogen präzisiert zu „Saubere Pixel-Art“ mit Ankern
-  (5 wie von Hand gepixelt, 3 Sprenkel und Einzelpixel-Rauschen, 1 Pixelbrei), weil nach dem Snap technisch alles
-  Pixel-Art ist (Einwand von Morris); Bogen mit denselben Kacheln neu erzeugt, im Forschungsdesign nachgetragen.
-  Offen: Notenbogen `bogen.html`, danach `rating-sheet score --sheet outputs/bewertung/final`. Das Ergebnis des
-  Paarvergleichs wird erst danach angesehen, damit es die Noten nicht beeinflusst.
+  Paarvergleich (60 Paare) erstellt, am 22.12. ausgefüllt (Paare 12:36, Noten 13:40, also in umgekehrter
+  Reihenfolge) und ausgewertet, siehe Ergebnisse. Paarvergleich, präzisiertes Kriterium und Reihenfolge im
+  Forschungsdesign nachgetragen. Offen: Ergebnisse in den Text übernehmen, in der Methodik die Abweichungen und die
+  nachträglich gewählten Tests nennen, eventuell eine Abbildung je Klasse.
 - Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/`. Im
   Forschungsdesign nachtragen: Nachprüfung mit 8000 Schritten und Zählung der Beinahe-Duplikate, beide nachträglich.
 - Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
