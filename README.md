@@ -603,7 +603,8 @@ einen Bewertungsbogen:
 |---|---|
 | `rating-sheet make --runs gan-sdxl-003 lora-sdxl-003` | Bogen nach `outputs/bewertung/<Datum>/`: je Quelle und Klasse 20 zufällige Kacheln (echte aus `data/sdxl3_hex/val`, erzeugte aus dem neuesten Snapshot), gemischt und neu nummeriert |
 | `rating-sheet make --runs … --name final --per-class 20 --real none` | eigener Ordnername, andere Stichprobe, ohne echte Kacheln |
-| `rating-sheet score --sheet outputs/bewertung/final` | führt `bewertung.csv` mit dem Schlüssel zusammen: mittlere Note je Quelle und Kriterium, je Klasse in `bewertung_auswertung.csv` |
+| `rating-sheet pairs --runs gan-… lora-… --per-class 15 --name final` | Paarvergleich in denselben Ordner: je Klasse 15 Paare aus einer GAN- und einer LoRA-Kachel (Modell = Laufname bis zum ersten `-`), Kacheln gleichmäßig über die Läufe, Seite zufällig und je Klasse ausgeglichen, ohne die Kacheln des Bogens |
+| `rating-sheet score --sheet outputs/bewertung/final` | führt `bewertung.csv` mit dem Schlüssel zusammen: mittlere Note je Quelle und Kriterium, je Klasse in `bewertung_auswertung.csv`. Liegt `paarvergleich.csv` im Ordner, dazu der Anteil gewonnener Paare je Modell mit 95-%-Intervall (Wilson) und Binomialtest gegen 50 %, gesamt und je Klasse (`paarvergleich_auswertung.csv`) |
 
 - **Bogen:** `bogen.html` ist eine einzige Datei mit allen Bildern, per Doppelklick im Browser öffnen. Gezeigt werden nur
   Nummer und Kartenart, die Herkunft steht in `schluessel.csv` (vor dem Bewerten nicht öffnen). Magenta außerhalb der
@@ -612,6 +613,10 @@ einen Bewertungsbogen:
   verwenden.
 - **Bedienung:** Tasten 1–5 bewerten das markierte Kriterium und springen weiter, Pfeiltasten blättern. Der Stand bleibt
   im Browser gespeichert. „Ergebnisse herunterladen“ schreibt `bewertung.csv`, die Datei in den Ordner des Bogens legen.
+- **Paarvergleich** (`paare.html`, seit 22.12.2026): je Paar die Kachel wählen, die besser aussieht (erzwungene Wahl,
+  kein Gleichstand). Tasten ← oder 1 links, → oder 2 rechts, Backspace zurück. „Ergebnisse herunterladen“ schreibt
+  `paarvergleich.csv`. Erst den Notenbogen ausfüllen, dann die Paare: Nebeneinander erkennt man die Modelle leichter.
+  `score` meldet auch den Anteil linker Wahlen (Seitenvorliebe).
 - **Für die Arbeit:** eine Person, die das System selbst gebaut hat, also nur eine Tendenz und kein Beleg (Limitation).
 
 ## Messungen visualisieren

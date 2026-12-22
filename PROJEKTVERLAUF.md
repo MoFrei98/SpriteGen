@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 22.12.2026 (264 Tests grün)
+Stand: 22.12.2026 (266 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -46,7 +46,7 @@ unter [Ergebnisse des Versuchsplans](#ergebnisse-des-versuchsplans).
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, nicht ausgewertet), seit 09.12. auf dem neuen Datensatz `data/sdxl2_hex` (`gan-sdxl-002`, `lora-sdxl-002`, ausgewertet), seit 12.12. auf `data/sdxl3_hex` (`gan-sdxl-003`, `lora-sdxl-003`), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen und im Forschungsdesign nachtragen (Nachprüfung, Beinahe-Duplikate), zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung mit `rating-sheet` (jetzt möglich) |
+| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen und im Forschungsdesign nachtragen (Nachprüfung, Beinahe-Duplikate), zweite Datenquelle, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung: Notenbogen und Paarvergleich ausfüllen (`outputs/bewertung/final/`) |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -81,6 +81,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 20.12. | **Hauptplan ausgewertet**, Abbildungen und Tabellen für die Arbeit (`outputs/figures/haupt/`). Dabei aufgefallen: Das cDCGAN wiederholt wenige, fast pixelgleiche Motive, die Duplikatrate zählt nur exakte Kopien. **Nachprüfung** des LoRA mit 8000 Schritten (`configs/nachpruefung.yaml`) gestartet um 13:20, außerhalb der Claude-App |
 | 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet. Bewertungsbogen `outputs/bewertung/final` erstellt (280 Kacheln). Gegenprobe auf den Composer-Daten (`configs/gegenprobe.yaml`) als geplante Aufgabe für den 22.12. um 04:00 eingerichtet, danach Projektverlauf nachtragen und herunterfahren. Zwei irreführende Meldungen korrigiert |
 | 22.12. | **Gegenprobe auf den Composer-Daten** (`configs/gegenprobe.yaml`, 6 Läufe, geplante Aufgabe um 04:00, außerhalb der Claude-App): Start 22.12. 04:00, letzte Meldung 22.12. 05:04. nicht vollständig, 0 von 6 Läufen ausgewertet, `experiment` endete mit Code 1. Automatisch nachgetragen vor dem Herunterfahren, Deutung steht aus |
+| 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen GPU-Zeit kann leicht erhöht sein |
 
 ---
 
@@ -121,6 +122,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 17.12. | **Tuning-Gewinner** G3 (TTUR, Generator 1e-4, Diskriminator 4e-4) und L3 (Lernrate 2e-4, Rang 16), das LoRA erzeugt mit Guidance 5 und 30 Schritten. Von der Pipeline nach der vorab festgelegten Regel eingetragen (niedrigster KID auf dem Validierungsset unter den brauchbaren Läufen), Commit `520330c` | G2 und L1 lagen nur knapp dahinter (7,5 gegen 7,4 und 19,5 gegen 19,3, je ein Lauf). Guidance 5 war bei 20 und 30 Schritten am besten, 30 Schritte etwas besser (16,1 gegen 16,7) bei 1,23 statt 0,84 s je Sprite | bisherige Standardwerte (G1, L1, Guidance und Schritte aus `configs/lora.yaml`) |
 | 20.12. | **Nachprüfung: LoRA mit 8000 Schritten** (Vorschlag angenommen von Morris), 100 % der Daten, Seeds 0 bis 2, sonst wie der Hauptplan. Vorab festgelegt: Es zählt der Endstand bei 8000, nicht der beste Zwischenstand. In der Arbeit als nachträglich kennzeichnen | Der LoRA-Verlauf fiel bei 4000 Schritten noch deutlich, ohne Prüfung bliebe offen, ob das LoRA nur zu kurz trainiert war | – |
 | 20.12. | **cDCGAN gilt nicht als unbrauchbar** (Einschätzung von Morris nach der Sichtprüfung: einzelne Sprites gut) | Die Wiederholung von 11 bis 20 Motiven je Klasse wird als Einschränkung berichtet (partieller Mode Collapse). Kein Motiv dominiert (höchstens 39 von 500), das GAN hat den besseren KID; das Kriterium soll ein unbrauchbares GAN aus dem Vergleich nehmen, das trifft hier nicht zu | – |
+| 22.12. | **Paarvergleich zusätzlich zu den Noten** (Vorschlag angenommen von Morris, festgelegt vor dem Bewerten): je ein GAN- und ein LoRA-Sprite derselben Klasse nebeneinander, Seite zufällig, erzwungene Wahl „Welche Kachel sieht besser aus?“. 60 Paare (15 je Klasse, je Lauf 20 Kacheln) aus den sechs Hauptläufen mit 100 % der Daten, ohne die Kacheln des Notenbogens (`rating-sheet pairs`). Ausgewertet wird der Anteil gewonnener Paare je Modell mit 95-%-Intervall (Wilson) und zweiseitigem Binomialtest gegen 50 %, gesamt und je Klasse, dazu der Anteil linker Wahlen als Prüfung auf eine Seitenvorliebe. Reihenfolge: erst der Notenbogen, dann die Paare. Im Forschungsdesign als Nachtrag vom 22.12. in der neuen Fassung `Forschungsdesign (mit Nachtrag 2026-12-22).docx` (nachverfolgt) | Der direkte Vergleich passt zu H1 und unterscheidet feiner als Noten, bei denen beide Kacheln leicht dieselbe Note bekommen. Nebeneinander sind die Modelle leichter zu erkennen (Stil, wiederholte GAN-Motive), deshalb die Reihenfolge und die Einschränkung wie beim Notenbogen | nur Noten von 1 bis 5 |
 
 Noch nicht entschieden: Dorf dauerhaft raus, Share-Alike mit dem Betreuer. Das Unbrauchbar-Kriterium (Duplikatrate
 über 20 % oder Kollaps in der Sichtprüfung) wurde am 20.12. angewandt, kein Lauf ist betroffen.
@@ -546,11 +548,13 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   [docs/anhang_lizenzen_lpc.md](docs/anhang_lizenzen_lpc.md). Mit dem Betreuer nur noch klären, ob ihm die Nennung
   im Anhang und CC BY-SA in den Bildunterschriften reichen.
 - Erledigt (13.12.): Nutzerstudie ersetzt durch eine persönliche Einschätzung, Werkzeug `rating-sheet` steht,
-  Nachtrag im Forschungsdesign (Word, nachverfolgte Änderung). Offen: jetzt mit den finalen Läufen
-  bewerten, der Versuchsplan ist fertig.
+  Nachtrag im Forschungsdesign (Word, nachverfolgte Änderung). Erledigt (21./22.12.): Notenbogen (280 Kacheln) und
+  Paarvergleich (60 Paare) in `outputs/bewertung/final/`, Paarvergleich im Forschungsdesign nachgetragen. Offen:
+  bewerten (erst `bogen.html`, dann `paare.html`), danach `rating-sheet score --sheet outputs/bewertung/final`.
 - Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/`. Im
   Forschungsdesign nachtragen: Nachprüfung mit 8000 Schritten und Zählung der Beinahe-Duplikate, beide nachträglich.
 - Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
+- Forschungsdesign liegt in mehreren Fassungen: Die Hauptdatei ist vom 13.12., die Nachträge vom 14., 18. und 22.12. stehen jeweils in einer neuen Kopie (`Forschungsdesign (mit Nachtrag <Datum>).docx`), die neueste enthält alle. Offen: in Word die Änderungen prüfen, annehmen und die neueste Fassung zur Hauptdatei machen.
 - KID-Erklärung schreiben. Credits der Packs für den Anhang liegen in `docs/anhang_lizenzen_lpc.md`.
 - Erledigt: Latenz einer LoRA-Karte im Live-Server, 1,1 s ohne und 1,2 s mit Nachbarn (07.12., RTX 5070 Ti).
 

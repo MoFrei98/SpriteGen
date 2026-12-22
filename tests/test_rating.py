@@ -1,6 +1,7 @@
 """Blinde Kachelbewertung: Bogen ohne Herkunft, Schlüssel getrennt, Auswertung je Quelle."""
 
 import pandas as pd
+import pytest
 from PIL import Image
 
 from spritegen.evaluation import rating
@@ -39,3 +40,47 @@ def test_too_few_tiles_and_missing_runs_are_reported(tmp_path, capsys):
     assert rating.main(["make", "--runs", "fehlt", "--real", str(tmp_path / "echt"), "--classes", "wiese",
                         "--runs-dir", str(tmp_path / "runs"), "--name", "x"]) == 2
     assert "keine erzeugten Sprites" in capsys.readouterr().err
+
+
+def snap_of(root, run):
+    return root / run / "generated" / "step_00000012" / "snap"
+
+
+def test_pairs_mix_both_models_balance_runs_and_sides_and_skip_the_sheet_tiles(tmp_path):
+    runs = ["gan-a", "gan-b", "lora-a", "lora-b"]
+    for i, run in enumerate(runs):
+        tiles(snap_of(tmp_path / "runs", run), ["wiese", "wald"], 6, 40 * i)
+    out = tmp_path / "bewertung" / "final"
+    rating.make(runs, None, ["wiese", "wald"], 2, out, 0, tmp_path / "runs")  # Bogen zuerst, seine Kacheln bleiben draußen
+    rating.make_pairs(runs, ["wiese", "wald"], 4, out, 0, tmp_path / "runs")
+    key = pd.read_csv(out / "paare_schluessel.csv")
+    assert len(key) == 8 and sorted(key["nr"]) == list(range(1, 9))
+    assert (key[["links_modell", "rechts_modell"]].apply(sorted, axis=1).map(tuple) == ("gan", "lora")).all()
+    assert key.groupby("klasse").size().eq(4).all()
+    assert key.groupby("klasse")["links_modell"].apply(lambda s: (s == "gan").sum()).eq(2).all()  # Seiten ausgeglichen
+    used = pd.concat([key["links_lauf"], key["rechts_lauf"]])
+    assert used.value_counts().eq(4).all()  # je Lauf 2 Kacheln pro Klasse
+    sheet = {rating.same_file(p) for p in pd.read_csv(out / "schluessel.csv")["datei"]}
+    assert not sheet & {rating.same_file(p) for p in pd.concat([key["links_datei"], key["rechts_datei"]])}
+    html = (out / "paare.html").read_text(encoding="utf-8")
+    assert "gan-a" not in html and "lora" not in html and str(tmp_path) not in html
+    assert html.count("data:image/png;base64,") == 16
+    assert not [ph for ph in ("__STYLE__", "__NAME__", "__PAIRS__", "__QUESTION__", "__HINT__") if ph in html]
+
+    lora_side = ["links" if m == "lora" else "rechts" for m in key["links_modell"]]
+    pd.DataFrame({"nr": key["nr"], "wahl": lora_side[:7] + [""]}).to_csv(out / "paarvergleich.csv", index=False)
+    assert rating.main(["score", "--sheet", str(out)]) == 0  # ohne bewertung.csv nur der Paarvergleich
+    table = pd.read_csv(out / "paarvergleich_auswertung.csv")
+    total = table[(table["klasse"] == "alle")].set_index("modell")
+    assert total.loc["lora", "gewonnen"] == 7 and total.loc["gan", "gewonnen"] == 0 and total.loc["lora", "n"] == 7  # leere Wahl zählt nicht
+    assert total.loc["lora", "p"] == pytest.approx(2 * 0.5 ** 7)
+    assert 0.5 < total.loc["lora", "ci_low"] < total.loc["lora", "anteil"] == 1.0
+    assert set(table["klasse"]) == {"alle", "wiese", "wald"}
+
+
+def test_pairs_need_runs_of_exactly_two_models(tmp_path, capsys):
+    for run in ("gan-a", "gan-b"):
+        tiles(snap_of(tmp_path / "runs", run), ["wiese"], 4, 10)
+    assert rating.main(["pairs", "--runs", "gan-a", "gan-b", "--classes", "wiese", "--per-class", "2",
+                        "--runs-dir", str(tmp_path / "runs"), "--name", "x"]) == 2
+    assert "genau zwei Modellen" in capsys.readouterr().err
