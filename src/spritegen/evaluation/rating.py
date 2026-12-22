@@ -42,7 +42,9 @@ from spritegen.training.runner import RunDir
 from spritegen.utils.paths import PROJECT_ROOT, project_path, runs_dir
 
 CRITERIA = [
-    ("pixelart", "Sieht aus wie Pixel-Art", "sauberes Raster, klare Flächen, keine Unschärfe"),
+    # Präzisiert am 22.12.2026 vor dem Bewerten: Nach dem Snap ist technisch alles Pixel-Art, gemeint ist die Sauberkeit
+    ("pixelart", "Saubere Pixel-Art", "5: wie von Hand gepixelt, klare Formen, ruhige Flächen · 3: Pixel-Art mit "
+                                      "Rauschen, Sprenkel, verstreute Einzelpixel · 1: Pixelbrei, Formen lösen sich auf"),
     ("erkennbar", "Klasse sofort erkennbar", "passt zur angegebenen Kartenart"),
     ("spiel", "Würde ich im Spiel verwenden", "Gesamteindruck als Karte in DorfGen"),
 ]

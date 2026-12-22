@@ -609,8 +609,9 @@ einen Bewertungsbogen:
 - **Bogen:** `bogen.html` ist eine einzige Datei mit allen Bildern, per Doppelklick im Browser öffnen. Gezeigt werden nur
   Nummer und Kartenart, die Herkunft steht in `schluessel.csv` (vor dem Bewerten nicht öffnen). Magenta außerhalb der
   Wabe ist transparent.
-- **Kriterien,** je 1 (schlecht) bis 5 (sehr gut): sieht aus wie Pixel-Art, Klasse sofort erkennbar, würde ich im Spiel
-  verwenden.
+- **Kriterien,** je 1 (schlecht) bis 5 (sehr gut): saubere Pixel-Art, Klasse sofort erkennbar, würde ich im Spiel
+  verwenden. „Saubere Pixel-Art“ hieß bis zum 22.12.2026 „Sieht aus wie Pixel-Art“; nach dem Snap ist technisch alles
+  Pixel-Art, gemeint ist die Sauberkeit (5 wie von Hand gepixelt, 3 Sprenkel und Einzelpixel-Rauschen, 1 Pixelbrei).
 - **Bedienung:** Tasten 1–5 bewerten das markierte Kriterium und springen weiter, Pfeiltasten blättern. Der Stand bleibt
   im Browser gespeichert. „Ergebnisse herunterladen“ schreibt `bewertung.csv`, die Datei in den Ordner des Bogens legen.
 - **Paarvergleich** (`paare.html`, seit 22.12.2026): je Paar die Kachel wählen, die besser aussieht (erzwungene Wahl,

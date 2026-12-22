@@ -81,7 +81,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 20.12. | **Hauptplan ausgewertet**, Abbildungen und Tabellen für die Arbeit (`outputs/figures/haupt/`). Dabei aufgefallen: Das cDCGAN wiederholt wenige, fast pixelgleiche Motive, die Duplikatrate zählt nur exakte Kopien. **Nachprüfung** des LoRA mit 8000 Schritten (`configs/nachpruefung.yaml`) gestartet um 13:20, außerhalb der Claude-App |
 | 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet. Bewertungsbogen `outputs/bewertung/final` erstellt (280 Kacheln). Gegenprobe auf den Composer-Daten (`configs/gegenprobe.yaml`) als geplante Aufgabe für den 22.12. um 04:00 eingerichtet, danach Projektverlauf nachtragen und herunterfahren. Zwei irreführende Meldungen korrigiert |
 | 22.12. | **Gegenprobe auf den Composer-Daten** (`configs/gegenprobe.yaml`, 6 Läufe, geplante Aufgabe um 04:00, außerhalb der Claude-App): Start 22.12. 04:00, letzte Meldung 22.12. 05:04. nicht vollständig, 0 von 6 Läufen ausgewertet, `experiment` endete mit Code 1. Automatisch nachgetragen vor dem Herunterfahren, Deutung steht aus |
-| 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen GPU-Zeit kann leicht erhöht sein |
+| 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen GPU-Zeit kann leicht erhöht sein. Paarvergleich um 12:36 ausgefüllt, vor dem Notenbogen (andere Reihenfolge als festgelegt) |
 
 ---
 
@@ -550,7 +550,13 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 - Erledigt (13.12.): Nutzerstudie ersetzt durch eine persönliche Einschätzung, Werkzeug `rating-sheet` steht,
   Nachtrag im Forschungsdesign (Word, nachverfolgte Änderung). Erledigt (21./22.12.): Notenbogen (280 Kacheln) und
   Paarvergleich (60 Paare) in `outputs/bewertung/final/`, Paarvergleich im Forschungsdesign nachgetragen. Offen:
-  bewerten (erst `bogen.html`, dann `paare.html`), danach `rating-sheet score --sheet outputs/bewertung/final`.
+  Paarvergleich am 22.12. ausgefüllt (60 von 60, `paarvergleich.csv` um 12:36), und zwar vor dem Notenbogen, also
+  anders als festgelegt: Die Noten sind dadurch weniger blind (Limitation, im Forschungsdesign noch nachzutragen).
+  Kriterium „Sieht aus wie Pixel-Art“ am 22.12. vor dem Notenbogen präzisiert zu „Saubere Pixel-Art“ mit Ankern
+  (5 wie von Hand gepixelt, 3 Sprenkel und Einzelpixel-Rauschen, 1 Pixelbrei), weil nach dem Snap technisch alles
+  Pixel-Art ist (Einwand von Morris); Bogen mit denselben Kacheln neu erzeugt, im Forschungsdesign nachgetragen.
+  Offen: Notenbogen `bogen.html`, danach `rating-sheet score --sheet outputs/bewertung/final`. Das Ergebnis des
+  Paarvergleichs wird erst danach angesehen, damit es die Noten nicht beeinflusst.
 - Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/`. Im
   Forschungsdesign nachtragen: Nachprüfung mit 8000 Schritten und Zählung der Beinahe-Duplikate, beide nachträglich.
 - Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
