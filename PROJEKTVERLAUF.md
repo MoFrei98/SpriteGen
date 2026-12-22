@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 21.12.2026 (263 Tests grün)
+Stand: 22.12.2026 (264 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -80,6 +80,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 17. bis 20.12. | **Hauptplan**, 18 Läufe. Unterbrochen: am 17.12. um 18:37 pausiert (weiter am 18.12. um 01:58), am 18.12. von 18:22 bis 18:40 pausiert, beide Male mit Strg+C beim Erzeugen, der angefangene Teil begann neu. Am 19.12. um 03:40 brach `lora-haupt-l025-s2` bei Schritt 120 ab: Die Claude-App hatte sich im Leerlauf aktualisiert und dabei ihre Terminals geschlossen. Neu gestartet am 20.12. um 02:13 in einem eigenen PowerShell-Fenster, mit Herunterfahren bei vollständigem Plan. Plan vollständig am 20.12. um 04:22, der Rechner fuhr herunter |
 | 20.12. | **Hauptplan ausgewertet**, Abbildungen und Tabellen für die Arbeit (`outputs/figures/haupt/`). Dabei aufgefallen: Das cDCGAN wiederholt wenige, fast pixelgleiche Motive, die Duplikatrate zählt nur exakte Kopien. **Nachprüfung** des LoRA mit 8000 Schritten (`configs/nachpruefung.yaml`) gestartet um 13:20, außerhalb der Claude-App |
 | 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet. Bewertungsbogen `outputs/bewertung/final` erstellt (280 Kacheln). Gegenprobe auf den Composer-Daten (`configs/gegenprobe.yaml`) als geplante Aufgabe für den 22.12. um 04:00 eingerichtet, danach Projektverlauf nachtragen und herunterfahren. Zwei irreführende Meldungen korrigiert |
+| 22.12. | **Gegenprobe auf den Composer-Daten** (`configs/gegenprobe.yaml`, 6 Läufe, geplante Aufgabe um 04:00, außerhalb der Claude-App): Start 22.12. 04:00, letzte Meldung 22.12. 05:04. nicht vollständig, 0 von 6 Läufen ausgewertet, `experiment` endete mit Code 1. Automatisch nachgetragen vor dem Herunterfahren, Deutung steht aus |
 
 ---
 
@@ -292,6 +293,25 @@ Zwischenstände (Mittel): 21,0, 21,6 und 19,4 bei 5000, 6000 und 7000 Schritten,
 (86 → 54), Feld 44 → 35, Wald 46 → 52, Haus 64 → 62. Der Abstand zum GAN schrumpft von 16,2 auf 10,0, das GAN bleibt
 in allen drei Paaren vorn. Folgerung: Die 4000 Schritte haben das LoRA etwas benachteiligt, H1 bleibt nicht gestützt.
 
+### Gegenprobe auf den Composer-Daten (nachträglich, 22.12.2026)
+
+Sechs neue Läufe auf den Composer-Waben (`data/hex`, echte LPC-Pixel-Art, nur Wiese, Wald und Feld), 100 % der
+Daten, Seeds 0 bis 2, beide Modelle mit den Tuning-Gewinnern und Erzeugungswerten aus dem Hauptplan (auf den
+SDXL-Daten getunt, hier nicht neu getunt). Konfiguration `configs/gegenprobe.yaml`, Messwerte in
+`outputs/results/gegenprobe/results.csv`, gemessen gegen die Trainingsdaten wie im Hauptplan.
+Stand: nicht vollständig, 0 von 6 Läufen ausgewertet, `experiment` endete mit Code 1. Automatisch nachgetragen am 22.12.2026 um 05:04 von
+`outputs/experiment/gegenprobe/projektverlauf_nachtragen.py`, **noch ohne Deutung**.
+
+| KID ×1000 | Seed 0 | Seed 1 | Seed 2 | Mittel ± SD |
+|---|---|---|---|---|
+| cDCGAN | – | – | – | **–** |
+| LoRA | – | – | – | **–** |
+| FD cDCGAN | – | – | – | – |
+| FD LoRA | – | – | – | – |
+
+- **Je Klasse** (KID ×1000, Mittel der Seeds, Wiese / Wald / Feld): cDCGAN – / – / –; LoRA – / – / –.
+- **Zum Vergleich:** Hauptplan 100 % auf den SDXL-Daten (vier Klassen) GAN 8,7 ± 1,3, LoRA 24,8 ± 8,0; Pilot auf den Composer-Waben (ein Lauf, ungetunt) GAN 7,2, LoRA 53,3. Die KID-Werte selbst sind zwischen den Datensätzen nicht vergleichbar, nur die Abstände.
+
 ---
 
 ## Ergebnisse der Pilotläufe
@@ -451,6 +471,7 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | Herunterfahren nach dem Plan klappte am 18./19.12. nicht: Der Wächter hing an der Prozessnummer und endete, als der Plan pausiert und neu gestartet wurde | im selben Fenster anhängen: `<Befehl>; if ($LASTEXITCODE -eq 0) { shutdown /s /t 0 }`, fährt nur bei vollständigem Plan herunter (am 20.12. bestätigt) |
 | Strg+C beim Erzeugen meldet „Fehler, Plan angehalten“ | ist eine Pause (Code 130), derselbe Befehl setzt fort, das angefangene Erzeugen beginnt neu. Seit 21.12. meldet der Runner bei Code 130 im Erzeugen, Auswerten und Rauschboden „unterbrochen (Strg+C), läuft beim Fortsetzen von vorn“ und „pausiert“ |
 | Die Duplikatrate übersieht fast gleiche Sprites (GAN mit 11 bis 20 Motiven je Klasse bei 0 % Duplikaten) | nachträgliche Zählung mit `outputs/figures/haupt/beinahe_duplikate.py`, siehe Ergebnisse |
+| Gegenprobe brach am 22.12. um 05:04 nach dem ersten GAN-Lauf ab: Der Rauschboden nahm die Klassen aus `configs/data.yaml` (mit Haus), die Composer-Daten haben keinen Haus-Ordner (Code 3). Der Trockenlauf rechnet den Rauschboden nicht und zeigte es deshalb nicht | seit 22.12. gibt der Runner die Klassen des Plans (`overrides`) mit `--classes` an `evaluate --floor` weiter. Training und Sprites von `gan-gegenprobe-l100-s0` bleiben gültig, derselbe Befehl setzt fort |
 
 ---
 

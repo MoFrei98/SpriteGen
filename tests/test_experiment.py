@@ -133,6 +133,23 @@ def test_ctrl_c_while_generating_or_evaluating_is_a_pause_not_an_error(lab, stag
     assert exp.run_all(model="gan") == 0  # derselbe Befehl setzt fort
 
 
+def test_classes_set_in_the_plan_also_apply_to_the_noise_floor(lab):
+    """Composer-Daten ohne Haus: data.yaml nennt eine Klasse ohne Ordner, der Plan legt die Klassen selbst fest."""
+    data_cfg = yaml.safe_load((lab / "data.yaml").read_text(encoding="utf-8"))
+    (lab / "data.yaml").write_text(yaml.safe_dump(dict(data_cfg, classes=[*CLASSES, "haus"])), encoding="utf-8")
+    plan = yaml.safe_load((lab / "plan.yaml").read_text(encoding="utf-8"))
+    plan["overrides"] = {model: {"data": {"classes": CLASSES}} for model in ("gan", "lora")}
+    (lab / "plan.yaml").write_text(yaml.safe_dump(plan), encoding="utf-8")
+    calls = []
+    exp = make(lab, calls)
+    assert exp.run_all(model="gan", max_runs=1) == 0
+    floor = pd.read_csv(lab / "results" / "kid_rauschboden_mini.csv")
+    assert list(floor["class"]) == [*CLASSES, "pooled"]
+    argv = next(argv for name, argv in calls if "--floor" in argv)
+    at = argv.index("--classes")
+    assert argv[at + 1:at + 1 + len(CLASSES)] == CLASSES
+
+
 def test_a_failing_stage_is_still_an_error(lab):
     exp = make(lab, [])
     running = in_process([])

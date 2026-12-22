@@ -346,6 +346,7 @@ def main(argv=None) -> int:
     ap.add_argument("--validation", type=Path, help="Validierungssprites je Klasse für --floor, Standard neben --reference")
     ap.add_argument("--shape", choices=("square", "hex"), default="hex", help="Form der Sprites für --floor")
     ap.add_argument("--floor-out", type=Path, help="Zieldatei für --floor, Standard outputs/results/kid_rauschboden_<Form>.csv")
+    ap.add_argument("--classes", nargs="+", help="Klassen für --floor, Standard aus --data-config (z. B. Composer-Daten ohne Haus)")
     ap.add_argument("--step", type=int, nargs="+", help="Snapshot-Schritt(e) der erzeugten Sprites, Standard der neueste")
     ap.add_argument("--all", action="store_true", help="alle erzeugten Snapshots des Laufs")
     ap.add_argument("--folder", type=Path, help="Ordner erzeugter Sprites (von `generate --out`) statt --step")
@@ -371,7 +372,7 @@ def main(argv=None) -> int:
         validation = args.validation or reference.parent / "val"
         floor_out = args.floor_out or floor_file(args.results, dataset_name(reference))
         try:
-            floor = evaluate_floor(project_path(reference), project_path(validation), list(data["classes"]),
+            floor = evaluate_floor(project_path(reference), project_path(validation), list(args.classes or data["classes"]),
                                    list(data.get("augment_classes", [])), pick_device(args.device), args.subsets, args.subset_size,
                                    shape=args.shape, bootstrap=args.bootstrap)
         except (FileNotFoundError, kid_module.InceptionNotAvailable) as error:

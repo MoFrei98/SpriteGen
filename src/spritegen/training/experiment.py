@@ -364,10 +364,12 @@ class Experiment:
         data = dataset_name(f"{self.plan['data']}/train")
         if self.reference == "val" or floor_file(self.results, data).is_file():
             return 0  # beim Tuning ist das Validierungsset die Referenz, ein Rauschboden passt dann nicht
-        shape = (load_config(project_path(self.plan["configs"][self.plan["models"][0]])).get("data") or {}).get("shape", "square")
+        cfg = run_config(self.plan, self.runs[0])["data"]  # mit `overrides`, z. B. andere Klassen als in data.yaml
         argv = ["--floor", "--reference", f"{self.plan['data']}/train", "--validation", f"{self.plan['data']}/val",
-                "--shape", shape, "--results", str(self.results), "--device", self.device,
+                "--shape", cfg.get("shape", "square"), "--results", str(self.results), "--device", self.device,
                 "--bootstrap", str((self.plan.get("evaluate") or {}).get("bootstrap", 1000))]
+        if cfg.get("classes"):
+            argv += ["--classes", *cfg["classes"]]
         if self.data_config:
             argv += ["--data-config", str(self.data_config)]
         if dry_run:
