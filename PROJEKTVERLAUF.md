@@ -82,7 +82,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet. Bewertungsbogen `outputs/bewertung/final` erstellt (280 Kacheln). Gegenprobe auf den Composer-Daten (`configs/gegenprobe.yaml`) als geplante Aufgabe für den 22.12. um 04:00 eingerichtet, danach Projektverlauf nachtragen und herunterfahren. Zwei irreführende Meldungen korrigiert |
 | 22.12. | **Gegenprobe auf den Composer-Daten** (`configs/gegenprobe.yaml`, 6 Läufe, geplante Aufgabe, außerhalb der Claude-App): Start 22.12. 04:00, neu gestartet 22.12. 12:12, letzte Meldung 22.12. 17:44. GAN 7,3 ± 0,3, LoRA 31,8 ± 4,7 (KID ×1000), GAN in 3 von 3 Paaren vorn. Automatisch nachgetragen nach dem Lauf, Deutung siehe Ergebnisse |
 | 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen Training dauerte 34,2 statt 33,9 und 33,8 min wie bei Seed 1 und 2, also nur etwa 1 % länger. Paarvergleich um 12:36 ausgefüllt, vor dem Notenbogen (andere Reihenfolge als festgelegt), Notenbogen um 13:40, beides ausgewertet (siehe Ergebnisse, „Persönliche Einschätzung“) |
-| 27.12. | Zusammenfassung für die Arbeit in `docs/zusammenfassung_fuer_die_arbeit.md`. Nachprüfung, Beinahe-Duplikate und Gegenprobe im Forschungsdesign nachgetragen (neue Fassung `Forschungsdesign (mit Nachtrag 2026-12-27).docx`, nachverfolgt). Dabei korrigiert: Nach der Regel des Forschungsdesigns ist der Abstand der Modelle auf beiden Datenquellen ähnlich, auf den Composer-Daten nicht größer |
+| 27.12. | Zusammenfassung für die Arbeit in `docs/zusammenfassung_fuer_die_arbeit.md`. Nachprüfung, Beinahe-Duplikate und Gegenprobe im Forschungsdesign nachgetragen (neue Fassung `Forschungsdesign (mit Nachtrag 2026-12-27).docx`, nachverfolgt). Dabei korrigiert: Nach der Regel des Forschungsdesigns ist der Abstand der Modelle auf beiden Datenquellen ähnlich, auf den Composer-Daten nicht größer. Ebenfalls korrigiert (Hinweis von Morris): Von der Schwelle der Beinahe-Duplikate hängt die Rangfolge der Modelle nicht ab, ihr Abstand aber schon |
 
 ---
 
@@ -275,7 +275,9 @@ CIELAB-Abstand je Pixel unter 10) und daraus die verschiedenen Motive unter 500 
 | LoRA | 500 | 500 | 500 | 500 |
 | echte Sprites | 445 | 497 | 473 | 500 |
 
-Die genaue Zahl hängt von der Schwelle ab, der Abstand zum LoRA nicht. Mit weniger Daten erzeugt das GAN etwas mehr
+Die genaue Zahl hängt von der Schwelle ab, auch der Abstand zum LoRA, die Rangfolge der Modelle aber nicht (Feld, Mittel der
+Seeds: cDCGAN 13 gegen LoRA 500 bei Schwelle 10, 1 gegen 34 bei Schwelle 19, aus `Motivzahlen/motive_schwellen.csv`;
+bis 27.12. stand hier irrtümlich, der Abstand hänge nicht von der Schwelle ab). Mit weniger Daten erzeugt das GAN etwas mehr
 Motive (Haus bei 25 %: 83). Das häufigste Haus-Motiv kommt auf 39 von 500 (Seed 2). Kein Fehler beim Erzeugen, jedes
 Sprite hat eigenes Startrauschen. KID, FD und Diversität zeigen die Wiederholung nicht. Die erste Fassung der Zählung
 nahm je Klasse eine eigene Schwelle (beim Haus 19) und zählte so nur 7 Häuser; sie fasste sichtbar verschiedene Häuser

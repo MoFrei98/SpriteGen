@@ -109,7 +109,8 @@ Mittel ± Standardabweichung über drei Seeds. KID-Rauschboden etwa 0, FD-Rausch
 - **Gemeinsamer Merkmalsraum:** KID und FD nutzen beide Inception-Merkmale und sind damit keine unabhängigen Sichten
   (Stein et al. 2023).
 - **Duplikate:** Die Duplikatrate erfasst nur exakte Kopien. Die genaue Zahl der Beinahe-Duplikate hängt von der
-  Schwelle ab, der Abstand zum LoRA nicht.
+  Schwelle ab, die Rangfolge der Modelle nicht (Feld: 13 gegen 500 Motive bei Schwelle 10, 1 gegen 34 bei
+  Schwelle 19).
 - **Einschätzung:**
   - Es bewertet eine Person, die das System selbst gebaut hat.
   - Die Paare wurden vor den Noten ausgefüllt.
