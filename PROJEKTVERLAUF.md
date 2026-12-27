@@ -385,8 +385,8 @@ Stand: vollständig, `experiment` endete mit Code 0. Automatisch nachgetragen am
 - **Der Abstand hängt nicht an den SDXL-Daten:** Auf den Composer-Daten ist er größer als auf den SDXL-Daten
   (24,5 gegen 16,2 bei 100 %). Der Vorsprung des cDCGAN ist also kein Effekt der KI-erzeugten Trainingsdaten. Eine
   mögliche Erklärung, nicht geprüft: Die Composer-Sprites sind aus wenigen Einzelteilen zusammengesetzt und sehr
-  einheitlich. Das liegt dem cDCGAN, das wenige Motive gut trifft (siehe Beinahe-Duplikate), mehr als dem LoRA, das
-  vom Bildwissen von SD 1.5 ausgeht.
+  einheitlich. Das liegt dem cDCGAN mehr als dem LoRA, das vom Bildwissen von SD 1.5 ausgeht. An wenigen Motiven
+  liegt es nicht (siehe Beinahe-Duplikate in der Gegenprobe).
 - **Tuning hilft dem LoRA auch hier:** Gegenüber dem ungetunten Pilot (ein Lauf) fällt sein KID von 53,3 auf 31,8,
   das cDCGAN bleibt bei etwa 7. Der Abstand bleibt trotzdem groß.
 - **H3 wieder nicht gestützt:** Das LoRA streut zwischen den Seeds stärker, absolut (4,7 gegen 0,3) und relativ zum
@@ -398,7 +398,29 @@ Stand: vollständig, `experiment` endete mit Code 0. Automatisch nachgetragen am
   (9,3 gegen 5,7), das cDCGAN gleich gut (2,3). Nach dem Snap gilt die Palette für beide.
 - **Grenzen:** Die Einstellungen sind auf den SDXL-Daten getunt und hier nicht neu getunt, es gibt nur drei Klassen
   und keine persönliche Einschätzung auf diesen Daten. Die Duplikatrate von 0 % erfasst wiederholte Motive nicht,
-  die Beinahe-Duplikate sind hier nicht gezählt.
+  die Beinahe-Duplikate sind deshalb nachträglich gezählt (nächster Abschnitt).
+
+### Beinahe-Duplikate in der Gegenprobe (nachträglich, 22./23.12.2026)
+
+Gleiches Verfahren wie im Hauptplan (mittlerer CIELAB-Abstand je Pixel unter 10, 500 Sprites je Klasse und Lauf),
+gezählt mit KI-Unterstützung (Claude) außerhalb des Repos. Skripte und Werte für alle Schwellen von 3 bis 19 liegen
+im Ordner `Motivzahlen` bei der Bachelorarbeit (`motive_schwellen_gegenprobe.csv`).
+
+| Verschiedene Motive, 100 % der Daten, Mittel der Seeds | Wiese | Wald | Feld |
+|---|---|---|---|
+| cDCGAN | 309 | 472 | 453 |
+| LoRA | 500 | 500 | 491 |
+| echte Composer-Sprites | 315 | 488 | 435 |
+| zum Vergleich: cDCGAN im Hauptplan (SDXL-Daten) | 11 | 11 | 13 |
+
+- **Je Seed** (0 / 1 / 2): cDCGAN Wiese 315 / 307 / 306, Wald 470 / 478 / 468, Feld 457 / 454 / 448; LoRA Feld
+  486 / 500 / 486, sonst immer 500.
+- **Kein Mode Collapse auf den Composer-Daten:** Das cDCGAN erreicht etwa so viele Motive wie die echten Sprites. Es
+  kombiniert wiederkehrende Einzelteile zu überwiegend verschiedenen Sprites, wie der Composer selbst. Der partielle
+  Mode Collapse aus dem Hauptplan ist also keine feste Eigenschaft des Modells, sondern hängt von den Daten ab.
+- **Andere Schwellen:** Von 3 bis 19 hat das LoRA in keinem Paar weniger Motive als das cDCGAN. Bei der Wiese liegt es
+  deutlich über den echten Sprites, viele Motive allein sind also noch kein Zeichen für Nähe zu den Daten.
+- **Grenzen:** Die Ursache ist nicht geprüft. Gezählt werden ganze Sprites, wiederholte Einzelteile erfasst das nicht.
 
 ---
 
@@ -614,7 +636,8 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   Verlaufspunkte für alle drei Seeds bestätigt. Erledigt (20.12.): alle 18 Läufe gelaufen und ausgewertet, dazu
   die Nachprüfung des LoRA mit 8000 Schritten (21.12.).
 - Erledigt (22.12.): Composer-Sprites als zweite Datenquelle (08.12.) nur mit 100 % und drei Seeds (6 Läufe) als
-  Gegenprobe, siehe Ergebnisse. Offen: im Forschungsdesign nachtragen, eventuell Beinahe-Duplikate zählen.
+  Gegenprobe, siehe Ergebnisse. Beinahe-Duplikate
+  nachträglich gezählt (22./23.12.). Offen: im Forschungsdesign nachtragen.
 - Erledigt: drei Datenstufen beibehalten, so ist der Hauptplan gelaufen.
 - Erledigt (13.12.): FD auf Inception-Merkmalen statt DINOv2 (Entscheidung von Morris), Nachtrag im Forschungsdesign.
 - Erledigt (21.12.): zwei irreführende Meldungen korrigiert. `evaluate --no-floor` meldet keinen fehlenden Rauschboden
