@@ -1,6 +1,6 @@
 # Projektverlauf SpriteGenLM
 
-Stand: 22.12.2026 (266 Tests grün)
+Stand: 27.12.2026 (266 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -46,7 +46,7 @@ unter [Ergebnisse des Versuchsplans](#ergebnisse-des-versuchsplans).
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, nicht ausgewertet), seit 09.12. auf dem neuen Datensatz `data/sdxl2_hex` (`gan-sdxl-002`, `lora-sdxl-002`, ausgewertet), seit 12.12. auf `data/sdxl3_hex` (`gan-sdxl-003`, `lora-sdxl-003`), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen und im Forschungsdesign nachtragen (Nachprüfung, Beinahe-Duplikate, Gegenprobe), Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung in den Text übernehmen |
+| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung in den Text übernehmen |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -82,6 +82,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 21.12. | Nachprüfung fertig um 03:18 (pausiert vom 20.12. 18:08 bis 23:44) und ausgewertet. Bewertungsbogen `outputs/bewertung/final` erstellt (280 Kacheln). Gegenprobe auf den Composer-Daten (`configs/gegenprobe.yaml`) als geplante Aufgabe für den 22.12. um 04:00 eingerichtet, danach Projektverlauf nachtragen und herunterfahren. Zwei irreführende Meldungen korrigiert |
 | 22.12. | **Gegenprobe auf den Composer-Daten** (`configs/gegenprobe.yaml`, 6 Läufe, geplante Aufgabe, außerhalb der Claude-App): Start 22.12. 04:00, neu gestartet 22.12. 12:12, letzte Meldung 22.12. 17:44. GAN 7,3 ± 0,3, LoRA 31,8 ± 4,7 (KID ×1000), GAN in 3 von 3 Paaren vorn. Automatisch nachgetragen nach dem Lauf, Deutung siehe Ergebnisse |
 | 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen Training dauerte 34,2 statt 33,9 und 33,8 min wie bei Seed 1 und 2, also nur etwa 1 % länger. Paarvergleich um 12:36 ausgefüllt, vor dem Notenbogen (andere Reihenfolge als festgelegt), Notenbogen um 13:40, beides ausgewertet (siehe Ergebnisse, „Persönliche Einschätzung“) |
+| 27.12. | Zusammenfassung für die Arbeit in `docs/zusammenfassung_fuer_die_arbeit.md`. Nachprüfung, Beinahe-Duplikate und Gegenprobe im Forschungsdesign nachgetragen (neue Fassung `Forschungsdesign (mit Nachtrag 2026-12-27).docx`, nachverfolgt). Dabei korrigiert: Nach der Regel des Forschungsdesigns ist der Abstand der Modelle auf beiden Datenquellen ähnlich, auf den Composer-Daten nicht größer |
 
 ---
 
@@ -382,9 +383,13 @@ Stand: vollständig, `experiment` endete mit Code 0. Automatisch nachgetragen am
   etwa 1 % (34,2 statt 33,9 min).
 - **H1 auch auf echter Pixel-Art nicht gestützt:** Das cDCGAN liegt in allen drei Seed-Paaren vorn, die Intervalle
   überlappen nie, die FD zeigt dasselbe (26,5 gegen 54,9 bei einem Rauschboden von 12,3).
-- **Der Abstand hängt nicht an den SDXL-Daten:** Auf den Composer-Daten ist er größer als auf den SDXL-Daten
-  (24,5 gegen 16,2 bei 100 %). Der Vorsprung des cDCGAN ist also kein Effekt der KI-erzeugten Trainingsdaten. Eine
-  mögliche Erklärung, nicht geprüft: Die Composer-Sprites sind aus wenigen Einzelteilen zusammengesetzt und sehr
+- **Der Abstand hängt nicht an den SDXL-Daten:** Nach der Regel aus dem Forschungsdesign (Nachtrag vom 08.12.) zählt
+  der Abstand zum Rauschboden über die gemeinsamen Klassen Wiese, Wald und Feld: cDCGAN 15,3 und LoRA 64,1 auf den
+  Composer-Daten, 11,4 und 58,3 auf den SDXL-Daten (100 %). Der Abstand der Modelle ist also ähnlich (48,8 gegen
+  46,9), das spricht eher gegen eine Verzerrung zugunsten des LoRA. Der Vorsprung des cDCGAN ist kein Effekt der
+  KI-erzeugten Trainingsdaten. Die gepoolten Abstände (24,5 gegen 16,2) taugen für diesen Vergleich nicht, weil die
+  SDXL-Werte das Haus enthalten, bei dem die Modelle nahe beieinanderliegen (bis 27.12. stand hier deshalb
+  irrtümlich „größer“). Eine mögliche Erklärung, nicht geprüft: Die Composer-Sprites sind aus wenigen Einzelteilen zusammengesetzt und sehr
   einheitlich. Das liegt dem cDCGAN mehr als dem LoRA, das vom Bildwissen von SD 1.5 ausgeht. An wenigen Motiven
   liegt es nicht (siehe Beinahe-Duplikate in der Gegenprobe).
 - **Tuning hilft dem LoRA auch hier:** Gegenüber dem ungetunten Pilot (ein Lauf) fällt sein KID von 53,3 auf 31,8,
@@ -637,7 +642,7 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   die Nachprüfung des LoRA mit 8000 Schritten (21.12.).
 - Erledigt (22.12.): Composer-Sprites als zweite Datenquelle (08.12.) nur mit 100 % und drei Seeds (6 Läufe) als
   Gegenprobe, siehe Ergebnisse. Beinahe-Duplikate
-  nachträglich gezählt (22./23.12.). Offen: im Forschungsdesign nachtragen.
+  nachträglich gezählt (22./23.12.). Im Forschungsdesign nachgetragen (27.12.).
 - Erledigt: drei Datenstufen beibehalten, so ist der Hauptplan gelaufen.
 - Erledigt (13.12.): FD auf Inception-Merkmalen statt DINOv2 (Entscheidung von Morris), Nachtrag im Forschungsdesign.
 - Erledigt (21.12.): zwei irreführende Meldungen korrigiert. `evaluate --no-floor` meldet keinen fehlenden Rauschboden
@@ -663,11 +668,11 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   Reihenfolge) und ausgewertet, siehe Ergebnisse. Paarvergleich, präzisiertes Kriterium und Reihenfolge im
   Forschungsdesign nachgetragen. Offen: Ergebnisse in den Text übernehmen, in der Methodik die Abweichungen und die
   nachträglich gewählten Tests nennen, eventuell eine Abbildung je Klasse.
-- Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/`. Im
-  Forschungsdesign nachtragen: Nachprüfung mit 8000 Schritten, Zählung der Beinahe-Duplikate und Gegenprobe auf den
-  Composer-Daten, alle nachträglich.
+- Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/`. Erledigt
+  (27.12.): Nachprüfung mit 8000 Schritten, Zählung der Beinahe-Duplikate und Gegenprobe im Forschungsdesign
+  nachgetragen, als nachträglich gekennzeichnet.
 - Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
-- Forschungsdesign liegt in mehreren Fassungen: Die Hauptdatei ist vom 13.12., die Nachträge vom 14., 18. und 22.12. stehen jeweils in einer neuen Kopie (`Forschungsdesign (mit Nachtrag <Datum>).docx`), die neueste enthält alle. Offen: in Word die Änderungen prüfen, annehmen und die neueste Fassung zur Hauptdatei machen.
+- Forschungsdesign liegt in mehreren Fassungen: Die Hauptdatei ist vom 13.12., die Nachträge vom 14., 18., 22. und 27.12. stehen jeweils in einer neuen Kopie (`Forschungsdesign (mit Nachtrag <Datum>).docx`), die neueste enthält alle. Offen: in Word die Änderungen prüfen, annehmen und die neueste Fassung zur Hauptdatei machen.
 - KID-Erklärung schreiben. Credits der Packs für den Anhang liegen in `docs/anhang_lizenzen_lpc.md`.
 - Erledigt: Latenz einer LoRA-Karte im Live-Server, 1,1 s ohne und 1,2 s mit Nachbarn (07.12., RTX 5070 Ti).
 
@@ -684,6 +689,7 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | Läufe, Caches | `F:\ML\runs\`, `F:\ML\hf-cache\` (SD 1.5), `F:\ML\torch-cache\` (Inception), `F:\ML\latent-cache\` |
 | Messwerte, Bögen, Diagramme | `outputs/results/` (`tuning.csv`, `sampling.csv`, `results.csv` mit dem Hauptplan, `nachpruefung.csv`), `outputs/compare/`, `outputs/figures/`, Abbildungen zum Hauptplan in `outputs/figures/haupt/` (alles nicht im Repo) |
 | Ablauf der Versuchspläne | `outputs/experiment/<Plan>/ablauf.log` (`tuning`, `haupt`, `nachpruefung`) |
-| Forschungsdesign | `C:\Users\morri\OneDrive\Documents\Uni\!BACHELOR!\DorfGen\Forschungsdesign Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites.docx`, Nachträge vom 16.10., 28.10., 30.10. und 04.11. |
+| Forschungsdesign | `C:\Users\morri\OneDrive\Documents\Uni\!BACHELOR!\DorfGen\Forschungsdesign Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites.docx` (Stand 13.12.). Die Nachträge vom 14., 18., 22. und 27.12. stehen in Kopien `Forschungsdesign (mit Nachtrag <Datum>).docx` im selben Ordner, die neueste enthält alle |
+| Zusammenfassung für die Arbeit | [docs/zusammenfassung_fuer_die_arbeit.md](docs/zusammenfassung_fuer_die_arbeit.md) |
 | Abhakbare Checkliste | https://claude.ai/artifact/CS4BXV4kUx3xfobr7byKk6 |
 | Spiel DorfGen | Desktop: `F:\Unity\Projects\DorfGen`, Karten unter `Assets/StreamingAssets/Cards/lora/<art>/` und `Cards/gan/<art>/`. `cards_dir` in `configs/game.yaml` zeigt seit dem 19.11. auf den Desktop, auf dem Laptop `DORFGEN_CARDS_DIR` setzen |

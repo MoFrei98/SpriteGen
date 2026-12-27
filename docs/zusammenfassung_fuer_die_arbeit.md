@@ -79,8 +79,8 @@ Mittel ± Standardabweichung über drei Seeds. KID-Rauschboden etwa 0, FD-Rausch
 - **Beinahe-Duplikate:** Auf den SDXL-Daten erzeugt das GAN nur 11 bis 20 verschiedene Motive je 500 Sprites. Das
   LoRA kommt auf 500, die echten Sprites auf 445 bis 500. Das ist ein partieller Mode Collapse. Kein Motiv dominiert
   (höchstens 39 von 500), deshalb gilt das GAN nicht als unbrauchbar.
-- **Gegenprobe auf den Composer-Daten:** GAN 7,3 ± 0,3, LoRA 31,8 ± 4,7. Der Abstand von 24,5 ist größer als auf den
-  SDXL-Daten. Hier gibt es keinen Mode Collapse: Das GAN erzeugt 309 bis 472 Motive, etwa so viele wie die echten
+- **Gegenprobe auf den Composer-Daten:** GAN 7,3 ± 0,3, LoRA 31,8 ± 4,7. Über die gemeinsamen Klassen ist der Abstand der
+  Modelle ähnlich wie auf den SDXL-Daten (Abstand zum Rauschboden 48,8 gegen 46,9). Hier gibt es keinen Mode Collapse: Das GAN erzeugt 309 bis 472 Motive, etwa so viele wie die echten
   Sprites.
 - **Persönliche Einschätzung:** Gesamt gibt es keinen klaren Sieger. Bei „im Spiel verwenden“ liegt das GAN mit 3,94
   gegen 3,62 vorn, im Paarvergleich gewinnt es 60 % der Paare, beides nicht gesichert. Je Klasse ist das Bild klar:
@@ -90,7 +90,7 @@ Mittel ± Standardabweichung über drei Seeds. KID-Rauschboden etwa 0, FD-Rausch
 
 1. **Robustheit:** Der Vorsprung des GAN hält über Datenstufen, Seeds, längeres Training und eine zweite Datenquelle.
 2. **Die befürchtete Verzerrung zugunsten des LoRA trat nicht ein.** Die Trainingsdaten stammen aus einem
-   Diffusionsmodell, trotzdem liegt das LoRA zurück. Auf echter Pixel-Art ist der Abstand sogar größer.
+   Diffusionsmodell, trotzdem liegt das LoRA zurück. Auf echter Pixel-Art ist der Abstand ähnlich groß.
 3. **Grenzen der Verteilungsmetriken:** Den Mode Collapse sehen KID, FD und Diversität nicht. Außerdem misst der KID
    die Nähe zu den Trainingsdaten, nicht die wahrgenommene Güte. Beim Wald gefällt das LoRA besser, obwohl sein KID
    schlechter ist. Beim Haus ist der KID fast gleich, das Urteil fällt klar für das GAN aus.
@@ -134,7 +134,7 @@ Mittel ± Standardabweichung über drei Seeds. KID-Rauschboden etwa 0, FD-Rausch
 ## 6. Noch offen für die Arbeit
 
 - **Forschungsdesign:**
-  - Nachprüfung, Beinahe-Duplikate und Gegenprobe nachtragen.
+  - Erledigt (27.12.): Nachprüfung, Beinahe-Duplikate und Gegenprobe nachgetragen.
   - Die Word-Fassungen zusammenführen.
   - Den Text oben angleichen (64×64, Waben, vier Klassen).
 - **Mit dem Betreuer klären:**
