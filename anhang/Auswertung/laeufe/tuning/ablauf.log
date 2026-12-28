@@ -1,0 +1,113 @@
+[2026-12-17T03:52:00] gan-tuning-g1-l100-s0: Training startet
+[2026-12-17T03:54:56] gan-tuning-g1-l100-s0: Training beendet mit Code 0 nach 2.9 min
+[2026-12-17T03:54:56] gan-tuning-g1-l100-s0: pausiert, Plan angehalten. Derselbe Befehl setzt fort.
+[2026-12-17T03:55:22] gan-tuning-g1-l100-s0: Training startet
+[2026-12-17T04:56:23] gan-tuning-g1-l100-s0: Training beendet mit Code 0 nach 61.0 min
+[2026-12-17T04:56:23] gan-tuning-g1-l100-s0: Erzeugen Schritt 100000 startet
+[2026-12-17T04:56:28] gan-tuning-g1-l100-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T04:56:28] gan-tuning-g1-l100-s0: Auswertung 100000 startet
+[2026-12-17T04:56:45] gan-tuning-g1-l100-s0: Auswertung 100000 beendet mit Code 0 nach 0.3 min
+[2026-12-17T04:56:45] gan-tuning-g2-l100-s0: Training startet
+[2026-12-17T05:58:04] gan-tuning-g2-l100-s0: Training beendet mit Code 0 nach 61.3 min
+[2026-12-17T05:58:04] gan-tuning-g2-l100-s0: Erzeugen Schritt 100000 startet
+[2026-12-17T05:58:08] gan-tuning-g2-l100-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T05:58:08] gan-tuning-g2-l100-s0: Auswertung 100000 startet
+[2026-12-17T05:58:20] gan-tuning-g2-l100-s0: Auswertung 100000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T05:58:20] gan-tuning-g3-l100-s0: Training startet
+[2026-12-17T06:59:34] gan-tuning-g3-l100-s0: Training beendet mit Code 0 nach 61.2 min
+[2026-12-17T06:59:35] gan-tuning-g3-l100-s0: Erzeugen Schritt 100000 startet
+[2026-12-17T06:59:39] gan-tuning-g3-l100-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T06:59:39] gan-tuning-g3-l100-s0: Auswertung 100000 startet
+[2026-12-17T06:59:51] gan-tuning-g3-l100-s0: Auswertung 100000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T06:59:51] gan-tuning-g4-l100-s0: Training startet
+[2026-12-17T08:01:24] gan-tuning-g4-l100-s0: Training beendet mit Code 0 nach 61.5 min
+[2026-12-17T08:01:24] gan-tuning-g4-l100-s0: Erzeugen Schritt 100000 startet
+[2026-12-17T08:01:28] gan-tuning-g4-l100-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T08:01:28] gan-tuning-g4-l100-s0: Auswertung 100000 startet
+[2026-12-17T08:01:40] gan-tuning-g4-l100-s0: Auswertung 100000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T08:01:40] gan-tuning-g5-l100-s0: Training startet
+[2026-12-17T09:03:07] gan-tuning-g5-l100-s0: Training beendet mit Code 0 nach 61.4 min
+[2026-12-17T09:03:07] gan-tuning-g5-l100-s0: Erzeugen Schritt 100000 startet
+[2026-12-17T09:03:12] gan-tuning-g5-l100-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T09:03:12] gan-tuning-g5-l100-s0: Auswertung 100000 startet
+[2026-12-17T09:03:24] gan-tuning-g5-l100-s0: Auswertung 100000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T09:03:24] gan-tuning-g6-l100-s0: Training startet
+[2026-12-17T10:04:52] gan-tuning-g6-l100-s0: Training beendet mit Code 0 nach 61.5 min
+[2026-12-17T10:04:52] gan-tuning-g6-l100-s0: Erzeugen Schritt 100000 startet
+[2026-12-17T10:04:57] gan-tuning-g6-l100-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T10:04:57] gan-tuning-g6-l100-s0: Auswertung 100000 startet
+[2026-12-17T10:05:09] gan-tuning-g6-l100-s0: Auswertung 100000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T10:05:09] lora-tuning-l1-l100-s0: Training startet
+[2026-12-17T10:38:44] lora-tuning-l1-l100-s0: Training beendet mit Code 0 nach 33.6 min
+[2026-12-17T10:38:44] lora-tuning-l1-l100-s0: Erzeugen Schritt 4000 startet
+[2026-12-17T10:50:16] lora-tuning-l1-l100-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 11.5 min
+[2026-12-17T10:50:16] lora-tuning-l1-l100-s0: Auswertung 4000 startet
+[2026-12-17T10:50:29] lora-tuning-l1-l100-s0: Auswertung 4000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T10:50:29] lora-tuning-l2-l100-s0: Training startet
+[2026-12-17T11:23:04] lora-tuning-l2-l100-s0: Training beendet mit Code 0 nach 32.6 min
+[2026-12-17T11:23:04] lora-tuning-l2-l100-s0: Erzeugen Schritt 4000 startet
+[2026-12-17T11:34:36] lora-tuning-l2-l100-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 11.5 min
+[2026-12-17T11:34:36] lora-tuning-l2-l100-s0: Auswertung 4000 startet
+[2026-12-17T11:34:49] lora-tuning-l2-l100-s0: Auswertung 4000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T11:34:49] lora-tuning-l3-l100-s0: Training startet
+[2026-12-17T12:07:24] lora-tuning-l3-l100-s0: Training beendet mit Code 0 nach 32.6 min
+[2026-12-17T12:07:24] lora-tuning-l3-l100-s0: Erzeugen Schritt 4000 startet
+[2026-12-17T12:18:57] lora-tuning-l3-l100-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 11.5 min
+[2026-12-17T12:18:57] lora-tuning-l3-l100-s0: Auswertung 4000 startet
+[2026-12-17T12:19:09] lora-tuning-l3-l100-s0: Auswertung 4000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T12:19:09] lora-tuning-l4-l100-s0: Training startet
+[2026-12-17T12:51:49] lora-tuning-l4-l100-s0: Training beendet mit Code 0 nach 32.7 min
+[2026-12-17T12:51:49] lora-tuning-l4-l100-s0: Erzeugen Schritt 4000 startet
+[2026-12-17T13:03:23] lora-tuning-l4-l100-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 11.6 min
+[2026-12-17T13:03:23] lora-tuning-l4-l100-s0: Auswertung 4000 startet
+[2026-12-17T13:03:36] lora-tuning-l4-l100-s0: Auswertung 4000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T13:03:36] lora-tuning-l5-l100-s0: Training startet
+[2026-12-17T13:36:14] lora-tuning-l5-l100-s0: Training beendet mit Code 0 nach 32.6 min
+[2026-12-17T13:36:14] lora-tuning-l5-l100-s0: Erzeugen Schritt 4000 startet
+[2026-12-17T13:47:50] lora-tuning-l5-l100-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 11.6 min
+[2026-12-17T13:47:50] lora-tuning-l5-l100-s0: Auswertung 4000 startet
+[2026-12-17T13:48:03] lora-tuning-l5-l100-s0: Auswertung 4000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T13:48:03] lora-tuning-l6-l100-s0: Training startet
+[2026-12-17T14:20:44] lora-tuning-l6-l100-s0: Training beendet mit Code 0 nach 32.7 min
+[2026-12-17T14:20:44] lora-tuning-l6-l100-s0: Erzeugen Schritt 4000 startet
+[2026-12-17T14:32:19] lora-tuning-l6-l100-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 11.6 min
+[2026-12-17T14:32:19] lora-tuning-l6-l100-s0: Auswertung 4000 startet
+[2026-12-17T14:32:31] lora-tuning-l6-l100-s0: Auswertung 4000 beendet mit Code 0 nach 0.2 min
+[2026-12-17T14:32:31] Plan vollständig.
+[2026-12-17T14:32:31] Erzeugungswerte für lora-tuning-l3-l100-s0: Guidance [3.0, 5.0, 7.5, 10.0] × Schritte [20, 30], 200 je Klasse, geschätzt 119 min
+[2026-12-17T14:32:31] lora-tuning-l3-l100-s0@cfg3-steps20: Erzeugen startet
+[2026-12-17T14:44:05] lora-tuning-l3-l100-s0@cfg3-steps20: Erzeugen beendet mit Code 0 nach 11.6 min
+[2026-12-17T14:44:05] lora-tuning-l3-l100-s0@cfg3-steps20: Auswertung startet
+[2026-12-17T14:44:18] lora-tuning-l3-l100-s0@cfg3-steps20: Auswertung beendet mit Code 0 nach 0.2 min
+[2026-12-17T14:44:18] lora-tuning-l3-l100-s0@cfg5-steps20: Erzeugen startet
+[2026-12-17T14:55:54] lora-tuning-l3-l100-s0@cfg5-steps20: Erzeugen beendet mit Code 0 nach 11.6 min
+[2026-12-17T14:55:54] lora-tuning-l3-l100-s0@cfg5-steps20: Auswertung startet
+[2026-12-17T14:56:07] lora-tuning-l3-l100-s0@cfg5-steps20: Auswertung beendet mit Code 0 nach 0.2 min
+[2026-12-17T14:56:07] lora-tuning-l3-l100-s0@cfg7.5-steps20: Erzeugen startet
+[2026-12-17T15:07:42] lora-tuning-l3-l100-s0@cfg7.5-steps20: Erzeugen beendet mit Code 0 nach 11.6 min
+[2026-12-17T15:07:42] lora-tuning-l3-l100-s0@cfg7.5-steps20: Auswertung startet
+[2026-12-17T15:07:55] lora-tuning-l3-l100-s0@cfg7.5-steps20: Auswertung beendet mit Code 0 nach 0.2 min
+[2026-12-17T15:07:55] lora-tuning-l3-l100-s0@cfg10-steps20: Erzeugen startet
+[2026-12-17T15:19:29] lora-tuning-l3-l100-s0@cfg10-steps20: Erzeugen beendet mit Code 0 nach 11.6 min
+[2026-12-17T15:19:29] lora-tuning-l3-l100-s0@cfg10-steps20: Auswertung startet
+[2026-12-17T15:19:41] lora-tuning-l3-l100-s0@cfg10-steps20: Auswertung beendet mit Code 0 nach 0.2 min
+[2026-12-17T15:19:41] lora-tuning-l3-l100-s0@cfg3-steps30: Erzeugen startet
+[2026-12-17T15:36:27] lora-tuning-l3-l100-s0@cfg3-steps30: Erzeugen beendet mit Code 0 nach 16.8 min
+[2026-12-17T15:36:27] lora-tuning-l3-l100-s0@cfg3-steps30: Auswertung startet
+[2026-12-17T15:36:41] lora-tuning-l3-l100-s0@cfg3-steps30: Auswertung beendet mit Code 0 nach 0.2 min
+[2026-12-17T15:36:41] lora-tuning-l3-l100-s0@cfg5-steps30: Erzeugen startet
+[2026-12-17T15:53:26] lora-tuning-l3-l100-s0@cfg5-steps30: Erzeugen beendet mit Code 0 nach 16.8 min
+[2026-12-17T15:53:26] lora-tuning-l3-l100-s0@cfg5-steps30: Auswertung startet
+[2026-12-17T15:53:39] lora-tuning-l3-l100-s0@cfg5-steps30: Auswertung beendet mit Code 0 nach 0.2 min
+[2026-12-17T15:53:39] lora-tuning-l3-l100-s0@cfg7.5-steps30: Erzeugen startet
+[2026-12-17T16:10:25] lora-tuning-l3-l100-s0@cfg7.5-steps30: Erzeugen beendet mit Code 0 nach 16.8 min
+[2026-12-17T16:10:25] lora-tuning-l3-l100-s0@cfg7.5-steps30: Auswertung startet
+[2026-12-17T16:10:37] lora-tuning-l3-l100-s0@cfg7.5-steps30: Auswertung beendet mit Code 0 nach 0.2 min
+[2026-12-17T16:10:37] lora-tuning-l3-l100-s0@cfg10-steps30: Erzeugen startet
+[2026-12-17T16:27:25] lora-tuning-l3-l100-s0@cfg10-steps30: Erzeugen beendet mit Code 0 nach 16.8 min
+[2026-12-17T16:27:25] lora-tuning-l3-l100-s0@cfg10-steps30: Auswertung startet
+[2026-12-17T16:27:38] lora-tuning-l3-l100-s0@cfg10-steps30: Auswertung beendet mit Code 0 nach 0.2 min
+[2026-12-17T16:27:38] Tuning-Ergebnis in experiment.yaml eingetragen (gan G3, lora L3, Guidance 5, 30 Schritte): {'gan': {'train': {'lr_g': 0.0001, 'lr_d': 0.0004}}, 'lora': {'train': {'lr': 0.0002}, 'sample': {'cfg': 5.0, 'steps': 30}}}
+[2026-12-18T01:58:29] Plan vollständig.
+[2026-12-18T18:40:48] Plan vollständig.
+[2026-12-20T02:13:38] Plan vollständig.

@@ -1,0 +1,6 @@
+﻿Größe (Median über 9 Läufe);cDCGAN;LoRA (SD 1.5)
+GPU-Stunden je Training;1,01;0,47
+Zeit je Trainingsschritt (ms);36,0;425,0
+VRAM-Peak (GiB);3,37;10,96
+Trainierte Parameter (Mio.);26,38;3,19
+Erzeugungszeit je Sprite (ms);0,13;1228,87

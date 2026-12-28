@@ -1,0 +1,36 @@
+data:
+  root: data/hex/train
+  shape: hex
+  classes:
+  - wiese
+  - wald
+  - feld
+  file_list: data/hex/levels/train_l100_s1.txt
+model:
+  image_size: null
+  z_dim: 128
+  base_channels: 128
+train:
+  seed: 1
+  batch_size: 64
+  total_steps: 100000
+  lr_g: 0.0001
+  lr_d: 0.0004
+  betas:
+  - 0.0
+  - 0.99
+  ema_decay: 0.999
+  class_balanced: true
+  diffaug:
+    policy:
+    - translation
+    - cutout
+    prob: 1.0
+runner:
+  log_every: 50
+  sample_every: 1000
+  ckpt_every: 2500
+  ckpt_minutes: 10
+  keep_ckpts: 2
+  snapshot_every: 10000
+  poll_every: 10

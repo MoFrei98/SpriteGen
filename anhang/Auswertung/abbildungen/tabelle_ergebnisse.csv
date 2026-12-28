@@ -1,0 +1,46 @@
+﻿Metrik;Daten %;Modell;Seeds;Mittel;Standardabweichung;Minimum;Maximum
+KID ×1000;100;cDCGAN;3;8,659;1,263;7,351;9,872
+KID ×1000;100;LoRA (SD 1.5);3;24,826;8,003;15,589;29,685
+KID ×1000;50;cDCGAN;3;6,136;3,117;2,647;8,645
+KID ×1000;50;LoRA (SD 1.5);3;25,317;5,709;18,897;29,826
+KID ×1000;25;cDCGAN;3;6,517;3,024;3,212;9,144
+KID ×1000;25;LoRA (SD 1.5);3;19,294;8,513;10,789;27,816
+FD;100;cDCGAN;3;36,29;1,896;34,19;37,875
+FD;100;LoRA (SD 1.5);3;44,437;6,582;36,901;49,056
+FD;50;cDCGAN;3;30,548;9,475;19,747;37,46
+FD;50;LoRA (SD 1.5);3;43,862;4,537;38,834;47,649
+FD;25;cDCGAN;3;29,064;8,744;19,094;35,431
+FD;25;LoRA (SD 1.5);3;38,329;8,261;29,987;46,507
+Diversität;100;cDCGAN;3;0,863;0,01;0,854;0,874
+Diversität;100;LoRA (SD 1.5);3;0,932;0,064;0,859;0,981
+Diversität;50;cDCGAN;3;0,901;0,043;0,865;0,949
+Diversität;50;LoRA (SD 1.5);3;0,963;0,039;0,932;1,006
+Diversität;25;cDCGAN;3;0,909;0,032;0,883;0,944
+Diversität;25;LoRA (SD 1.5);3;0,923;0,006;0,918;0,93
+Palettenabstand roh (CIELAB);100;cDCGAN;3;2,307;0,035;2,285;2,348
+Palettenabstand roh (CIELAB);100;LoRA (SD 1.5);3;5,712;0,466;5,364;6,241
+Palettenabstand roh (CIELAB);50;cDCGAN;3;2,388;0,042;2,339;2,413
+Palettenabstand roh (CIELAB);50;LoRA (SD 1.5);3;5,902;0,21;5,669;6,077
+Palettenabstand roh (CIELAB);25;cDCGAN;3;2,485;0,048;2,449;2,539
+Palettenabstand roh (CIELAB);25;LoRA (SD 1.5);3;6,123;0,422;5,844;6,608
+Pixelraster-Treue roh;100;LoRA (SD 1.5);3;0,93;0,007;0,922;0,937
+Pixelraster-Treue roh;50;LoRA (SD 1.5);3;0,915;0,013;0,901;0,928
+Pixelraster-Treue roh;25;LoRA (SD 1.5);3;0,917;0,014;0,908;0,933
+Naht-Score;100;cDCGAN;3;0,773;0,034;0,739;0,807
+Naht-Score;100;LoRA (SD 1.5);3;1,393;0,033;1,355;1,413
+Naht-Score;50;cDCGAN;3;0,822;0,012;0,813;0,835
+Naht-Score;50;LoRA (SD 1.5);3;1,338;0,11;1,242;1,458
+Naht-Score;25;cDCGAN;3;0,883;0,075;0,826;0,969
+Naht-Score;25;LoRA (SD 1.5);3;1,377;0,197;1,204;1,592
+Duplikatrate;100;cDCGAN;3;0,0;0,0;0,0;0,0
+Duplikatrate;100;LoRA (SD 1.5);3;0,0;0,0;0,0;0,0
+Duplikatrate;50;cDCGAN;3;0,0;0,0;0,0;0,0
+Duplikatrate;50;LoRA (SD 1.5);3;0,0;0,0;0,0;0,0
+Duplikatrate;25;cDCGAN;3;0,0;0,0;0,0;0,0
+Duplikatrate;25;LoRA (SD 1.5);3;0,0;0,0;0,0;0,0
+Kopienrate;100;cDCGAN;3;0,0;0,0;0,0;0,0
+Kopienrate;100;LoRA (SD 1.5);3;0,0;0,0;0,0;0,0
+Kopienrate;50;cDCGAN;3;0,0;0,0;0,0;0,0
+Kopienrate;50;LoRA (SD 1.5);3;0,0;0,0;0,0;0,0
+Kopienrate;25;cDCGAN;3;0,0;0,0;0,0;0,0
+Kopienrate;25;LoRA (SD 1.5);3;0,0;0,0;0,0;0,0

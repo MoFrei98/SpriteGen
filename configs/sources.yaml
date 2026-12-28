@@ -1,4 +1,4 @@
-# Quellen der Trainingsdaten für `download-data`. Lizenzen und Credits: siehe configs/inventory.yaml und README.
+# Quellen der Trainingsdaten für `download-data`. Lizenzen und Credits: siehe configs/inventory.yaml und docs/befehle.md.
 # Die Prüfsummen (sha256) sind die der Dateien vom 15.10.2026. Ändert ein Autor sein Pack, bricht der Download ab,
 # bis die Lizenz erneut geprüft und die Prüfsumme hier angepasst wurde.
 #

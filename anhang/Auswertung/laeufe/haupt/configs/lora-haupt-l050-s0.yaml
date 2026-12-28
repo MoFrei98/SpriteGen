@@ -1,0 +1,45 @@
+data:
+  root: data/sdxl3_hex/train
+  shape: hex
+  classes: null
+  image_size: null
+  file_list: data/sdxl3_hex/levels/train_l050_s0.txt
+model:
+  base: stable-diffusion-v1-5/stable-diffusion-v1-5
+  dtype: bfloat16
+  vae_dtype: float16
+  upscale: 8
+  rank: 16
+  alpha: 16
+  target_modules:
+  - to_k
+  - to_q
+  - to_v
+  - to_out.0
+captions:
+  wiese: pixeltile, meadow
+  wald: pixeltile, forest
+  feld: pixeltile, farmland
+  haus: pixeltile, house
+train:
+  seed: 0
+  batch_size: 8
+  total_steps: 4000
+  lr: 0.0002
+  warmup_steps: 100
+  weight_decay: 0.01
+  max_grad_norm: 1.0
+  class_balanced: true
+sample:
+  per_class: 8
+  steps: 30
+  cfg: 5.0
+  negative: ''
+runner:
+  log_every: 20
+  sample_every: 500
+  ckpt_every: 500
+  ckpt_minutes: 10
+  keep_ckpts: 2
+  snapshot_every: 1000
+  poll_every: 5

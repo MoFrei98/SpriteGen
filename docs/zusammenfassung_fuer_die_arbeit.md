@@ -142,8 +142,8 @@ Mittel ± Standardabweichung über drei Seeds. KID-Rauschboden etwa 0, FD-Rausch
   - die Verzerrung durch Daten aus einem Diffusionsmodell
   - Share-Alike und die Namensnennung der LPC-Teile
   - laut Nachtrag vom 18.12. die Lizenz von SD 1.5
-- **Schreiben:** die KID-Erklärung. Die Abbildungen 1 bis 9 liegen in `outputs/figures/haupt/`, eine Abbildung zur
-  Einschätzung fehlt noch.
-- **Digitaler Anhang:** Die Repos sind privat. `outputs/` (Bewertung, Abbildungs-Skripte) und der Ordner
-  `Motivzahlen` sind nicht im Repo und müssen eigens mit. Die Credits der Packs stehen in
+- **Schreiben:** die KID-Erklärung. Die Abbildungen 1 bis 9 liegen in
+  [anhang/Auswertung/abbildungen](../anhang/Auswertung/abbildungen), eine Abbildung zur Einschätzung fehlt noch.
+- **Digitaler Anhang:** Erledigt (28.12.): Das Repo ist öffentlich, Messwerte, Laufprotokolle, Abbildungen,
+  Einschätzung und Motivzahlen liegen unter [anhang/](../anhang). Die Credits der Packs stehen in
   [anhang_lizenzen_lpc.md](anhang_lizenzen_lpc.md).

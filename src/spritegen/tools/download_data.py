@@ -203,7 +203,7 @@ def main(argv=None) -> int:
         print(f"FEHLER {error}", file=sys.stderr)
         return 2
     if not args.dry_run and not failures:
-        print("Fertig. Die Credits-Dateien der Packs aufbewahren, die Lizenzen verlangen Namensnennung (siehe README).")
+        print("Fertig. Die Credits-Dateien der Packs aufbewahren, die Lizenzen verlangen Namensnennung (siehe docs/befehle.md).")
     return 1 if failures else 0
 
 

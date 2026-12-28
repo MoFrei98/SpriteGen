@@ -1,0 +1,40 @@
+[2026-12-20T13:20:39] lora-nachpruefung-l100-s0: Training startet
+[2026-12-20T14:30:59] lora-nachpruefung-l100-s0: Training beendet mit Code 0 nach 70.3 min
+[2026-12-20T14:30:59] lora-nachpruefung-l100-s0: Erzeugen Schritt 8000 startet
+[2026-12-20T15:14:19] lora-nachpruefung-l100-s0: Erzeugen Schritt 8000 beendet mit Code 0 nach 43.3 min
+[2026-12-20T15:14:19] lora-nachpruefung-l100-s0: Erzeugen Schritt 5000 startet
+[2026-12-20T15:31:30] lora-nachpruefung-l100-s0: Erzeugen Schritt 5000 beendet mit Code 0 nach 17.2 min
+[2026-12-20T15:31:30] lora-nachpruefung-l100-s0: Erzeugen Schritt 6000 startet
+[2026-12-20T15:48:44] lora-nachpruefung-l100-s0: Erzeugen Schritt 6000 beendet mit Code 0 nach 17.2 min
+[2026-12-20T15:48:44] lora-nachpruefung-l100-s0: Erzeugen Schritt 7000 startet
+[2026-12-20T16:05:50] lora-nachpruefung-l100-s0: Erzeugen Schritt 7000 beendet mit Code 0 nach 17.1 min
+[2026-12-20T16:05:50] lora-nachpruefung-l100-s0: Auswertung 8000, 5000, 6000, 7000 startet
+[2026-12-20T16:12:20] lora-nachpruefung-l100-s0: Auswertung 8000, 5000, 6000, 7000 beendet mit Code 0 nach 6.5 min
+[2026-12-20T16:12:20] lora-nachpruefung-l100-s1: Training startet
+[2026-12-20T17:21:15] lora-nachpruefung-l100-s1: Training beendet mit Code 0 nach 68.9 min
+[2026-12-20T17:21:15] lora-nachpruefung-l100-s1: Erzeugen Schritt 8000 startet
+[2026-12-20T18:02:56] lora-nachpruefung-l100-s1: Erzeugen Schritt 8000 beendet mit Code 0 nach 41.7 min
+[2026-12-20T18:02:56] lora-nachpruefung-l100-s1: Erzeugen Schritt 5000 startet
+[2026-12-20T18:08:05] lora-nachpruefung-l100-s1: Erzeugen Schritt 5000 beendet mit Code 130 nach 5.1 min
+[2026-12-20T18:08:05] lora-nachpruefung-l100-s1: Fehler, Plan angehalten. Ausgabe oben und ablauf.log prüfen.
+[2026-12-20T23:44:03] lora-nachpruefung-l100-s1: Erzeugen Schritt 5000 startet
+[2026-12-21T00:02:06] lora-nachpruefung-l100-s1: Erzeugen Schritt 5000 beendet mit Code 0 nach 18.0 min
+[2026-12-21T00:02:06] lora-nachpruefung-l100-s1: Erzeugen Schritt 6000 startet
+[2026-12-21T00:18:51] lora-nachpruefung-l100-s1: Erzeugen Schritt 6000 beendet mit Code 0 nach 16.8 min
+[2026-12-21T00:18:51] lora-nachpruefung-l100-s1: Erzeugen Schritt 7000 startet
+[2026-12-21T00:35:36] lora-nachpruefung-l100-s1: Erzeugen Schritt 7000 beendet mit Code 0 nach 16.7 min
+[2026-12-21T00:35:36] lora-nachpruefung-l100-s1: Auswertung 8000, 5000, 6000, 7000 startet
+[2026-12-21T00:37:06] lora-nachpruefung-l100-s1: Auswertung 8000, 5000, 6000, 7000 beendet mit Code 0 nach 1.5 min
+[2026-12-21T00:37:06] lora-nachpruefung-l100-s2: Training startet
+[2026-12-21T01:45:20] lora-nachpruefung-l100-s2: Training beendet mit Code 0 nach 68.2 min
+[2026-12-21T01:45:20] lora-nachpruefung-l100-s2: Erzeugen Schritt 8000 startet
+[2026-12-21T02:26:59] lora-nachpruefung-l100-s2: Erzeugen Schritt 8000 beendet mit Code 0 nach 41.7 min
+[2026-12-21T02:26:59] lora-nachpruefung-l100-s2: Erzeugen Schritt 5000 startet
+[2026-12-21T02:43:45] lora-nachpruefung-l100-s2: Erzeugen Schritt 5000 beendet mit Code 0 nach 16.8 min
+[2026-12-21T02:43:45] lora-nachpruefung-l100-s2: Erzeugen Schritt 6000 startet
+[2026-12-21T03:00:30] lora-nachpruefung-l100-s2: Erzeugen Schritt 6000 beendet mit Code 0 nach 16.7 min
+[2026-12-21T03:00:30] lora-nachpruefung-l100-s2: Erzeugen Schritt 7000 startet
+[2026-12-21T03:17:15] lora-nachpruefung-l100-s2: Erzeugen Schritt 7000 beendet mit Code 0 nach 16.7 min
+[2026-12-21T03:17:15] lora-nachpruefung-l100-s2: Auswertung 8000, 5000, 6000, 7000 startet
+[2026-12-21T03:18:13] lora-nachpruefung-l100-s2: Auswertung 8000, 5000, 6000, 7000 beendet mit Code 0 nach 1.0 min
+[2026-12-21T03:18:13] Plan vollständig.

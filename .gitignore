@@ -49,3 +49,6 @@ outputs/**
 Thumbs.db
 data/sdxl3/*
 data/sdxl3_hex/*
+
+# Handbuch der Hochschule, nur lokal (nicht zur Weitergabe)
+docs/DS_Handbuch_BA_Thesis_SoSe26.pdf

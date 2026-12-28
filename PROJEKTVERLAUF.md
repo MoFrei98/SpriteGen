@@ -1,6 +1,6 @@
-# Projektverlauf SpriteGenLM
+# Projektverlauf SpriteGen
 
-Stand: 27.12.2026 (266 Tests grün)
+Stand: 28.12.2026 (266 Tests grün)
 
 Python-Teil der Bachelorarbeit **„Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites: LoRA-Finetuning im
 Vergleich zu einer GAN-Baseline“** (IU). Verglichen werden zwei Ansätze, die Sprites für das Dorfromantik-artige Spiel
@@ -83,6 +83,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 22.12. | **Gegenprobe auf den Composer-Daten** (`configs/gegenprobe.yaml`, 6 Läufe, geplante Aufgabe, außerhalb der Claude-App): Start 22.12. 04:00, neu gestartet 22.12. 12:12, letzte Meldung 22.12. 17:44. GAN 7,3 ± 0,3, LoRA 31,8 ± 4,7 (KID ×1000), GAN in 3 von 3 Paaren vorn. Automatisch nachgetragen nach dem Lauf, Deutung siehe Ergebnisse |
 | 22.12. | Gegenprobe brach um 05:04 beim Rauschboden ab (Klassen, siehe Erkenntnisse), Ursache behoben (`349fb94`), um 12:12 über die geplante Aufgabe neu gestartet, ab 12:30 ohne Herunterfahren am Ende (Wunsch von Morris). **Paarvergleich** gebaut (`rating-sheet pairs`, 60 Paare in `outputs/bewertung/final/paare.html`) und im Forschungsdesign nachgetragen. Während des Trainings von `lora-gegenprobe-l100-s0` liefen die Tests etwa 1,5 min auf der GPU, dessen Training dauerte 34,2 statt 33,9 und 33,8 min wie bei Seed 1 und 2, also nur etwa 1 % länger. Paarvergleich um 12:36 ausgefüllt, vor dem Notenbogen (andere Reihenfolge als festgelegt), Notenbogen um 13:40, beides ausgewertet (siehe Ergebnisse, „Persönliche Einschätzung“) |
 | 27.12. | Zusammenfassung für die Arbeit in `docs/zusammenfassung_fuer_die_arbeit.md`. Nachprüfung, Beinahe-Duplikate und Gegenprobe im Forschungsdesign nachgetragen (neue Fassung `Forschungsdesign (mit Nachtrag 2026-12-27).docx`, nachverfolgt). Dabei korrigiert: Nach der Regel des Forschungsdesigns ist der Abstand der Modelle auf beiden Datenquellen ähnlich, auf den Composer-Daten nicht größer. Ebenfalls korrigiert (Hinweis von Morris): Von der Schwelle der Beinahe-Duplikate hängt die Rangfolge der Modelle nicht ab, ihr Abstand aber schon |
+| 28.12. | Repo öffentlich (GitHub `MoFrei98/SpriteGen`) und aufgeräumt: digitaler Anhang (Messwerte, Laufprotokolle, Abbildungen, Einschätzung, Motivzahlen) unter `anhang/`, README als kurze Übersicht, Befehle mit allen Einzelheiten in `docs/befehle.md`, Handbuch der Hochschule nicht mehr im Repo |
 
 ---
 
@@ -145,7 +146,7 @@ Noch nicht entschieden: Dorf dauerhaft raus, Share-Alike mit dem Betreuer. Das U
 | 9 | `plot-results` | Diagramme in `outputs/figures/` |
 | 10 | `export-cards --out …/Cards/<modell>`, `card-server` | Karten in DorfGen, vorgeneriert (je Modell ein Ordner) oder live (immer nur ein Server: LoRA auf Port 8000 oder GAN mit `--port 8001`) |
 
-Läufe verwalten: `runs list | status | plot | pause | resume`. Einzelheiten stehen im [README](README.md).
+Läufe verwalten: `runs list | status | plot | pause | resume`. Einzelheiten stehen in der [Befehlsreferenz](docs/befehle.md).
 
 **Composer:** Jedes Sprite besteht aus 2×2 unveränderten 32×32-Teilen. Wiese und Wald kommen aus der Inventur.
 Feld kombiniert Ackerboden, Nutzpflanzen, Heu und Getreide aus dem Terrain-Atlas. Die vier Zellen müssen ähnliche
@@ -580,7 +581,7 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | Latenz enthielt das GPU-Aufwärmen | ungemessener Aufwärmschritt vor dem Erzeugen |
 | Naht-Score an Bildrändern sinnlos für Waben | Paare beiderseits der Kanten im Wabengitter, Besitz über das ganze Gitter bestimmt |
 | `compare` ist in PowerShell ein Alias | Befehl heißt `compare-runs` |
-| Fehlende Kurzbefehle nach neuen Einträgen in `pyproject.toml` | `pip install -e . --no-deps` (steht im README) |
+| Fehlende Kurzbefehle nach neuen Einträgen in `pyproject.toml` | `pip install -e . --no-deps` (steht in `docs/befehle.md`) |
 | GPU teilt sich mit Spielen (z. B. Enshrouded) | vor Läufen kein Spiel starten, sonst sind GPU-Zeiten unbrauchbar |
 | Unity-Filter mischte Magenta in die Kartenränder | Karten bekommen außerhalb der Wabe die Farbe des nächsten Innenpixels und werden pixelgenau auf 512 px vergrößert |
 | GAN-Server startete nicht (`WinError 1455`, Auslagerungsdatei zu klein), weil der LoRA-Server noch lief | zuerst den laufenden Server beenden; es läuft immer nur ein Server |
@@ -649,8 +650,8 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 - Erledigt (13.12.): FD auf Inception-Merkmalen statt DINOv2 (Entscheidung von Morris), Nachtrag im Forschungsdesign.
 - Erledigt (21.12.): zwei irreführende Meldungen korrigiert. `evaluate --no-floor` meldet keinen fehlenden Rauschboden
   mehr, Strg+C beim Erzeugen oder Auswerten gilt im Runner als Pause statt als Fehler (Code 130).
-- Offen: Die Skripte für die Abbildungen liegen nur in `outputs/figures/haupt/` (nicht im Repo), eventuell nach
-  `plots.py` übernehmen.
+- Erledigt (28.12.): Die Skripte für die Abbildungen liegen mit Abbildungen, Tabellen und Messwerten auch im Repo unter
+  `anhang/Auswertung/` (unverändert, wie im digitalen Anhang der Arbeit).
 
 **Entscheidungen (Morris)**
 
@@ -670,7 +671,7 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
   Reihenfolge) und ausgewertet, siehe Ergebnisse. Paarvergleich, präzisiertes Kriterium und Reihenfolge im
   Forschungsdesign nachgetragen. Offen: Ergebnisse in den Text übernehmen, in der Methodik die Abweichungen und die
   nachträglich gewählten Tests nennen, eventuell eine Abbildung je Klasse.
-- Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/`. Erledigt
+- Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/` und `anhang/Auswertung/abbildungen/`. Erledigt
   (27.12.): Nachprüfung mit 8000 Schritten, Zählung der Beinahe-Duplikate und Gegenprobe im Forschungsdesign
   nachgetragen, als nachträglich gekennzeichnet.
 - Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
@@ -684,14 +685,15 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 
 | Was | Ort |
 |---|---|
-| Code, Konfiguration, Tests | dieses Repo (`src/spritegen/`, `configs/`, `tests/`), GitHub `MoFrei98/SpriteGenLM` |
-| Anleitung zu allen Befehlen | [README.md](README.md) |
+| Code, Konfiguration, Tests | dieses Repo (`src/spritegen/`, `configs/`, `tests/`), GitHub `MoFrei98/SpriteGen` (öffentlich, früher SpriteGenLM) |
+| Übersicht | [README.md](README.md) |
+| Anleitung zu allen Befehlen | [docs/befehle.md](docs/befehle.md) |
+| Digitaler Anhang: Messwerte, Laufprotokolle, Abbildungen, Einschätzung, Motivzahlen | [anhang/](anhang) |
 | Ablauf zum Durchklicken | [notebooks/workflow.ipynb](notebooks/workflow.ipynb) |
 | Daten | `data/` (nicht im Repo): `raw/`, `processed/`, `composed/`, `hex/` (LPC), `sdxl/`, `sdxl_hex/` (erste SDXL-Bilder, Daten von `*-sdxl-001`), `sdxl2/`, `sdxl2_hex/` (neuer Datensatz ab 08.12.), `sdxl3/`, `sdxl3_hex/` (Felder vereinheitlicht, Daten des Versuchsplans); Quellbilder unter `F:\ML\train_data_gen\dataset_raw`, angeglichen in `dataset_graded`, die alten Rohbilder in `_archiv\` |
 | Läufe, Caches | `F:\ML\runs\`, `F:\ML\hf-cache\` (SD 1.5), `F:\ML\torch-cache\` (Inception), `F:\ML\latent-cache\` |
-| Messwerte, Bögen, Diagramme | `outputs/results/` (`tuning.csv`, `sampling.csv`, `results.csv` mit dem Hauptplan, `nachpruefung.csv`), `outputs/compare/`, `outputs/figures/`, Abbildungen zum Hauptplan in `outputs/figures/haupt/` (alles nicht im Repo) |
+| Messwerte, Bögen, Diagramme | `outputs/results/` (`tuning.csv`, `sampling.csv`, `results.csv` mit dem Hauptplan, `nachpruefung.csv`), `outputs/compare/`, `outputs/figures/`, Abbildungen zum Hauptplan in `outputs/figures/haupt/` (alles nicht im Repo, der Stand für die Arbeit liegt in `anhang/`) |
 | Ablauf der Versuchspläne | `outputs/experiment/<Plan>/ablauf.log` (`tuning`, `haupt`, `nachpruefung`) |
-| Forschungsdesign | `C:\Users\morri\OneDrive\Documents\Uni\!BACHELOR!\DorfGen\Forschungsdesign Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites.docx` (Stand 13.12.). Die Nachträge vom 14., 18., 22. und 27.12. stehen in Kopien `Forschungsdesign (mit Nachtrag <Datum>).docx` im selben Ordner, die neueste enthält alle |
+| Forschungsdesign | nicht im Repo, OneDrive `Documents\Uni\!BACHELOR!\DorfGen\Forschungsdesign Stilkonsistente Generierung von 2D-Pixel-Art-Tile-Sprites.docx` (Stand 13.12.). Die Nachträge vom 14., 18., 22. und 27.12. stehen in Kopien `Forschungsdesign (mit Nachtrag <Datum>).docx` im selben Ordner, die neueste enthält alle |
 | Zusammenfassung für die Arbeit | [docs/zusammenfassung_fuer_die_arbeit.md](docs/zusammenfassung_fuer_die_arbeit.md) |
-| Abhakbare Checkliste | https://claude.ai/artifact/CS4BXV4kUx3xfobr7byKk6 |
 | Spiel DorfGen | Desktop: `F:\Unity\Projects\DorfGen`, Karten unter `Assets/StreamingAssets/Cards/lora/<art>/` und `Cards/gan/<art>/`. `cards_dir` in `configs/game.yaml` zeigt seit dem 19.11. auf den Desktop, auf dem Laptop `DORFGEN_CARDS_DIR` setzen |

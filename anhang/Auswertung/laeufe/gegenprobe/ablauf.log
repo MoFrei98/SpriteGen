@@ -1,0 +1,60 @@
+[2026-12-22T04:00:32] gan-gegenprobe-l100-s0: Training startet
+[2026-12-22T05:03:29] gan-gegenprobe-l100-s0: Training beendet mit Code 0 nach 63.0 min
+[2026-12-22T05:03:29] gan-gegenprobe-l100-s0: Erzeugen Schritt 100000 startet
+[2026-12-22T05:04:01] gan-gegenprobe-l100-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.5 min
+[2026-12-22T05:04:01] gan-gegenprobe-l100-s0: Erzeugen Schritt 10000 startet
+[2026-12-22T05:04:13] gan-gegenprobe-l100-s0: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.2 min
+[2026-12-22T05:04:13] gan-gegenprobe-l100-s0: Erzeugen Schritt 30000 startet
+[2026-12-22T05:04:29] gan-gegenprobe-l100-s0: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.3 min
+[2026-12-22T05:04:29] gan-gegenprobe-l100-s0: Erzeugen Schritt 60000 startet
+[2026-12-22T05:04:42] gan-gegenprobe-l100-s0: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.2 min
+[2026-12-22T05:04:43] Rauschboden hex startet
+[2026-12-22T05:04:57] Rauschboden hex beendet mit Code 3 nach 0.2 min
+[2026-12-22T05:04:57] gan-gegenprobe-l100-s0: Fehler, Plan angehalten. Ausgabe oben und ablauf.log prüfen.
+[2026-12-22T12:12:52] Rauschboden hex startet
+[2026-12-22T12:13:04] Rauschboden hex beendet mit Code 0 nach 0.2 min
+[2026-12-22T12:13:04] gan-gegenprobe-l100-s0: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-22T12:14:05] gan-gegenprobe-l100-s0: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 1.0 min
+[2026-12-22T12:14:05] lora-gegenprobe-l100-s0: Training startet
+[2026-12-22T12:48:15] lora-gegenprobe-l100-s0: Training beendet mit Code 0 nach 34.2 min
+[2026-12-22T12:48:15] lora-gegenprobe-l100-s0: Erzeugen Schritt 4000 startet
+[2026-12-22T13:20:35] lora-gegenprobe-l100-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 32.3 min
+[2026-12-22T13:20:35] lora-gegenprobe-l100-s0: Auswertung 4000 startet
+[2026-12-22T13:22:24] lora-gegenprobe-l100-s0: Auswertung 4000 beendet mit Code 0 nach 1.8 min
+[2026-12-22T13:22:24] gan-gegenprobe-l100-s1: Training startet
+[2026-12-22T14:27:14] gan-gegenprobe-l100-s1: Training beendet mit Code 0 nach 64.8 min
+[2026-12-22T14:27:14] gan-gegenprobe-l100-s1: Erzeugen Schritt 100000 startet
+[2026-12-22T14:27:22] gan-gegenprobe-l100-s1: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-22T14:27:22] gan-gegenprobe-l100-s1: Erzeugen Schritt 10000 startet
+[2026-12-22T14:27:26] gan-gegenprobe-l100-s1: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-22T14:27:26] gan-gegenprobe-l100-s1: Erzeugen Schritt 30000 startet
+[2026-12-22T14:27:30] gan-gegenprobe-l100-s1: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-22T14:27:30] gan-gegenprobe-l100-s1: Erzeugen Schritt 60000 startet
+[2026-12-22T14:27:34] gan-gegenprobe-l100-s1: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-22T14:27:34] gan-gegenprobe-l100-s1: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-22T14:28:24] gan-gegenprobe-l100-s1: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 0.8 min
+[2026-12-22T14:28:24] lora-gegenprobe-l100-s1: Training startet
+[2026-12-22T15:02:16] lora-gegenprobe-l100-s1: Training beendet mit Code 0 nach 33.9 min
+[2026-12-22T15:02:16] lora-gegenprobe-l100-s1: Erzeugen Schritt 4000 startet
+[2026-12-22T15:34:38] lora-gegenprobe-l100-s1: Erzeugen Schritt 4000 beendet mit Code 0 nach 32.4 min
+[2026-12-22T15:34:38] lora-gegenprobe-l100-s1: Auswertung 4000 startet
+[2026-12-22T15:35:00] lora-gegenprobe-l100-s1: Auswertung 4000 beendet mit Code 0 nach 0.4 min
+[2026-12-22T15:35:00] gan-gegenprobe-l100-s2: Training startet
+[2026-12-22T16:37:30] gan-gegenprobe-l100-s2: Training beendet mit Code 0 nach 62.5 min
+[2026-12-22T16:37:30] gan-gegenprobe-l100-s2: Erzeugen Schritt 100000 startet
+[2026-12-22T16:37:36] gan-gegenprobe-l100-s2: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-22T16:37:36] gan-gegenprobe-l100-s2: Erzeugen Schritt 10000 startet
+[2026-12-22T16:37:41] gan-gegenprobe-l100-s2: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-22T16:37:41] gan-gegenprobe-l100-s2: Erzeugen Schritt 30000 startet
+[2026-12-22T16:37:45] gan-gegenprobe-l100-s2: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-22T16:37:45] gan-gegenprobe-l100-s2: Erzeugen Schritt 60000 startet
+[2026-12-22T16:37:49] gan-gegenprobe-l100-s2: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-22T16:37:49] gan-gegenprobe-l100-s2: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-22T16:38:38] gan-gegenprobe-l100-s2: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 0.8 min
+[2026-12-22T16:38:38] lora-gegenprobe-l100-s2: Training startet
+[2026-12-22T17:12:24] lora-gegenprobe-l100-s2: Training beendet mit Code 0 nach 33.8 min
+[2026-12-22T17:12:24] lora-gegenprobe-l100-s2: Erzeugen Schritt 4000 startet
+[2026-12-22T17:44:21] lora-gegenprobe-l100-s2: Erzeugen Schritt 4000 beendet mit Code 0 nach 32.0 min
+[2026-12-22T17:44:21] lora-gegenprobe-l100-s2: Auswertung 4000 startet
+[2026-12-22T17:44:42] lora-gegenprobe-l100-s2: Auswertung 4000 beendet mit Code 0 nach 0.4 min
+[2026-12-22T17:44:42] Plan vollständig.

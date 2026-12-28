@@ -1,0 +1,228 @@
+[2026-12-17T16:27:38] Hauptplan startet mit overrides {'gan': {'train': {'lr_g': 0.0001, 'lr_d': 0.0004}}, 'lora': {'train': {'lr': 0.0002}, 'sample': {'cfg': 5.0, 'steps': 30}}}
+[2026-12-17T16:27:38] gan-haupt-l100-s0: Training startet
+[2026-12-17T17:29:20] gan-haupt-l100-s0: Training beendet mit Code 0 nach 61.7 min
+[2026-12-17T17:29:20] gan-haupt-l100-s0: Erzeugen Schritt 100000 startet
+[2026-12-17T17:29:26] gan-haupt-l100-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T17:29:26] gan-haupt-l100-s0: Erzeugen Schritt 10000 startet
+[2026-12-17T17:29:30] gan-haupt-l100-s0: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T17:29:30] gan-haupt-l100-s0: Erzeugen Schritt 30000 startet
+[2026-12-17T17:29:35] gan-haupt-l100-s0: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T17:29:35] gan-haupt-l100-s0: Erzeugen Schritt 60000 startet
+[2026-12-17T17:29:39] gan-haupt-l100-s0: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-17T17:29:39] gan-haupt-l100-s0: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-17T17:30:37] gan-haupt-l100-s0: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 1.0 min
+[2026-12-17T17:30:37] lora-haupt-l100-s0: Training startet
+[2026-12-17T18:05:23] lora-haupt-l100-s0: Training beendet mit Code 0 nach 34.8 min
+[2026-12-17T18:05:23] lora-haupt-l100-s0: Erzeugen Schritt 4000 startet
+[2026-12-17T18:37:20] lora-haupt-l100-s0: Erzeugen Schritt 4000 beendet mit Code 130 nach 32.0 min
+[2026-12-17T18:37:20] lora-haupt-l100-s0: Fehler, Plan angehalten. Ausgabe oben und ablauf.log prüfen.
+[2026-12-18T01:58:30] Hauptplan startet mit overrides {'gan': {'train': {'lr_g': 0.0001, 'lr_d': 0.0004}}, 'lora': {'train': {'lr': 0.0002}, 'sample': {'cfg': 5.0, 'steps': 30}}}
+[2026-12-18T01:58:30] lora-haupt-l100-s0: Erzeugen Schritt 4000 startet
+[2026-12-18T02:41:42] lora-haupt-l100-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 43.2 min
+[2026-12-18T02:41:42] lora-haupt-l100-s0: Erzeugen Schritt 1000 startet
+[2026-12-18T02:58:29] lora-haupt-l100-s0: Erzeugen Schritt 1000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T02:58:29] lora-haupt-l100-s0: Erzeugen Schritt 2000 startet
+[2026-12-18T03:15:22] lora-haupt-l100-s0: Erzeugen Schritt 2000 beendet mit Code 0 nach 16.9 min
+[2026-12-18T03:15:22] lora-haupt-l100-s0: Erzeugen Schritt 3000 startet
+[2026-12-18T03:32:13] lora-haupt-l100-s0: Erzeugen Schritt 3000 beendet mit Code 0 nach 16.9 min
+[2026-12-18T03:32:13] lora-haupt-l100-s0: Auswertung 4000, 1000, 2000, 3000 startet
+[2026-12-18T03:33:14] lora-haupt-l100-s0: Auswertung 4000, 1000, 2000, 3000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T03:33:14] gan-haupt-l050-s0: Training startet
+[2026-12-18T04:34:57] gan-haupt-l050-s0: Training beendet mit Code 0 nach 61.7 min
+[2026-12-18T04:34:57] gan-haupt-l050-s0: Erzeugen Schritt 100000 startet
+[2026-12-18T04:35:07] gan-haupt-l050-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.2 min
+[2026-12-18T04:35:07] gan-haupt-l050-s0: Erzeugen Schritt 10000 startet
+[2026-12-18T04:35:11] gan-haupt-l050-s0: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T04:35:11] gan-haupt-l050-s0: Erzeugen Schritt 30000 startet
+[2026-12-18T04:35:15] gan-haupt-l050-s0: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T04:35:15] gan-haupt-l050-s0: Erzeugen Schritt 60000 startet
+[2026-12-18T04:35:19] gan-haupt-l050-s0: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T04:35:19] gan-haupt-l050-s0: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-18T04:36:17] gan-haupt-l050-s0: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T04:36:17] lora-haupt-l050-s0: Training startet
+[2026-12-18T05:12:35] lora-haupt-l050-s0: Training beendet mit Code 0 nach 36.3 min
+[2026-12-18T05:12:35] lora-haupt-l050-s0: Erzeugen Schritt 4000 startet
+[2026-12-18T05:54:19] lora-haupt-l050-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 41.7 min
+[2026-12-18T05:54:19] lora-haupt-l050-s0: Erzeugen Schritt 1000 startet
+[2026-12-18T06:11:06] lora-haupt-l050-s0: Erzeugen Schritt 1000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T06:11:06] lora-haupt-l050-s0: Erzeugen Schritt 2000 startet
+[2026-12-18T06:27:52] lora-haupt-l050-s0: Erzeugen Schritt 2000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T06:27:52] lora-haupt-l050-s0: Erzeugen Schritt 3000 startet
+[2026-12-18T06:44:38] lora-haupt-l050-s0: Erzeugen Schritt 3000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T06:44:38] lora-haupt-l050-s0: Auswertung 4000, 1000, 2000, 3000 startet
+[2026-12-18T06:45:36] lora-haupt-l050-s0: Auswertung 4000, 1000, 2000, 3000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T06:45:36] gan-haupt-l025-s0: Training startet
+[2026-12-18T07:47:10] gan-haupt-l025-s0: Training beendet mit Code 0 nach 61.5 min
+[2026-12-18T07:47:10] gan-haupt-l025-s0: Erzeugen Schritt 100000 startet
+[2026-12-18T07:47:16] gan-haupt-l025-s0: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T07:47:16] gan-haupt-l025-s0: Erzeugen Schritt 10000 startet
+[2026-12-18T07:47:20] gan-haupt-l025-s0: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T07:47:20] gan-haupt-l025-s0: Erzeugen Schritt 30000 startet
+[2026-12-18T07:47:24] gan-haupt-l025-s0: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T07:47:24] gan-haupt-l025-s0: Erzeugen Schritt 60000 startet
+[2026-12-18T07:47:28] gan-haupt-l025-s0: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T07:47:28] gan-haupt-l025-s0: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-18T07:48:25] gan-haupt-l025-s0: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T07:48:25] lora-haupt-l025-s0: Training startet
+[2026-12-18T08:23:22] lora-haupt-l025-s0: Training beendet mit Code 0 nach 34.9 min
+[2026-12-18T08:23:22] lora-haupt-l025-s0: Erzeugen Schritt 4000 startet
+[2026-12-18T09:05:07] lora-haupt-l025-s0: Erzeugen Schritt 4000 beendet mit Code 0 nach 41.7 min
+[2026-12-18T09:05:07] lora-haupt-l025-s0: Erzeugen Schritt 1000 startet
+[2026-12-18T09:21:54] lora-haupt-l025-s0: Erzeugen Schritt 1000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T09:21:54] lora-haupt-l025-s0: Erzeugen Schritt 2000 startet
+[2026-12-18T09:38:40] lora-haupt-l025-s0: Erzeugen Schritt 2000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T09:38:40] lora-haupt-l025-s0: Erzeugen Schritt 3000 startet
+[2026-12-18T09:55:26] lora-haupt-l025-s0: Erzeugen Schritt 3000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T09:55:26] lora-haupt-l025-s0: Auswertung 4000, 1000, 2000, 3000 startet
+[2026-12-18T09:56:24] lora-haupt-l025-s0: Auswertung 4000, 1000, 2000, 3000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T09:56:24] gan-haupt-l100-s1: Training startet
+[2026-12-18T10:58:06] gan-haupt-l100-s1: Training beendet mit Code 0 nach 61.7 min
+[2026-12-18T10:58:06] gan-haupt-l100-s1: Erzeugen Schritt 100000 startet
+[2026-12-18T10:58:12] gan-haupt-l100-s1: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T10:58:12] gan-haupt-l100-s1: Erzeugen Schritt 10000 startet
+[2026-12-18T10:58:16] gan-haupt-l100-s1: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T10:58:16] gan-haupt-l100-s1: Erzeugen Schritt 30000 startet
+[2026-12-18T10:58:20] gan-haupt-l100-s1: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T10:58:20] gan-haupt-l100-s1: Erzeugen Schritt 60000 startet
+[2026-12-18T10:58:24] gan-haupt-l100-s1: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T10:58:24] gan-haupt-l100-s1: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-18T10:59:21] gan-haupt-l100-s1: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T10:59:21] lora-haupt-l100-s1: Training startet
+[2026-12-18T11:33:55] lora-haupt-l100-s1: Training beendet mit Code 0 nach 34.6 min
+[2026-12-18T11:33:55] lora-haupt-l100-s1: Erzeugen Schritt 4000 startet
+[2026-12-18T12:15:38] lora-haupt-l100-s1: Erzeugen Schritt 4000 beendet mit Code 0 nach 41.7 min
+[2026-12-18T12:15:38] lora-haupt-l100-s1: Erzeugen Schritt 1000 startet
+[2026-12-18T12:32:25] lora-haupt-l100-s1: Erzeugen Schritt 1000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T12:32:25] lora-haupt-l100-s1: Erzeugen Schritt 2000 startet
+[2026-12-18T12:49:11] lora-haupt-l100-s1: Erzeugen Schritt 2000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T12:49:11] lora-haupt-l100-s1: Erzeugen Schritt 3000 startet
+[2026-12-18T13:05:58] lora-haupt-l100-s1: Erzeugen Schritt 3000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T13:05:58] lora-haupt-l100-s1: Auswertung 4000, 1000, 2000, 3000 startet
+[2026-12-18T13:06:56] lora-haupt-l100-s1: Auswertung 4000, 1000, 2000, 3000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T13:06:56] gan-haupt-l050-s1: Training startet
+[2026-12-18T14:08:37] gan-haupt-l050-s1: Training beendet mit Code 0 nach 61.7 min
+[2026-12-18T14:08:37] gan-haupt-l050-s1: Erzeugen Schritt 100000 startet
+[2026-12-18T14:08:43] gan-haupt-l050-s1: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T14:08:43] gan-haupt-l050-s1: Erzeugen Schritt 10000 startet
+[2026-12-18T14:08:47] gan-haupt-l050-s1: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T14:08:47] gan-haupt-l050-s1: Erzeugen Schritt 30000 startet
+[2026-12-18T14:08:52] gan-haupt-l050-s1: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T14:08:52] gan-haupt-l050-s1: Erzeugen Schritt 60000 startet
+[2026-12-18T14:08:56] gan-haupt-l050-s1: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T14:08:56] gan-haupt-l050-s1: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-18T14:09:51] gan-haupt-l050-s1: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 0.9 min
+[2026-12-18T14:09:51] lora-haupt-l050-s1: Training startet
+[2026-12-18T14:45:38] lora-haupt-l050-s1: Training beendet mit Code 0 nach 35.8 min
+[2026-12-18T14:45:38] lora-haupt-l050-s1: Erzeugen Schritt 4000 startet
+[2026-12-18T15:28:46] lora-haupt-l050-s1: Erzeugen Schritt 4000 beendet mit Code 0 nach 43.1 min
+[2026-12-18T15:28:46] lora-haupt-l050-s1: Erzeugen Schritt 1000 startet
+[2026-12-18T15:46:06] lora-haupt-l050-s1: Erzeugen Schritt 1000 beendet mit Code 0 nach 17.3 min
+[2026-12-18T15:46:06] lora-haupt-l050-s1: Erzeugen Schritt 2000 startet
+[2026-12-18T16:03:24] lora-haupt-l050-s1: Erzeugen Schritt 2000 beendet mit Code 0 nach 17.3 min
+[2026-12-18T16:03:24] lora-haupt-l050-s1: Erzeugen Schritt 3000 startet
+[2026-12-18T16:20:48] lora-haupt-l050-s1: Erzeugen Schritt 3000 beendet mit Code 0 nach 17.4 min
+[2026-12-18T16:20:48] lora-haupt-l050-s1: Auswertung 4000, 1000, 2000, 3000 startet
+[2026-12-18T16:21:58] lora-haupt-l050-s1: Auswertung 4000, 1000, 2000, 3000 beendet mit Code 0 nach 1.2 min
+[2026-12-18T16:21:58] gan-haupt-l025-s1: Training startet
+[2026-12-18T17:25:31] gan-haupt-l025-s1: Training beendet mit Code 0 nach 63.5 min
+[2026-12-18T17:25:31] gan-haupt-l025-s1: Erzeugen Schritt 100000 startet
+[2026-12-18T17:25:40] gan-haupt-l025-s1: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.2 min
+[2026-12-18T17:25:40] gan-haupt-l025-s1: Erzeugen Schritt 10000 startet
+[2026-12-18T17:25:45] gan-haupt-l025-s1: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T17:25:45] gan-haupt-l025-s1: Erzeugen Schritt 30000 startet
+[2026-12-18T17:25:49] gan-haupt-l025-s1: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T17:25:49] gan-haupt-l025-s1: Erzeugen Schritt 60000 startet
+[2026-12-18T17:25:53] gan-haupt-l025-s1: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T17:25:53] gan-haupt-l025-s1: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-18T17:26:52] gan-haupt-l025-s1: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T17:26:52] lora-haupt-l025-s1: Training startet
+[2026-12-18T18:02:20] lora-haupt-l025-s1: Training beendet mit Code 0 nach 35.5 min
+[2026-12-18T18:02:20] lora-haupt-l025-s1: Erzeugen Schritt 4000 startet
+[2026-12-18T18:22:02] lora-haupt-l025-s1: Erzeugen Schritt 4000 beendet mit Code 130 nach 19.7 min
+[2026-12-18T18:22:02] lora-haupt-l025-s1: Fehler, Plan angehalten. Ausgabe oben und ablauf.log prüfen.
+[2026-12-18T18:40:48] Hauptplan startet mit overrides {'gan': {'train': {'lr_g': 0.0001, 'lr_d': 0.0004}}, 'lora': {'train': {'lr': 0.0002}, 'sample': {'cfg': 5.0, 'steps': 30}}}
+[2026-12-18T18:40:48] lora-haupt-l025-s1: Erzeugen Schritt 4000 startet
+[2026-12-18T19:22:31] lora-haupt-l025-s1: Erzeugen Schritt 4000 beendet mit Code 0 nach 41.7 min
+[2026-12-18T19:22:31] lora-haupt-l025-s1: Erzeugen Schritt 1000 startet
+[2026-12-18T19:39:17] lora-haupt-l025-s1: Erzeugen Schritt 1000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T19:39:17] lora-haupt-l025-s1: Erzeugen Schritt 2000 startet
+[2026-12-18T19:56:03] lora-haupt-l025-s1: Erzeugen Schritt 2000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T19:56:03] lora-haupt-l025-s1: Erzeugen Schritt 3000 startet
+[2026-12-18T20:12:49] lora-haupt-l025-s1: Erzeugen Schritt 3000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T20:12:49] lora-haupt-l025-s1: Auswertung 4000, 1000, 2000, 3000 startet
+[2026-12-18T20:13:48] lora-haupt-l025-s1: Auswertung 4000, 1000, 2000, 3000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T20:13:48] gan-haupt-l100-s2: Training startet
+[2026-12-18T21:15:32] gan-haupt-l100-s2: Training beendet mit Code 0 nach 61.7 min
+[2026-12-18T21:15:32] gan-haupt-l100-s2: Erzeugen Schritt 100000 startet
+[2026-12-18T21:15:39] gan-haupt-l100-s2: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T21:15:39] gan-haupt-l100-s2: Erzeugen Schritt 10000 startet
+[2026-12-18T21:15:43] gan-haupt-l100-s2: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T21:15:43] gan-haupt-l100-s2: Erzeugen Schritt 30000 startet
+[2026-12-18T21:15:47] gan-haupt-l100-s2: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T21:15:47] gan-haupt-l100-s2: Erzeugen Schritt 60000 startet
+[2026-12-18T21:15:51] gan-haupt-l100-s2: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-18T21:15:51] gan-haupt-l100-s2: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-18T21:16:49] gan-haupt-l100-s2: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T21:16:49] lora-haupt-l100-s2: Training startet
+[2026-12-18T21:51:24] lora-haupt-l100-s2: Training beendet mit Code 0 nach 34.6 min
+[2026-12-18T21:51:24] lora-haupt-l100-s2: Erzeugen Schritt 4000 startet
+[2026-12-18T22:33:14] lora-haupt-l100-s2: Erzeugen Schritt 4000 beendet mit Code 0 nach 41.8 min
+[2026-12-18T22:33:14] lora-haupt-l100-s2: Erzeugen Schritt 1000 startet
+[2026-12-18T22:50:01] lora-haupt-l100-s2: Erzeugen Schritt 1000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T22:50:01] lora-haupt-l100-s2: Erzeugen Schritt 2000 startet
+[2026-12-18T23:06:47] lora-haupt-l100-s2: Erzeugen Schritt 2000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T23:06:47] lora-haupt-l100-s2: Erzeugen Schritt 3000 startet
+[2026-12-18T23:23:33] lora-haupt-l100-s2: Erzeugen Schritt 3000 beendet mit Code 0 nach 16.8 min
+[2026-12-18T23:23:33] lora-haupt-l100-s2: Auswertung 4000, 1000, 2000, 3000 startet
+[2026-12-18T23:24:33] lora-haupt-l100-s2: Auswertung 4000, 1000, 2000, 3000 beendet mit Code 0 nach 1.0 min
+[2026-12-18T23:24:33] gan-haupt-l050-s2: Training startet
+[2026-12-19T00:26:07] gan-haupt-l050-s2: Training beendet mit Code 0 nach 61.6 min
+[2026-12-19T00:26:07] gan-haupt-l050-s2: Erzeugen Schritt 100000 startet
+[2026-12-19T00:26:13] gan-haupt-l050-s2: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-19T00:26:13] gan-haupt-l050-s2: Erzeugen Schritt 10000 startet
+[2026-12-19T00:26:17] gan-haupt-l050-s2: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-19T00:26:17] gan-haupt-l050-s2: Erzeugen Schritt 30000 startet
+[2026-12-19T00:26:21] gan-haupt-l050-s2: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-19T00:26:21] gan-haupt-l050-s2: Erzeugen Schritt 60000 startet
+[2026-12-19T00:26:25] gan-haupt-l050-s2: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-19T00:26:25] gan-haupt-l050-s2: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-19T00:27:24] gan-haupt-l050-s2: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 1.0 min
+[2026-12-19T00:27:24] lora-haupt-l050-s2: Training startet
+[2026-12-19T01:02:49] lora-haupt-l050-s2: Training beendet mit Code 0 nach 35.4 min
+[2026-12-19T01:02:49] lora-haupt-l050-s2: Erzeugen Schritt 4000 startet
+[2026-12-19T01:44:31] lora-haupt-l050-s2: Erzeugen Schritt 4000 beendet mit Code 0 nach 41.7 min
+[2026-12-19T01:44:31] lora-haupt-l050-s2: Erzeugen Schritt 1000 startet
+[2026-12-19T02:01:18] lora-haupt-l050-s2: Erzeugen Schritt 1000 beendet mit Code 0 nach 16.8 min
+[2026-12-19T02:01:18] lora-haupt-l050-s2: Erzeugen Schritt 2000 startet
+[2026-12-19T02:18:05] lora-haupt-l050-s2: Erzeugen Schritt 2000 beendet mit Code 0 nach 16.8 min
+[2026-12-19T02:18:05] lora-haupt-l050-s2: Erzeugen Schritt 3000 startet
+[2026-12-19T02:34:52] lora-haupt-l050-s2: Erzeugen Schritt 3000 beendet mit Code 0 nach 16.8 min
+[2026-12-19T02:34:52] lora-haupt-l050-s2: Auswertung 4000, 1000, 2000, 3000 startet
+[2026-12-19T02:35:51] lora-haupt-l050-s2: Auswertung 4000, 1000, 2000, 3000 beendet mit Code 0 nach 1.0 min
+[2026-12-19T02:35:51] gan-haupt-l025-s2: Training startet
+[2026-12-19T03:37:31] gan-haupt-l025-s2: Training beendet mit Code 0 nach 61.7 min
+[2026-12-19T03:37:31] gan-haupt-l025-s2: Erzeugen Schritt 100000 startet
+[2026-12-19T03:37:37] gan-haupt-l025-s2: Erzeugen Schritt 100000 beendet mit Code 0 nach 0.1 min
+[2026-12-19T03:37:37] gan-haupt-l025-s2: Erzeugen Schritt 10000 startet
+[2026-12-19T03:37:41] gan-haupt-l025-s2: Erzeugen Schritt 10000 beendet mit Code 0 nach 0.1 min
+[2026-12-19T03:37:41] gan-haupt-l025-s2: Erzeugen Schritt 30000 startet
+[2026-12-19T03:37:45] gan-haupt-l025-s2: Erzeugen Schritt 30000 beendet mit Code 0 nach 0.1 min
+[2026-12-19T03:37:45] gan-haupt-l025-s2: Erzeugen Schritt 60000 startet
+[2026-12-19T03:37:49] gan-haupt-l025-s2: Erzeugen Schritt 60000 beendet mit Code 0 nach 0.1 min
+[2026-12-19T03:37:49] gan-haupt-l025-s2: Auswertung 100000, 10000, 30000, 60000 startet
+[2026-12-19T03:38:47] gan-haupt-l025-s2: Auswertung 100000, 10000, 30000, 60000 beendet mit Code 0 nach 1.0 min
+[2026-12-19T03:38:47] lora-haupt-l025-s2: Training startet
+[2026-12-20T02:13:39] Hauptplan startet mit overrides {'gan': {'train': {'lr_g': 0.0001, 'lr_d': 0.0004}}, 'lora': {'train': {'lr': 0.0002}, 'sample': {'cfg': 5.0, 'steps': 30}}}
+[2026-12-20T02:13:39] lora-haupt-l025-s2: Training startet
+[2026-12-20T02:49:09] lora-haupt-l025-s2: Training beendet mit Code 0 nach 35.5 min
+[2026-12-20T02:49:09] lora-haupt-l025-s2: Erzeugen Schritt 4000 startet
+[2026-12-20T03:30:57] lora-haupt-l025-s2: Erzeugen Schritt 4000 beendet mit Code 0 nach 41.8 min
+[2026-12-20T03:30:57] lora-haupt-l025-s2: Erzeugen Schritt 1000 startet
+[2026-12-20T03:47:43] lora-haupt-l025-s2: Erzeugen Schritt 1000 beendet mit Code 0 nach 16.8 min
+[2026-12-20T03:47:43] lora-haupt-l025-s2: Erzeugen Schritt 2000 startet
+[2026-12-20T04:04:29] lora-haupt-l025-s2: Erzeugen Schritt 2000 beendet mit Code 0 nach 16.8 min
+[2026-12-20T04:04:29] lora-haupt-l025-s2: Erzeugen Schritt 3000 startet
+[2026-12-20T04:21:16] lora-haupt-l025-s2: Erzeugen Schritt 3000 beendet mit Code 0 nach 16.8 min
+[2026-12-20T04:21:16] lora-haupt-l025-s2: Auswertung 4000, 1000, 2000, 3000 startet
+[2026-12-20T04:22:17] lora-haupt-l025-s2: Auswertung 4000, 1000, 2000, 3000 beendet mit Code 0 nach 1.0 min
+[2026-12-20T04:22:18] Plan vollständig.
