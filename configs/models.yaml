@@ -25,7 +25,7 @@ models:
     license: Apache-2.0 (torch-fidelity, Gewichte aus TensorFlow)
     default: false
 
-  # Merkmalsextraktor für FD/KID auf DINOv2-Features, Größe (small, base, large) ist im Design noch offen.
+  # DINOv2 als Merkmalsextraktor, in der Arbeit nicht genutzt: FD und KID laufen auf Inception-Merkmalen (13.12.2026).
   dinov2_base:
     repo: facebook/dinov2-base
     license: apache-2.0

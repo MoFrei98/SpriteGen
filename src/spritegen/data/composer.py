@@ -330,8 +330,8 @@ def write_licenses(path: Path, packs: set[str], inventory: dict) -> None:
         "# Herkunft und Lizenzen der Teile",
         "",
         "Die Sprites in diesem Ordner sind Zusammensetzungen unveränderter Teile aus den folgenden Packs. Die Lizenz-",
-        "bedingungen der Packs gelten weiter, die Folgen für das trainierte Modell sind noch zu klären. Welches Sprite",
-        "welche Teile enthält, steht in `manifest.csv`.",
+        "bedingungen der Packs gelten weiter. Ob ein darauf trainiertes Modell als Bearbeitung zählt, ist rechtlich",
+        "ungeklärt. Welches Sprite welche Teile enthält, steht in `manifest.csv`.",
         "",
     ]
     for name in sorted(packs):

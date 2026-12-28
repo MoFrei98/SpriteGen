@@ -102,7 +102,8 @@ Mittel ± Standardabweichung über drei Seeds. KID-Rauschboden etwa 0, FD-Rausch
 
 ## 4. Limitationen
 
-- **Synthetische Trainingsdaten:** von SDXL erzeugt bzw. aus Teilen zusammengesetzt.
+- **Synthetische Trainingsdaten:** von SDXL erzeugt bzw. aus Teilen zusammengesetzt. Daten aus einem
+  Diffusionsmodell könnten das LoRA begünstigen, das Ergebnis spricht trotzdem für das GAN.
 - **Wenige Läufe:** nur 3 Seeds je Bedingung und keine Signifikanztests bei den Metriken.
 - **Tuning:** ein Lauf je Variante, die Gewinner nur knapp vorn (7,4 gegen 7,5 bzw. 19,3 gegen 19,5). Für die
   Composer-Daten wurde nicht neu getunt.
@@ -131,19 +132,3 @@ Mittel ± Standardabweichung über drei Seeds. KID-Rauschboden etwa 0, FD-Rausch
   - Tests zur Einschätzung
 - **Nachbarbezug im Spiel:** als Option eingebaut. Im Forschungsdesign war er nur ein Ausblick, ausgewertet wird er
   nicht.
-
-## 6. Noch offen für die Arbeit
-
-- **Forschungsdesign:**
-  - Erledigt (27.12.): Nachprüfung, Beinahe-Duplikate und Gegenprobe nachgetragen.
-  - Die Word-Fassungen zusammenführen.
-  - Den Text oben angleichen (64×64, Waben, vier Klassen).
-- **Mit dem Betreuer klären:**
-  - die Verzerrung durch Daten aus einem Diffusionsmodell
-  - Share-Alike und die Namensnennung der LPC-Teile
-  - laut Nachtrag vom 18.12. die Lizenz von SD 1.5
-- **Schreiben:** die KID-Erklärung. Die Abbildungen 1 bis 9 liegen in
-  [anhang/Auswertung/abbildungen](../anhang/Auswertung/abbildungen), eine Abbildung zur Einschätzung fehlt noch.
-- **Digitaler Anhang:** Erledigt (28.12.): Das Repo ist öffentlich, Messwerte, Laufprotokolle, Abbildungen,
-  Einschätzung und Motivzahlen liegen unter [anhang/](../anhang). Die Credits der Packs stehen in
-  [anhang_lizenzen_lpc.md](anhang_lizenzen_lpc.md).

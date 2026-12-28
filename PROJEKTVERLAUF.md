@@ -30,8 +30,7 @@ unter [Ergebnisse des Versuchsplans](#ergebnisse-des-versuchsplans).
 7. [Ergebnisse des Versuchsplans](#ergebnisse-des-versuchsplans)
 8. [Ergebnisse der Pilotläufe](#ergebnisse-der-pilotläufe)
 9. [Erkenntnisse und behobene Probleme](#erkenntnisse-und-behobene-probleme)
-10. [Offene Punkte](#offene-punkte)
-11. [Wo liegt was](#wo-liegt-was)
+10. [Wo liegt was](#wo-liegt-was)
 
 ---
 
@@ -46,7 +45,6 @@ unter [Ergebnisse des Versuchsplans](#ergebnisse-des-versuchsplans).
 | Pilotläufe | je ein Lauf pro Modell auf den SDXL-Waben mit vier Klassen (`gan-sdxl-001`, `lora-sdxl-001`, nicht ausgewertet), seit 09.12. auf dem neuen Datensatz `data/sdxl2_hex` (`gan-sdxl-002`, `lora-sdxl-002`, ausgewertet), seit 12.12. auf `data/sdxl3_hex` (`gan-sdxl-003`, `lora-sdxl-003`), davor auf LPC-Waben (`gan-hex-001`, `lora-hex-001`) und zwei ältere auf Quadraten |
 | Spiel | Karten-Export und Live-Server für DorfGen, Kartenarten = Klassen, je Modell eigener Kartenordner und Server, live läuft immer nur ein Server. Erster Live-Test im Spiel am 04.11. erfolgreich. Seit 19.11. mit Kartenart Haus. Seit 07.12. nimmt der LoRA-Server auf Wunsch die Nachbarkarten mit (Inpainting, `POST /generate`), im Spiel seit 08.12. per Schalter „An Nachbarn anpassen“ |
 | Notebook | `notebooks/workflow.ipynb` führt durch den ganzen Ablauf |
-| Offen | `*-sdxl-003`-Läufe im Spiel testen, Schwächen angehen (LoRA: dunkle Sprenkel, Kontrast; GAN: verwaschene Häuser), Ergebnisse des Versuchsplans in den Text übernehmen, Methodik und Share-Alike mit dem Betreuer, LoRA-Probleme auf Waben, persönliche Einschätzung in den Text übernehmen |
 
 Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Dateien liegen unter `F:\ML`.
 
@@ -94,7 +92,7 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 15.10. | **LPC (OpenGameArt) statt Kenney.** Tiny Town bleibt nur als Entwicklungsdaten | mehr und passendere Motive; Hex-Packs (Kenney Hexagon, Toon Hex) haben zu wenige verschiedene Bilder | Kenney als Quelle |
 | 15.10. | **Wasser und Dorf raus**, keine eigene Basis-Klasse | Wasser nicht gebraucht; das Basis-Sprite im Spiel wird zufällig aus den Klassen gezogen | 6 Klassen aus dem Design |
 | 15.10. | **Klassen ausgeglichen**, Datenstufen je Klasse ziehen | die Spielklassen werden gleich oft gezogen | – |
-| 15.10. | Lizenzen geprüft: alle Packs CC-BY-SA 3.0, teils GPL, kein NC/ND | Share-Alike-Folgen fürs Modell noch mit dem Betreuer klären | – |
+| 15.10. | Lizenzen geprüft: alle Packs CC BY-SA 3.0, GPL nur als zusätzliche Möglichkeit, kein NC/ND (am 08.12. bestätigt) | Namensnennung in [docs/anhang_lizenzen_lpc.md](docs/anhang_lizenzen_lpc.md). Ob ein darauf trainiertes Modell als Bearbeitung zählt, ist rechtlich ungeklärt | – |
 | 16.10. | **64×64 statt 32×32**, Sprites **aus echten LPC-Teilen zusammengesetzt** | ein Haus braucht 2×2 Teile, fertige Einzelsprites gibt es in LPC nicht, 64 px sind fürs GAN bezahlbar; Pixel-Stil bleibt (Titel) | 32×32-Tiles |
 | 16.10. | **Große Dateien nach `F:\ML`** | C: war fast voll (12 GB frei) | – |
 | 19.10. | **Composer-Prototyp freigegeben** (Wiese, Wald, Feld) | stimmige Sprites aus 2×2 Teilen mit Farbnähe-Regel | – |
@@ -126,8 +124,8 @@ Hardware: RTX 5070 Ti (16 GB), PyTorch 2.13.0+cu130, Python 3.12.6. Große Datei
 | 20.12. | **cDCGAN gilt nicht als unbrauchbar** (Einschätzung von Morris nach der Sichtprüfung: einzelne Sprites gut) | Die Wiederholung von 11 bis 20 Motiven je Klasse wird als Einschränkung berichtet (partieller Mode Collapse). Kein Motiv dominiert (höchstens 39 von 500), das GAN hat den besseren KID; das Kriterium soll ein unbrauchbares GAN aus dem Vergleich nehmen, das trifft hier nicht zu | – |
 | 22.12. | **Paarvergleich zusätzlich zu den Noten** (Vorschlag angenommen von Morris, festgelegt vor dem Bewerten): je ein GAN- und ein LoRA-Sprite derselben Klasse nebeneinander, Seite zufällig, erzwungene Wahl „Welche Kachel sieht besser aus?“. 60 Paare (15 je Klasse, je Lauf 20 Kacheln) aus den sechs Hauptläufen mit 100 % der Daten, ohne die Kacheln des Notenbogens (`rating-sheet pairs`). Ausgewertet wird der Anteil gewonnener Paare je Modell mit 95-%-Intervall (Wilson) und zweiseitigem Binomialtest gegen 50 %, gesamt und je Klasse, dazu der Anteil linker Wahlen als Prüfung auf eine Seitenvorliebe. Reihenfolge: erst der Notenbogen, dann die Paare. Im Forschungsdesign als Nachtrag vom 22.12. in der neuen Fassung `Forschungsdesign (mit Nachtrag 2026-12-22).docx` (nachverfolgt) | Der direkte Vergleich passt zu H1 und unterscheidet feiner als Noten, bei denen beide Kacheln leicht dieselbe Note bekommen. Nebeneinander sind die Modelle leichter zu erkennen (Stil, wiederholte GAN-Motive), deshalb die Reihenfolge und die Einschränkung wie beim Notenbogen | nur Noten von 1 bis 5 |
 
-Noch nicht entschieden: Dorf dauerhaft raus, Share-Alike mit dem Betreuer. Das Unbrauchbar-Kriterium (Duplikatrate
-über 20 % oder Kollaps in der Sichtprüfung) wurde am 20.12. angewandt, kein Lauf ist betroffen.
+Das Unbrauchbar-Kriterium (Duplikatrate über 20 % oder Kollaps in der Sichtprüfung) wurde am 20.12. angewandt, kein
+Lauf ist betroffen.
 
 ---
 
@@ -591,93 +589,6 @@ problemlos. Das bestätigt die Regel, dass immer nur ein Server läuft.
 | Die Duplikatrate übersieht fast gleiche Sprites (GAN mit 11 bis 20 Motiven je Klasse bei 0 % Duplikaten) | nachträgliche Zählung mit `outputs/figures/haupt/beinahe_duplikate.py`, siehe Ergebnisse |
 | Gegenprobe brach am 22.12. um 05:04 nach dem ersten GAN-Lauf ab: Der Rauschboden nahm die Klassen aus `configs/data.yaml` (mit Haus), die Composer-Daten haben keinen Haus-Ordner (Code 3). Der Trockenlauf rechnet den Rauschboden nicht und zeigte es deshalb nicht | seit 22.12. gibt der Runner die Klassen des Plans (`overrides`) mit `--classes` an `evaluate --floor` weiter. Training und Sprites von `gan-gegenprobe-l100-s0` bleiben gültig, derselbe Befehl setzt fort |
 | Notenkriterium „Sieht aus wie Pixel-Art“ trennt kaum, weil nach Raster- und Paletten-Snap technisch jede Kachel Pixel-Art ist (Einwand von Morris, 22.12.) | vor dem Ausfüllen präzisiert zu „Saubere Pixel-Art“ mit Ankern für 5, 3 und 1, Kacheln und Nummern blieben gleich |
-
----
-
-## Offene Punkte
-
-**Neuer Datensatz (Stand 09.12.2026, Einzelheiten in train_data_gen)**
-
-- Erledigt am 09.12.: voller Lauf, Farbangleichung, Kuratieren (940 Bilder, auch Wald-Viertel ohne Baum über
-  `dunkel_min`), Import nach `data/sdxl2_hex`. Haus hat 930 Rohbilder, genug für 800 Sprites.
-- Erledigt am 09.12.: `gan-sdxl-002` und `lora-sdxl-002` trainiert und ausgewertet (siehe „Neuer SDXL-Datensatz“).
-  `*-sdxl-001` liefen auf dem alten Datensatz und sind nie ausgewertet worden. Ein Vergleich ist nicht nötig.
-- Offen: Die dunklen Sprenkel und den harten Kontrast des LoRA prüfen, zuerst mit kleinerer Guidance
-  (`generate --cfg`). Beim GAN die verwaschenen Häuser.
-- Offen: prüfen, ob der 4-px-Streifen fürs Nachbar-Inpainting beim neuen LoRA weiter passt.
-- Offen: Die Skripte fürs Kuratieren liegen nur unter `F:/ML/train_data_gen/preview/20261209_kuratieren_auto/skripte/`.
-- Das Notebook nutzt für die Daten noch den Composer statt `import-images`.
-- **Methodik mit dem Betreuer klären:** Die Referenz stammt jetzt selbst von einem Diffusionsmodell. Ein Diffusions-LoRA
-  lernt also Daten aus einem Diffusionsmodell, das kann den Vergleich zugunsten des LoRA verzerren. Mindestens in die
-  Limitationen, das Forschungsdesign braucht einen Nachtrag.
-- **Zwei Datenquellen im Vergleich:** KID-Werte verschiedener Datensätze sind nicht direkt vergleichbar, jeder Lauf
-  wird gegen seine eigenen Trainingsdaten gemessen. Je Datensatz einen Rauschboden bestimmen (`evaluate --floor
-  --reference …`) und den Abstand dazu vergleichen, nur über die gemeinsamen Klassen Wiese, Wald, Feld (der Composer
-  hat kein Haus).
-- Erledigt: Lizenzen von Juggernaut XL, SomeTile und SDXL (08.12., Nachtrag im Forschungsdesign, siehe train_data_gen).
-
-**Aus dem ersten Spieltest (04.11.2026)**
-
-- Schnitte mitten im Bild vermeiden: Die Kanten der 2×2-Teile des Composers sind in den Karten zu sehen. Mit den
-  importierten SDXL-Bildern gibt es diese Schnitte nicht mehr (12.11.). Ansatzpunkte
-  sind Composer und Trainingsdaten, zum Beispiel Teile, die über die Zellgrenzen hinweg zusammenpassen, oder weniger
-  sichtbare Teilgrenzen.
-- Erledigt (07./08.12.): Karten gehen auf ihre Nachbarn ein, nur beim LoRA und per Schalter im Spiel (Inpainting,
-  siehe Entscheidungen). Offen: mit dem neuen LoRA prüfen, ob der 4-px-Streifen weiter passt, und im Forschungsdesign
-  nachtragen (bisher nur Ausblick, Nachtrag vom 30.10.).
-
-**LoRA verbessern**
-
-- Magenta-Ausbluten auf Waben untersuchen: andere Hintergrundfarbe, mehr Schritte, Lernrate.
-- Feste Erzeugungswerte (CFG, Schritte) auf dem Validierungsset bestimmen. Erledigt (15.12.): Befehl
-  `experiment sampling` (Guidance 3/5/7,5/10 × 20/30 Schritte, Gewinner des Tunings, gleiches Startrauschen). Erledigt
-  (17.12.): Guidance 5 und 30 Schritte für den Hauptplan. Negativprompt bleibt leer.
-- Erledigt (13.12.): Pixelraster-Treue als Metrik (`grid_fidelity`, beim Erzeugen gemessen).
-
-**Experimente**
-
-- Tuning mit 6 Konfigurationen je Modell, Auswahl per KID auf dem Validierungsset. Erledigt (13.12.): Raster
-  festgelegt, `configs/tuning.yaml`, `experiment best`. Erledigt (17.12.): Tuning gelaufen, Gewinner G3 und L3
-  unter `overrides` in `configs/experiment.yaml`.
-- 18 Läufe (2 Modelle × Datenstufen 25/50/100 % × Seeds 0/1/2), etwa 25 Stunden mit Verlaufspunkten für alle Seeds.
-  Erledigt (13.12.): Runner `experiment` (Plan, Fortsetzen, Pause, Divergenz, Rauschboden, Ablaufprotokoll),
-  Verlaufspunkte für alle drei Seeds bestätigt. Erledigt (20.12.): alle 18 Läufe gelaufen und ausgewertet, dazu
-  die Nachprüfung des LoRA mit 8000 Schritten (21.12.).
-- Erledigt (22.12.): Composer-Sprites als zweite Datenquelle (08.12.) nur mit 100 % und drei Seeds (6 Läufe) als
-  Gegenprobe, siehe Ergebnisse. Beinahe-Duplikate
-  nachträglich gezählt (22./23.12.). Im Forschungsdesign nachgetragen (27.12.).
-- Erledigt: drei Datenstufen beibehalten, so ist der Hauptplan gelaufen.
-- Erledigt (13.12.): FD auf Inception-Merkmalen statt DINOv2 (Entscheidung von Morris), Nachtrag im Forschungsdesign.
-- Erledigt (21.12.): zwei irreführende Meldungen korrigiert. `evaluate --no-floor` meldet keinen fehlenden Rauschboden
-  mehr, Strg+C beim Erzeugen oder Auswerten gilt im Runner als Pause statt als Fehler (Code 130).
-- Erledigt (28.12.): Die Skripte für die Abbildungen liegen mit Abbildungen, Tabellen und Messwerten auch im Repo unter
-  `anhang/Auswertung/` (unverändert, wie im digitalen Anhang der Arbeit).
-
-**Entscheidungen (Morris)**
-
-- Unbrauchbar-Kriterium: am 20.12. angewandt, kein Lauf unbrauchbar, das GAN gilt trotz wiederholter Motive nicht als
-  kollabiert (Einschätzung von Morris). Offen: Dorf dauerhaft raus.
-- Wabensprites ansehen und als stimmig abhaken.
-
-**Für die Arbeit**
-
-- Lizenzen der Composer-Daten (08.12.): Alle Teile stehen unter CC BY-SA 3.0, reine GPL-Teile gibt es nicht (die
-  GPL- und LGPL-Vermerke in den `Attribution.txt` sind zusätzliche Möglichkeiten). Namensnennung für den Anhang in
-  [docs/anhang_lizenzen_lpc.md](docs/anhang_lizenzen_lpc.md). Mit dem Betreuer nur noch klären, ob ihm die Nennung
-  im Anhang und CC BY-SA in den Bildunterschriften reichen.
-- Erledigt (13.12.): Nutzerstudie ersetzt durch eine persönliche Einschätzung, Werkzeug `rating-sheet` steht,
-  Nachtrag im Forschungsdesign (Word, nachverfolgte Änderung). Erledigt (21./22.12.): Notenbogen (280 Kacheln) und
-  Paarvergleich (60 Paare) erstellt, am 22.12. ausgefüllt (Paare 12:36, Noten 13:40, also in umgekehrter
-  Reihenfolge) und ausgewertet, siehe Ergebnisse. Paarvergleich, präzisiertes Kriterium und Reihenfolge im
-  Forschungsdesign nachgetragen. Offen: Ergebnisse in den Text übernehmen, in der Methodik die Abweichungen und die
-  nachträglich gewählten Tests nennen, eventuell eine Abbildung je Klasse.
-- Ergebnisse schreiben: Abbildungen 1 bis 9, Tabellen und Bildunterschriften in `outputs/figures/haupt/` und `anhang/Auswertung/abbildungen/`. Erledigt
-  (27.12.): Nachprüfung mit 8000 Schritten, Zählung der Beinahe-Duplikate und Gegenprobe im Forschungsdesign
-  nachgetragen, als nachträglich gekennzeichnet.
-- Forschungsdesign oben im Text angleichen (64×64, Komposition, drei Klassen, Waben).
-- Forschungsdesign liegt in mehreren Fassungen: Die Hauptdatei ist vom 13.12., die Nachträge vom 14., 18., 22. und 27.12. stehen jeweils in einer neuen Kopie (`Forschungsdesign (mit Nachtrag <Datum>).docx`), die neueste enthält alle. Offen: in Word die Änderungen prüfen, annehmen und die neueste Fassung zur Hauptdatei machen.
-- KID-Erklärung schreiben. Credits der Packs für den Anhang liegen in `docs/anhang_lizenzen_lpc.md`.
-- Erledigt: Latenz einer LoRA-Karte im Live-Server, 1,1 s ohne und 1,2 s mit Nachbarn (07.12., RTX 5070 Ti).
 
 ---
 

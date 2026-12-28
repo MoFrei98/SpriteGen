@@ -32,8 +32,8 @@ train:
   weight_decay: 0.01
   max_grad_norm: 1.0
   class_balanced: true        # jede Klasse gleich oft im Batch, wie bei der zufälligen Ziehung im Spiel
-# Beispielbögen während des Trainings. CFG, Schritte und Negativprompt für die Auswertung werden später auf dem
-# Validierungsset festgelegt.
+# Beispielbögen während des Trainings. Die Erzeugungswerte der Auswertung (Guidance 5, 30 Schritte, ohne Negativprompt)
+# stehen unter overrides in configs/experiment.yaml, bestimmt mit `experiment sampling` auf dem Validierungsset.
 sample:
   per_class: 8
   steps: 20
