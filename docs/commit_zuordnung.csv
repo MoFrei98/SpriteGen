@@ -1,0 +1,46 @@
+alt;neu;datum;betreff
+49e4d4b;abe2d22;2026-08-04;Initial commit
+26fbca4;27fd7a0;2026-08-04;Add Python project scaffold for sprite generation
+13c8ed4;0a7d594;2026-10-14;Integrate hexmask tool into spritegen package
+005ad37;ba8f572;2026-10-14;Update PyCharm project settings and test formatting
+c6b60bb;b48c3c1;2026-10-15;Align data pipeline with the research design
+a152238;86267e8;2026-10-15;Add inventory tool for raw tile packs
+12935b4;4fb8a76;2026-10-16;Assign identical tiles to one class only and switch target size to 64 px
+a4dd2ad;5db793b;2026-10-16;Add environment setup, download tools, visualization and flow diagram
+c79af60;a4b1def;2026-10-19;Add composer for 64x64 training sprites and drop the house class
+28ab475;56c2ec2;2026-10-19;Add pausable cDCGAN training with run management and curves
+92dc6c9;9458404;2026-10-19;Add pausable LoRA training on Stable Diffusion 1.5
+2c001f5;593e17e;2026-10-20;Add generation, comparison and evaluation of trained models
+991e4df;a1a4242;2026-10-20;Document run commands, evaluation workflow and the LoRA trainer
+99515ec;bbbe5a1;2026-10-23;added hex shape in augmentation
+b4355fb;ab04f69;2026-10-28;Make generation and evaluation work on hexagons
+37bcdbc;e6cfb70;2026-10-30;Hand generated sprites to the game as cards (export and live server)
+462e0ec;3091951;2026-10-30;Map the game's card types one-to-one to the classes (wiese, wald, feld)
+8cff9dd;af0189e;2026-10-30;Add a workflow notebook and document the pipeline end to end
+f1a35cb;5989d4c;2026-11-04;Document per-model card folders, one live server at a time and the project history
+cb38770;369be21;2026-11-04;Record the first successful live test in the game
+cfa516a;335117b;2026-11-19;Import own SDXL images, train on four classes and add the Haus card type
+9285fca;0781811;2026-11-19;Hide the harmless local_dir_use_symlinks warning when loading SD 1.5
+e54198d;c506302;2026-12-08;Let the LoRA card server paint new tiles into their neighbours
+bcf6782;d6eb474;2026-12-08;Import colour-graded images with one shared palette into new data folders
+13f79b2;ca989a2;2026-12-09;Check the licences of the composer sprites and add the credits appendix
+c885c85;6682b03;2026-12-09;Exclude 940 flawed source images and train on the new dataset
+d646f4d;0eb89b2;2026-12-13;Add the measurement infrastructure and an experiment runner for the study
+a565d75;ccc052f;2026-12-13;Add FD on Inception features, the tuning grid and a blind rating sheet
+ad118d7;031152e;2026-12-17;Add sampling sweep and an unattended tuning-to-main pipeline
+520330c;0d6b92e;2026-12-17;Fix the tuning winners for the main plan
+1e4b989;47c19cf;2026-12-20;Add a post-hoc check of the LoRA with 8000 steps
+9162a88;8e81058;2026-12-21;Record the results of the experiment plan in the project log
+f4ad206;455d8c5;2026-12-21;Add a post-hoc cross-check on the Composer data
+83d1b30;7e2782c;2026-12-21;Treat Ctrl+C during generation or evaluation as a pause
+349fb94;310611c;2026-12-22;Pass the plan's classes to the noise floor
+2df6626;f9db5d2;2026-12-22;Add a forced-choice pair comparison to rating-sheet
+c61c1e5;d177749;2026-12-22;Sharpen the first rating criterion to clean pixel art
+39fdd15;617a4f7;2026-12-22;Record the results of the self-rating in the project log
+6862f65;608dc92;2026-12-22;Record and interpret the cross-check on the Composer data
+5da678d;c36fbc5;2026-12-27;Add a summary of the project log for the thesis
+8a418aa;f144933;2026-12-27;Record the near-duplicate count of the cross-check
+007aac2;fb2274b;2026-12-27;Correct the cross-check gap and record the research design addendum
+dfc8c8b;14b3151;2026-12-27;Correct the threshold claim of the near-duplicate count
+2a34dd8;4231224;2026-12-28;Tidy the public repo: appendix folder, short README, command reference
+c1cb252;d5eb4fe;2026-12-28;Remove the open items: the project is finished

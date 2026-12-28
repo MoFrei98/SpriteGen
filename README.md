@@ -80,7 +80,7 @@ card-server --run gan-haupt-l100-s0 --port 8001   # cDCGAN auf Port 8001
 ```
 anhang/              Messwerte, Laufprotokolle, Abbildungen, Einschätzung (digitaler Anhang der Arbeit)
 configs/             Daten, Modelle, Versuchspläne (experiment, tuning, nachpruefung, gegenprobe), Spiel
-docs/                Befehlsreferenz, Zusammenfassung für die Arbeit, Lizenzen der LPC-Grafiken
+docs/                Befehlsreferenz, Zusammenfassung für die Arbeit, Lizenzen der LPC-Grafiken, alte Commit-Kennungen
 notebooks/           workflow.ipynb, der Ablauf zum Durchklicken (Stand vor dem Versuchsplan)
 src/spritegen/
   data/              Inventur, Composer, import-images, hexify, Dataset
